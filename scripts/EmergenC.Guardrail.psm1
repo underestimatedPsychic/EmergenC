@@ -352,4 +352,59 @@ function Test-EmergenCTargetSelection {
     }
 }
 
-Export-ModuleMember -Function Get-EmergenCDiskInventory, Get-EmergenCRefusalReason, Test-EmergenCTargetSelection, Get-EmergenCPropertyValue
+function Get-EmergenCDriveLayoutCheck {
+    <#
+    .SYNOPSIS
+        Checks that a mounted drive letter is an exFAT USB volume with a Ventoy boot partition.
+
+    .DESCRIPTION
+        Read-only layout checks shared by the write-verification and payload-copy scripts.
+        Returns Name/Passed/Detail check records so callers can include them in their verdict.
+
+    .OUTPUTS
+        PSCustomObject[] — check records.
+
+    .EXAMPLE
+        Get-EmergenCDriveLayoutCheck -DriveLetter E
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$DriveLetter
+    )
+
+    $checks = [System.Collections.Generic.List[object]]::new()
+    $letter = $DriveLetter.Trim().TrimEnd(':').ToUpperInvariant()
+    $root = "${letter}:\"
+
+    $checks.Add((New-EmergenCCheck -Name 'VolumePresent' -Passed (Test-Path -LiteralPath $root) -Detail "Volume $root present."))
+
+    $volume = Get-Volume -DriveLetter $letter -ErrorAction SilentlyContinue
+    $checks.Add((New-EmergenCCheck -Name 'FileSystemExfat' -Passed ([bool]$volume -and ([string]$volume.FileSystem -eq 'exFAT')) -Detail ("FileSystem: " + $(if ($volume) { [string]$volume.FileSystem } else { 'not found' }))))
+
+    $partition = Get-Partition -DriveLetter $letter -ErrorAction SilentlyContinue | Select-Object -First 1
+    $disk = $null
+    if ($partition) {
+        $disk = Get-Disk -Number $partition.DiskNumber -ErrorAction SilentlyContinue
+    }
+
+    $targetBusType = if ($disk) { [string]$disk.BusType } else { 'disk not found' }
+    $checks.Add((New-EmergenCCheck -Name 'DiskIsUsb' -Passed ([bool]$disk -and ($targetBusType -eq 'USB')) -Detail ("BusType: " + $targetBusType)))
+    $checks.Add((New-EmergenCCheck -Name 'TargetNotBootOrSystem' -Passed ([bool]$disk -and (-not $disk.IsBoot) -and (-not $disk.IsSystem)) -Detail ("IsBoot=$($disk.IsBoot) IsSystem=$($disk.IsSystem)")))
+
+    $ventoyPartition = $false
+    if ($disk) {
+        $diskPartitions = @(Get-Partition -DiskNumber $disk.Number -ErrorAction SilentlyContinue)
+        foreach ($diskPartition in $diskPartitions) {
+            $partitionVolume = $diskPartition | Get-Volume -ErrorAction SilentlyContinue
+            if ($partitionVolume -and ([string]$partitionVolume.FileSystemLabel -eq 'VTOYEFI')) {
+                $ventoyPartition = $true
+            }
+        }
+    }
+    $checks.Add((New-EmergenCCheck -Name 'VentoyBootPartition' -Passed $ventoyPartition -Detail 'A VTOYEFI partition exists on the target disk.'))
+
+    return @($checks)
+}
+
+Export-ModuleMember -Function Get-EmergenCDiskInventory, Get-EmergenCRefusalReason, Test-EmergenCTargetSelection, Get-EmergenCPropertyValue, Get-EmergenCDriveLayoutCheck

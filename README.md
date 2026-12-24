@@ -38,15 +38,21 @@ Key rules:
 - The final target write is a separate, explicitly confirmed gate.
 - Personal documents go in a **VeraCrypt file container**, unmounted by default, with an off-drive volume-header backup.
 
-## Scripts (read-only)
+## Scripts
 
-| Script | Purpose |
-|---|---|
-| `scripts/Get-EmergenCInventory.ps1` | Read-only disk/RAID/Storage Spaces/hardware inventory |
-| `scripts/Test-EmergenCTarget.ps1` | Allow/refuse verdict for the approved target serial (never writes) |
-| `scripts/Test-EmergenCWriteVerification.ps1` | Post-write layout, folder, and `MANIFEST.sha256` verification |
-| `scripts/EmergenC.Guardrail.psm1` | Shared safety-evaluation module |
-| `scripts/tests/EmergenC.Guardrail.Tests.ps1` | Pester tests (run: `Invoke-Pester -Path .\scripts\tests\EmergenC.Guardrail.Tests.ps1`) |
+| Script | Writes? | Purpose |
+|---|---|---|
+| `scripts/Get-EmergenCInventory.ps1` | No | Read-only disk/RAID/Storage Spaces/hardware inventory |
+| `scripts/Test-EmergenCTarget.ps1` | No | Allow/refuse verdict for the approved target serial |
+| `scripts/Test-EmergenCWriteVerification.ps1` | No | Post-write layout, folder, and `MANIFEST.sha256` verification |
+| `scripts/EmergenC.Guardrail.psm1` | No | Shared safety-evaluation module |
+| `scripts/Get-EmergenCPayload.ps1` | Staging only (`-Download`) | Download pinned payload items and verify SHA-256 |
+| `scripts/Install-EmergenCPayload.ps1` | Target drive only with `-Apply` | Copy staged payload to a validated Ventoy exFAT USB target |
+| `scripts/New-EmergenCManifest.ps1` | Manifest file only | Generate `MANIFEST.sha256` for a drive or folder |
+| `scripts/Copy-EmergenCDocuments.ps1` | Vault only with `-Apply` | Copy personal documents into a mounted vault and verify |
+| `scripts/EmergenC.PayloadManifest.json` | — | Approved payload list (URLs, checksums, licenses) |
+
+Tests: `Invoke-Pester -Path .\scripts\tests` (27 passing: 17 guardrail + 10 payload-tools).
 
 ## Documents
 

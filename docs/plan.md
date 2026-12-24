@@ -247,7 +247,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 6 — Offline payload assembly
 
-- **Status:** **manifest ready — downloads pending.** `docs/payload.md` pins exact sources/versions/sizes (Ventoy 1.1.19 sha256 verified; VeraCrypt 1.26.31; Unsloth v0.1.940-beta; Wikipedia maxi 2026-08 = 119 G; medicine ZIM). Large downloads deferred until the 1 TB target media exists.
+- **Status:** **manifest + tooling ready — downloads pending.** `docs/payload.md` + `scripts/EmergenC.PayloadManifest.json` pin sources/versions/checksums (Ventoy 1.1.19, VeraCrypt 1.26.31, Linux Mint 22.3 sha256 verified; Unsloth v0.1.940-beta; llama.cpp b13691; Wikipedia maxi 2026-08 = 119 G). Tooling: Get-EmergenCPayload.ps1, Install-EmergenCPayload.ps1, New-EmergenCManifest.ps1; end-to-end copy of Ventoy zip + manifest regen verified on the 32 GB trial drive. Large downloads deferred.
 - **Actions:**
   - Download Ventoy, approved ISOs, Unsloth Studio offline installer/portable assets, models, `llama.cpp` fallback, Kiwix ZIMs, readers, VeraCrypt, ESP32 tools, ESP32 hardware BoM document, and recovery documents.
   - Confirm exact current Kiwix ZIM sizes before locking sizes; do not rely on ballpark figures.
@@ -290,7 +290,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 9 — Post-install configuration and personal data
 
-- **Status:** **blocked — follows Stage 8.**
+- **Status:** **blocked — follows Stage 8.** Helper scripts ready: Install-EmergenCPayload.ps1, New-EmergenCManifest.ps1, Copy-EmergenCDocuments.ps1, Test-EmergenCWriteVerification.ps1. VeraCrypt container creation remains a manual step (portable VeraCrypt + off-drive header backup).
 - **Actions:**
   - Configure `/ISO`, `/AI`, `/Kiwix`, `/Readers`, `/Recovery`, `/ESP32` (software/firmware plus hardware BoM), and `/Vault` on the exFAT volume.
   - Create the VeraCrypt container; immediately back up its volume header off-drive; confirm it stays unmounted/locked by default.

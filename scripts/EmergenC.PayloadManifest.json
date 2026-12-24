@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-24",
+  "description": "Approved offline payload manifest for the EmergenC drive. status: pinned = url + sha256 known; pinned-no-checksum = url known, publisher checksum not yet recorded; pending-pin = source not resolved yet; operator-supplied = never downloaded.",
+  "items": [
+    {
+      "id": "ventoy-windows",
+      "folder": "Recovery/Ventoy",
+      "fileName": "ventoy-1.1.19-windows.zip",
+      "version": "1.1.19",
+      "url": "https://github.com/ventoy/ventoy/releases/download/v1.1.19/ventoy-1.1.19-windows.zip",
+      "sha256": "08c5b2ffabcb81da89eb24fc3607842cb58ada3ee67579f16682208aef685b00",
+      "sizeMb": 20,
+      "license": "GPL-3.0",
+      "status": "pinned"
+    },
+    {
+      "id": "veracrypt-portable",
+      "folder": "Recovery/VeraCrypt",
+      "fileName": "VeraCrypt.Portable.1.26.31.exe",
+      "version": "1.26.31",
+      "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt.Portable.1.26.31.exe",
+      "sha256": "05712c10d0e27b88a2e16ae62b807a77afd2d11c48847fccb2e51d004bd4252b",
+      "sizeMb": 35,
+      "license": "verify at download",
+      "status": "pinned"
+    },
+    {
+      "id": "linuxmint-xfce-iso",
+      "folder": "ISO",
+      "fileName": "linuxmint-22.3-xfce-64bit.iso",
+      "version": "22.3",
+      "url": "https://pub.linuxmint.io/stable/22.3/linuxmint-22.3-xfce-64bit.iso",
+      "sha256": "45a835b5dddaf40e84d776549e0b19b3fbd49673b6cc6434ebddbfcd217df776",
+      "sizeMb": 2867,
+      "license": "verify at download",
+      "status": "pinned"
+    },
+    {
+      "id": "unsloth-studio-windows",
+      "folder": "AI",
+      "fileName": "Unsloth-Desktop-Windows-x64.exe",
+      "version": "v0.1.940-beta",
+      "url": "https://github.com/unslothai/unsloth/releases/download/v0.1.940-beta/Unsloth-Desktop-Windows-x64.exe",
+      "sha256": null,
+      "sizeMb": null,
+      "license": "Apache-2.0 (verify installer)",
+      "status": "pinned-no-checksum"
+    },
+    {
+      "id": "llama-cpp-win-cpu",
+      "folder": "AI/llama.cpp",
+      "fileName": "llama-b13691-bin-win-cpu-x64.zip",
+      "version": "b13691",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13691/llama-b13691-bin-win-cpu-x64.zip",
+      "sha256": null,
+      "sizeMb": null,
+      "license": "MIT",
+      "status": "pinned-no-checksum"
+    },
+    {
+      "id": "llama-cpp-win-vulkan",
+      "folder": "AI/llama.cpp",
+      "fileName": "llama-b13691-bin-win-vulkan-x64.zip",
+      "version": "b13691",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13691/llama-b13691-bin-win-vulkan-x64.zip",
+      "sha256": null,
+      "sizeMb": null,
+      "license": "MIT",
+      "status": "pinned-no-checksum"
+    },
+    {
+      "id": "llama-cpp-win-cuda",
+      "folder": "AI/llama.cpp",
+      "fileName": "llama-b13691-bin-win-cuda-12.4-x64.zip",
+      "version": "b13691",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13691/llama-b13691-bin-win-cuda-12.4-x64.zip",
+      "sha256": null,
+      "sizeMb": null,
+      "license": "MIT",
+      "status": "pinned-no-checksum"
+    },
+    {
+      "id": "llama-cpp-win-cudart",
+      "folder": "AI/llama.cpp",
+      "fileName": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+      "version": "b13691",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13691/cudart-llama-bin-win-cuda-12.4-x64.zip",
+      "sha256": null,
+      "sizeMb": null,
+      "license": "MIT",
+      "status": "pinned-no-checksum"
+    },
+    {
+      "id": "kiwix-desktop-windows",
+      "folder": "Kiwix",
+      "fileName": "kiwix-desktop_windows_x64_2.5.1.zip",
+      "version": "2.5.1",
+      "url": "https://download.kiwix.org/release/kiwix-desktop/kiwix-desktop_windows_x64_2.5.1.zip",
+      "sha256": null,
+      "sizeMb": 150,
+      "license": "GPL-3.0",
+      "status": "pinned-no-checksum"
+    },
+    {
+      "id": "wikipedia-en-all-maxi",
+      "folder": "Kiwix",
+      "fileName": "wikipedia_en_all_maxi_2026-08.zim",
+      "version": "2026-08",
+      "url": "https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_maxi_2026-08.zim",
+      "sha256": null,
+      "sizeMb": 121856,
+      "license": "Wikimedia CC BY-SA 4.0 / GFDL",
+      "status": "pinned-no-checksum"
+    },
+    {
+      "id": "medicine-zim",
+      "folder": "Kiwix",
+      "fileName": "zimgit-medicine_en_2024-08.zim",
+      "version": "2024-08",
+      "url": "https://download.kiwix.org/zim/other/zimgit-medicine_en_2024-08.zim",
+      "sha256": null,
+      "sizeMb": 67,
+      "license": "verify at download",
+      "status": "pinned-no-checksum"
+    },
+    {
+      "id": "windows-repair-iso",
+      "folder": "ISO",
+      "fileName": "windows-repair.iso",
+      "version": "operator-supplied",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "Proprietary",
+      "status": "operator-supplied"
+    },
+    {
+      "id": "systemrescue-iso",
+      "folder": "ISO",
+      "fileName": "systemrescue-amd64.iso",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "verify at download",
+      "status": "pending-pin"
+    },
+    {
+      "id": "calibre-windows",
+      "folder": "Readers",
+      "fileName": "calibre-installer.exe",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "GPL-3.0",
+      "status": "pending-pin"
+    },
+    {
+      "id": "thorium-reader-windows",
+      "folder": "Readers",
+      "fileName": "thorium-setup.exe",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "BSD-3-Clause",
+      "status": "pending-pin"
+    },
+    {
+      "id": "sumatrapdf-windows",
+      "folder": "Readers",
+      "fileName": "sumatrapdf-installer-x64.exe",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "GPL-3.0",
+      "status": "pending-pin"
+    },
+    {
+      "id": "libreoffice-windows",
+      "folder": "Readers",
+      "fileName": "libreoffice-installer.msi",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "MPL-2.0 (verify)",
+      "status": "pending-pin"
+    },
+    {
+      "id": "keepassxc-windows",
+      "folder": "Readers",
+      "fileName": "keepassxc-installer.msi",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "verify at download",
+      "status": "pending-pin"
+    },
+    {
+      "id": "sevenzip-windows",
+      "folder": "Readers",
+      "fileName": "7zip-installer-x64.exe",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "verify at download",
+      "status": "pending-pin"
+    },
+    {
+      "id": "vlc-windows",
+      "folder": "Readers",
+      "fileName": "vlc-installer-x64.msi",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "GPL-2.0+",
+      "status": "pending-pin"
+    },
+    {
+      "id": "esp32-toolchain",
+      "folder": "ESP32",
+      "fileName": "esp32-toolchain.zip",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "verify at download",
+      "status": "pending-pin"
+    },
+    {
+      "id": "esp32-micropython",
+      "folder": "ESP32",
+      "fileName": "ESP32_GENERIC.bin",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "MIT",
+      "status": "pending-pin"
+    },
+    {
+      "id": "ai-model-cpu",
+      "folder": "AI/models",
+      "fileName": "model-cpu.gguf",
+      "version": "pending-selection",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "per-model",
+      "status": "pending-selection"
+    },
+    {
+      "id": "ai-model-gpu",
+      "folder": "AI/models",
+      "fileName": "model-gpu.gguf",
+      "version": "pending-selection",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "per-model",
+      "status": "pending-selection"
+    }
+  ]
+}

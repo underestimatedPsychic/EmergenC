@@ -52,6 +52,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSScriptRoot 'EmergenC.Guardrail.psm1') -Force
 
 $checks = [System.Collections.Generic.List[object]]::new()
 function Add-Check {
@@ -61,30 +62,10 @@ function Add-Check {
 
 $letter = $DriveLetter.Trim().TrimEnd(':').ToUpperInvariant()
 $root = "${letter}:\"
-Add-Check -Name 'VolumePresent' -Passed (Test-Path -LiteralPath $root) -Detail "Volume $root present."
 
-$volume = Get-Volume -DriveLetter $letter -ErrorAction SilentlyContinue
-Add-Check -Name 'FileSystemExfat' -Passed ([bool]$volume -and ([string]$volume.FileSystem -eq 'exFAT')) -Detail ("FileSystem: " + $(if ($volume) { [string]$volume.FileSystem } else { 'not found' }))
-
-$partition = Get-Partition -DriveLetter $letter -ErrorAction SilentlyContinue | Select-Object -First 1
-$disk = $null
-if ($partition) {
-    $disk = Get-Disk -Number $partition.DiskNumber -ErrorAction SilentlyContinue
+foreach ($layoutCheck in (Get-EmergenCDriveLayoutCheck -DriveLetter $DriveLetter)) {
+    $checks.Add($layoutCheck)
 }
-Add-Check -Name 'DiskIsUsb' -Passed ([bool]$disk -and ([string]$disk.BusType -eq 'USB')) -Detail ("BusType: " + $(if ($disk) { [string]$disk.BusType } else { 'disk not found' }))
-Add-Check -Name 'TargetNotBootOrSystem' -Passed ([bool]$disk -and (-not $disk.IsBoot) -and (-not $disk.IsSystem)) -Detail ("IsBoot=$($disk.IsBoot) IsSystem=$($disk.IsSystem)")
-
-$ventoyPartition = $false
-if ($disk) {
-    $diskPartitions = @(Get-Partition -DiskNumber $disk.Number -ErrorAction SilentlyContinue)
-    foreach ($diskPartition in $diskPartitions) {
-        $partitionVolume = $diskPartition | Get-Volume -ErrorAction SilentlyContinue
-        if ($partitionVolume -and ([string]$partitionVolume.FileSystemLabel -eq 'VTOYEFI')) {
-            $ventoyPartition = $true
-        }
-    }
-}
-Add-Check -Name 'VentoyBootPartition' -Passed $ventoyPartition -Detail 'A VTOYEFI partition exists on the target disk.'
 
 foreach ($folder in $ExpectedFolders) {
     $folderPath = Join-Path $root $folder
