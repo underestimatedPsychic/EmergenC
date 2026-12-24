@@ -1,0 +1,15 @@
+# Local build and download artifacts
+/payload/
+/downloads/
+/staging/
+/logs/
+*.log
+*.tmp
+
+# Secrets, recovery material, and vault data
+/vault/
+/recovery-keys/
+*.key
+*header-backup*
+.env
+.env.*
