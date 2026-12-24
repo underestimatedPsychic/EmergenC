@@ -2,6 +2,7 @@
 /payload/
 /downloads/
 /staging/
+/inventory/
 /logs/
 *.log
 *.tmp

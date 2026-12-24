@@ -6,7 +6,18 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 
 ## Status
 
-**Stage 1 — safety contract, scope, and public-release readiness complete.**
+| Stage | State |
+|---|---|
+| 0 — Standalone repository | done |
+| 1 — Safety contract, scope, licensing | done |
+| 2 — Read-only inventory | done — [docs/inventory-summary.md](docs/inventory-summary.md) |
+| 3 — Media acquisition | **blocked** — 1 TB SSD not yet purchased — [docs/media.md](docs/media.md) |
+| 4 — Architecture specification | done — [docs/architecture.md](docs/architecture.md) |
+| 5 — Guardrail and verification harness | done — `scripts/` + 17 passing Pester tests |
+| 6 — Payload assembly | manifest ready — downloads pending — [docs/payload.md](docs/payload.md) |
+| 7 — Rehearsal (VM, disk passthrough) | **blocked** — needs target media — [docs/test-plan.md](docs/test-plan.md) |
+| 8 — Final target write | **blocked** — destructive gate, requires media + explicit approval |
+| 9–10 — Post-install and handover | **blocked** — follow Stage 8 |
 
 Repository is **public** at <https://github.com/underestimatedPsychic/EmergenC>. Original repository content is released under **CC0 1.0 Universal**; third-party software and content keep their own licenses.
 
@@ -25,12 +36,27 @@ Key rules:
 - The final target write is a separate, explicitly confirmed gate.
 - Personal documents go in a **VeraCrypt file container**, unmounted by default, with an off-drive volume-header backup.
 
+## Scripts (read-only)
+
+| Script | Purpose |
+|---|---|
+| `scripts/Get-EmergenCInventory.ps1` | Read-only disk/RAID/Storage Spaces/hardware inventory |
+| `scripts/Test-EmergenCTarget.ps1` | Allow/refuse verdict for the approved target serial (never writes) |
+| `scripts/Test-EmergenCWriteVerification.ps1` | Post-write layout, folder, and `MANIFEST.sha256` verification |
+| `scripts/EmergenC.Guardrail.psm1` | Shared safety-evaluation module |
+| `scripts/tests/EmergenC.Guardrail.Tests.ps1` | Pester tests (run: `Invoke-Pester -Path .\scripts\tests\EmergenC.Guardrail.Tests.ps1`) |
+
 ## Documents
 
 - [docs/plan.md](docs/plan.md) — approved stage-gated master plan.
 - [docs/scope.md](docs/scope.md) — confirmed decisions, scope, and deferred confirmations.
 - [docs/safety.md](docs/safety.md) — non-negotiable safety contract.
 - [docs/licensing.md](docs/licensing.md) — CC0 policy and third-party license rules.
+- [docs/inventory-summary.md](docs/inventory-summary.md) — redacted Stage 2 inventory.
+- [docs/media.md](docs/media.md) — Stage 3 media register and labeling procedure.
+- [docs/architecture.md](docs/architecture.md) — Stage 4 boot, layout, AI, content, ESP32 spec.
+- [docs/payload.md](docs/payload.md) — Stage 6 payload manifest and checksums.
+- [docs/test-plan.md](docs/test-plan.md) — Stage 7 rehearsal checklist.
 - [THIRD_PARTY.md](THIRD_PARTY.md) — third-party component/license register.
 
 ## License

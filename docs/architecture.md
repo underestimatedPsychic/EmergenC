@@ -1,0 +1,129 @@
+# Stage 4 — Architecture Specification
+
+Status: **complete for all decisions that can be made before media exists**; exact payload versions/sizes are confirmed in Stage 6 at download time.
+
+## 1. Boot and Partition Model
+
+- **Tool:** Ventoy (pinned **1.1.19** as of 2026-12-23; `Ventoy2Disk` Windows GUI/tool). Ventoy creates its own `VTOYEFI` boot partition plus one **exFAT** data volume. There is **no persistent Linux install**, **no LUKS2 partition**, and **no separate vault partition**.
+- **Partition style:** start with **MBR** (best broad compatibility for mixed legacy BIOS + UEFI, and Ventoy's documented option for older machines). Keep a **GPT** build documented as the alternative for UEFI-only machines. The Stage 7 rehearsal validates whichever is chosen on both boot modes; if a UEFI-only target rejects the MBR layout, switch to GPT and re-validate.
+- **Secure Boot:** enable **Secure Boot Support** in Ventoy2Disk. On each host, enroll the Ventoy key via `MokManager.efi` (kept in `/ISO`); if firmware blocks enrollment, use the documented **Secure Boot-off** fallback.
+- **ISOs:** drop-in ISO files under `/ISO`:
+  - **Linux Mint 22.3 "Zena" XFCE (amd64)** — local rescue/desktop ISO (verify sha256 + GPG from linuxmint.com).
+  - **SystemRescue** (latest at download; verify sha256 from systemrescue.com).
+  - **Windows repair/install ISO** — **operator-supplied, never committed or redistributed**; documented in the register as proprietary.
+- **Ventoy failure contingencies** (from the master plan): Secure Boot violation → enroll/disable; legacy black screen/GRUB shell → MBR + CSM/Legacy USB entry; ISO boot loop → checksum + alternate modes (GRUB2/WIMBOOT/memdisk) and `vtdebug on`; drive twice in boot menu → pick correct UEFI/Legacy entry; VTOYEFI damaged → reinstall same pinned Ventoy and verify manifest; exFAT corruption → safe eject + `chkdsk`; Windows 11 TPM/Secure Boot checks → document firmware settings.
+
+## 2. Space Layout (1 TB ≈ 931 GiB)
+
+| Region | Size | Notes |
+|---|---:|---|
+| Ventoy `VTOYEFI` boot partition | ~32 MB | Created by Ventoy; FAT; label `VTOYEFI` |
+| Single exFAT data/boot volume | remainder after headroom | Native Windows/macOS/Linux access |
+| Unallocated / free headroom | 15–20% (~140–186 GiB) | SSD over-provisioning + updates + temp/indexing. Single pool; do not fill exFAT past ~80–85% |
+
+When installing Ventoy, reserve the headroom either with Ventoy's partition configuration option (reserve space at end of disk) or, if unavailable on the pinned version, leave 15–20% free inside the exFAT volume and never fill it. Validate the chosen method in the Stage 7 VM before Stage 8.
+
+### Folder layout on the exFAT volume
+
+| Folder | Contents |
+|---|---|
+| `/ISO` | Bootable ISOs + `MokManager.efi` |
+| `/AI` | Unsloth Studio installer, models (GGUF/safetensors), `llama.cpp` builds |
+| `/Kiwix` | Kiwix Desktop + ZIM files |
+| `/Readers` | Calibre, Thorium, SumatraPDF, LibreOffice, KeePassXC, 7-Zip, VLC (as approved) |
+| `/Recovery` | VeraCrypt portable + recovery instructions + off-drive backup instructions |
+| `/ESP32` | ESP32 software/firmware + hardware BoM |
+| `/Vault` | VeraCrypt container (default unmounted/locked) |
+| root | `MANIFEST.sha256` |
+
+## 3. Encryption (VeraCrypt)
+
+- Single **VeraCrypt file container** inside the exFAT volume: `/Vault/EmergenC-Vault.hc`, **10–25 GB** sized to personal documents + margin (documents to be listed before Stage 9).
+- Default state: **unmounted/locked**; mount only when needed.
+- Tools: `VeraCrypt.Portable.1.26.31.exe` in `/Recovery/VeraCrypt/` (Windows primary). Optional Linux/WSL use only where friction-free; no LUKS2 tooling.
+- KDF: standard VeraCrypt defaults. If unlocking stalls or runs out of memory on low-RAM machines, choose a lower memory/iteration setting in the volume creation wizard — no custom tuning.
+- **Mandatory:** immediately after creating the container, export the **volume header backup** and store it **off the drive** (separate encrypted USB, encrypted cloud copy, or printed recovery material). Test restoring the header on a **scratch container** whose header was deliberately corrupted — never on the real vault.
+
+## 4. Offline AI (Inference Only)
+
+- **Primary:** Unsloth Studio on Windows — `Unsloth-Desktop-Windows-x64.exe` from `unslothai/unsloth` (v0.1.940-beta as of 2026-12-23; pin at download). Install/run from `/AI`.
+- **Fallback:** `llama.cpp` Windows binaries (CPU build + CUDA/Vulkan build if available) from `ggml-org/llama.cpp` releases, small GGUF models in `/AI/models`.
+- **Scope:** inference only (no fine-tuning) unless later expanded.
+- **Model sizing guidance** (final models chosen in Stage 6 after license checks):
+
+  | Target hardware | Model class | Rough file size (Q4) |
+  |---|---|---|
+  | CPU-only / low RAM | ≤4B parameters | ~2–3 GB |
+  | CPU-only / 16 GB RAM | ~7–8B parameters | ~4–5 GB |
+  | RTX 5060 Ti 16 GB VRAM | ~12–14B parameters | ~8–10 GB |
+
+- **Zero-network cold-start test (Stage 7 and Stage 10):** disconnect network, cold boot, load local models, confirm inference works in both Unsloth Studio and `llama.cpp` with no outbound access.
+- Model/runtime licenses tracked per item in [THIRD_PARTY.md](../THIRD_PARTY.md); restricted weights never committed to the repo.
+
+## 5. Offline Knowledge and First Aid/Survival
+
+Exact files confirmed in Stage 6 from the Kiwix index (sizes observed 2026-12-23):
+
+| Content | File | Size | License |
+|---|---|---:|---|
+| Wikipedia with images (confirmed tier) | `wikipedia_en_all_maxi_2026-08.zim` | 119 G | Wikimedia CC BY-SA 4.0 / GFDL — keep attribution |
+| Wikipedia no-pictures (fallback) | `wikipedia_en_all_nopic_2026-06.zim` | 49 G | same |
+| Wikipedia intro-only (fallback) | `wikipedia_en_all_mini_2026-09.zim` | 13 G | same |
+| Medicine (WikiMed via zimgit) | `zimgit-medicine_en_2024-08.zim` | 67 M | verify at download |
+| Wiktionary / Wikivoyage / Wikibooks / Stack Exchange / Gutenberg | from Kiwix library index | varies | per-ZIM, preserve notices |
+
+- **First aid / survival:** Kiwix medical content plus public-domain/open-licensed government reference documents (e.g. FEMA/CDC). Do not assume Red Cross or commercial publisher material is redistributable — verify each item and record source/license.
+- **Offline maps:** optional region maps for a phone/tablet app; not required for the bootable drive.
+
+## 6. Readers and Utilities (Windows-first)
+
+| Utility | Purpose | License (verify at download) |
+|---|---|---|
+| Kiwix Desktop 2.5.1 | Read ZIM files | GPL-3.0 |
+| Calibre | E-book library/reader | GPL-3.0 |
+| Thorium Reader | EPUB/PDF/DAISY, accessibility | BSD-3-Clause |
+| SumatraPDF | Lightweight PDF/EPUB reader | GPL-3.0 |
+| LibreOffice | Documents/spreadsheets | MPL-2.0 (verify) |
+| KeePassXC (optional) | Password database | verify (GPL-2.0/3.0) |
+| 7-Zip | Archives | verify (LGPL + unRAR restriction) |
+| VLC | Media player | GPL-2.0+ |
+
+Keep upstream licenses/notices on the drive. Prefer portable builds where they exist.
+
+## 7. ESP32 Side Kit (`/ESP32`)
+
+Scope confirmed: **hardware BoM + software/firmware**.
+
+- Software: `esptool`, MicroPython firmware, Arduino IDE or PlatformIO offline board packages, pinout/datasheet PDFs, recovery notes.
+- Proposed hardware BoM (final models confirmed at purchase):
+  - 2 × ESP32 development board (e.g. ESP32-DevKitC / ESP32-WROOM-32)
+  - USB-UART adapter / programmer (CP2102 or CH340 based; e.g. ESP-Prog optional)
+  - 2 × USB data cables (USB-A/C to micro-USB or USB-C matching boards)
+  - Jumper wires and a small breadboard
+- CP210x/CH340 drivers for Windows duplicated in `/ESP32/drivers` and usable directly from Windows.
+
+## 8. Test Matrix (Stage 7 Rehearsal in VM with Disk Passthrough)
+
+| # | Test | Pass criteria |
+|---:|---|---|
+| 1 | Ventoy install in VM, chosen partition style | `VTOYEFI` + exFAT volume present; headroom reserved |
+| 2 | UEFI cold boot | Ventoy menu appears from `BOOTX64.EFI` |
+| 3 | Legacy BIOS cold boot | Ventoy menu appears; if not, MBR/CSM adjustment validated |
+| 4 | Secure Boot key enrollment | `MokManager.efi` enrollment succeeds on test VM |
+| 5 | Secure Boot-off fallback | Menu boots with Secure Boot disabled |
+| 6 | ISO boot (Linux Mint / SystemRescue) | ISO reaches its own boot menu |
+| 7 | Zero-network cold start — Unsloth Studio | Local model loads and answers with network disconnected |
+| 8 | Zero-network cold start — llama.cpp | CPU build answers with network disconnected |
+| 9 | Kiwix + readers | ZIM opens and searches; EPUB/PDF opens offline |
+| 10 | VeraCrypt default state | Container is locked until mounted |
+| 11 | Scratch-container header corruption + restore | Corrupted header restored from off-drive backup; data readable |
+| 12 | Target gate refusal cases | Internal/RAID/Storage Spaces/dynamic/multiple-USB refused |
+| 13 | No internal EFI writes | Internal ESP baseline unchanged after rehearsal |
+| 14 | Manifest verification | `MANIFEST.sha256` hashes match |
+
+## 9. Deferred Confirmations (needed before their stage)
+
+- Approved ISO list contents (finalize in Stage 6).
+- Personal-document categories and size (before Stage 9).
+- Exact ZIM version/size (Stage 6, at download).
+- Exact ESP32 board/adapter/cable models (at purchase).

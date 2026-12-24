@@ -1,0 +1,102 @@
+# Stage 7 — Rehearsal Test Plan (VM with Disk Passthrough)
+
+Status: **BLOCKED — waits on the 1 TB target SSD (Stage 3) and payload staging (Stage 6).** This is the checklist to run when media exists.
+
+Nothing in this plan is destructive to the host. All tests happen inside the VM with a virtual disk or a passed-through target disk.
+
+## Preparation
+
+1. Record the **internal ESP baseline** before touching anything (from an elevated prompt):
+   - Mount the internal system ESP read-only (e.g. `mountvol S: /S`), list and hash its files:
+     `Get-ChildItem S:\EFI -Recurse -File | Get-FileHash -Algorithm SHA256 | Export-Csv internal-esp-baseline.csv`
+   - Unmount: `mountvol S: /D`
+2. Create the VM (Hyper-V available; VirtualBox acceptable):
+   - For early rehearsal: attach a **virtual disk** matching the target layout.
+   - For realistic testing: pass the physical USB SSD through to the VM (Hyper-V `Set-VMDrive ... -Path` physical disk or `Add-VMHardDiskDrive -DiskNumber`, with the host disk offlined first).
+3. Confirm the guardrail gate reports `Allowed` for the passed-through target serial, and `Refused` for every other disk:
+
+   ```powershell
+   .\scripts\Test-EmergenCTarget.ps1 -ApprovedSerial '<target serial>' -LogPath .\logs\target-gate.log
+   ```
+
+4. Confirm **only one** USB storage device is connected (unplug the 32 GB "Music" drive).
+
+## Test Checklist
+
+### A. Build
+
+| # | Test | Expected | Result |
+|---:|---|---|---|
+| A1 | Install Ventoy 1.1.19 with Secure Boot Support enabled | `VTOYEFI` partition + single exFAT volume created | |
+| A2 | Reserve 15–20% headroom | Unallocated space or exFAT kept ≤80–85% full | |
+| A3 | Confirm partition style (MBR default / GPT alternative) | Matches Stage 4 decision | |
+| A4 | Copy folder skeleton (`/ISO`, `/AI`, `/Kiwix`, `/Readers`, `/Recovery`, `/ESP32`, `/Vault`) | All folders exist, exFAT readable by Windows | |
+| A5 | `Test-EmergenCWriteVerification.ps1 -DriveLetter <X> -SkipHash` | Partitions, folders, manifest presence pass (hash test after copy) | |
+
+### B. Boot
+
+| # | Test | Expected | Result |
+|---:|---|---|---|
+| B1 | **Cold power-off** UEFI boot | Ventoy menu appears without NVRAM entries (`BOOTX64.EFI`) | |
+| B2 | **Cold power-off** legacy BIOS boot | Ventoy menu appears; if not, MBR + CSM/Legacy USB entry tried and recorded | |
+| B3 | Secure Boot enrollment (`MokManager.efi`) on UEFI VM | Enrollment succeeds; menu boots with Secure Boot on | |
+| B4 | Secure Boot-off fallback | Menu boots with Secure Boot disabled | |
+| B5 | Boot Linux Mint ISO | Reaches Mint desktop/live session | |
+| B6 | Boot SystemRescue ISO | Reaches SystemRescue environment | |
+| B7 | Boot Windows repair ISO (if approved/supplied) | Reaches Windows repair/install environment | |
+| B8 | Boot menu duplicate-entry check | Correct UEFI vs Legacy entry identified and documented | |
+
+### C. Offline AI — Zero-Network Cold Start
+
+Disconnect/disable all network adapters in the VM (and verify `Test-Connection` fails) before each test.
+
+| # | Test | Expected | Result |
+|---:|---|---|---|
+| C1 | Cold boot → launch Unsloth Studio from `/AI` | Starts offline; no sign-in/telemetry required | |
+| C2 | Load a local model in Unsloth Studio and run a prompt | Response produced with network disconnected | |
+| C3 | Cold boot → launch `llama.cpp` (CPU build) on a small model | Response produced with network disconnected | |
+| C4 | `llama.cpp` CUDA/Vulkan build (if included) | Works on GPU VM or documented as host-only | |
+| C5 | Confirm models load from `/AI/models` only | No usernetwork attempt needed | |
+
+### D. Knowledge, Readers, ESP32
+
+| # | Test | Expected | Result |
+|---:|---|---|---|
+| D1 | Kiwix Desktop opens Wikipedia ZIM; search works | Results return offline | |
+| D2 | Kiwix opens medicine ZIM | Works offline | |
+| D3 | Calibre/Thorium/SumatraPDF open a sample EPUB/PDF | Works offline | |
+| D4 | 7-Zip/VLC/LibreOffice launch | Works offline | |
+| D5 | `/ESP32` drivers + `esptool` run from exFAT | Launch/execute without install | |
+
+### E. VeraCrypt Vault
+
+| # | Test | Expected | Result |
+|---:|---|---|---|
+| E1 | Fresh container is **unmounted/locked by default** | Drive letter not present until mounted | |
+| E2 | Mount container with passphrase, read/write test file, unmount | Data persists | |
+| E3 | **Scratch container:** update volume header backup off-drive | Header backup file created off the drive | |
+| E4 | **Scratch container:** deliberately corrupt volume header (e.g. overwrite header bytes on a copy) | Container fails to open | |
+| E5 | **Scratch container:** restore header from off-drive backup | Container opens; test data readable | |
+| E6 | Confirm the real vault was never touched by E3–E5 | Real container hash unchanged | |
+
+### F. Guardrails & Integrity
+
+| # | Test | Expected | Result |
+|---:|---|---|---|
+| F1 | Run `Test-EmergenCTarget.ps1` with internal NVMe serial | `Refused` (NO_USB_DISK / BUS_TYPE_NOT_USB) | |
+| F2 | Run with RAID array serial | `Refused` | |
+| F3 | Run with a RAID member serial | `Refused` | |
+| F4 | Run with two USB disks connected | `Refused` (MULTIPLE_USB_DISKS_CONNECTED) | |
+| F5 | Run with wrong-size USB disk (32 GB) | `Refused` (SIZE_OUT_OF_RANGE) | |
+| F6 | Internal ESP baseline unchanged after VM rehearsal | Hashes identical to baseline | |
+| F7 | Generate `MANIFEST.sha256` on the target; run `Test-EmergenCWriteVerification.ps1 -DriveLetter <X>` | Hashes all match; verdict `Pass` | |
+
+## Exit Criteria
+
+- Every test above recorded with Result and any deviation logged.
+- Any failure documented with the change made, and the affected tests re-run.
+- Guardrail suite green: `Invoke-Pester -Path .\scripts\tests\EmergenC.Guardrail.Tests.ps1` (17 passed).
+
+## Stage Gate
+
+Operator approves moving to **Stage 8 — Final target write (destructive gate)** only after this report passes.

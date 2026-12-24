@@ -28,6 +28,8 @@ Build a bootable, offline emergency drive that works on both a well-specified Wi
 | AI | Inference-only; Unsloth Studio on Windows, `llama.cpp` fallback |
 | ESP32 | Hardware BoM + software/firmware in `/ESP32` |
 | Safety | RAID/Storage Spaces/dynamic/controller hard exclusion; serial/model/capacity/bus allowlist |
+| Host hardware (Stage 2) | AMD Ryzen 9 5950X, 48 GiB RAM, NVIDIA RTX 5060 Ti 16 GB, Windows 11 Education, UEFI |
+| Connected disks (Stage 2) | NVMe boot system; AMD-RAID array + two RAID member SSDs; one 32 GB USB "Music" stick (protected, not target) |
 
 ## In Scope
 

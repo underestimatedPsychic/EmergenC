@@ -203,6 +203,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 2 — Read-only environment inventory
 
+- **Status:** **completed**. `scripts/Get-EmergenCInventory.ps1` implemented; raw report in local gitignored `inventory/`; redacted summary in `docs/inventory-summary.md`. Host: Ryzen 9 5950X, 48 GiB RAM, RTX 5060 Ti 16 GB, Win11 Education, UEFI. Disks: NVMe system (protected); AMD-RAID Array 1 + two RAID member SSDs (protected); 32 GB USB "Music" stick connected (protected, NOT target — must be unplugged for Stage 8). Gate refuses the connected USB (wrong size / serial not approved).
 - **Actions:**
   - Inventory every connected disk and USB device with model, serial, capacity, bus type, and partition state.
   - Explicitly enumerate and list **RAID/array members, Storage Spaces pools/virtual disks, dynamic disks, and controller IDs** (AMD-RAID, Intel RST/VROC, NVMe RAID, hardware RAID) using `Get-PhysicalDisk`, `Get-Disk`, `Get-Partition`, `Get-Volume`, `Get-StoragePool`, `Get-VirtualDisk`, and controller/vendor metadata. Do not rely only on raw USB/bus filters.
@@ -215,6 +216,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 3 — Media acquisition and labeling
 
+- **Status:** **blocked — 1 TB external SSD not yet purchased.** Register template, purchase checklist, and labeling procedure prepared in `docs/media.md`.
 - **Actions:**
   - Purchase or select the final 1 TB external SSD; record nominal capacity and usable GiB (1 TB ≈ 931 GiB).
   - Prepare the confirmed rehearsal environment: **VM with disk passthrough** (no sacrificial USB drive required).
@@ -224,6 +226,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 4 — Architecture specification
 
+- **Status:** **completed**. `docs/architecture.md` written: Ventoy 1.1.19 MBR-first + GPT alternative, Secure Boot enrollment/off, 931 GiB layout and headroom, folder layout, VeraCrypt container, inference-only Unsloth Studio + llama.cpp, Kiwix ZIMs, readers, ESP32 BoM, 14-test matrix.
 - **Actions:**
   - Choose Ventoy version/install options, single exFAT data/boot volume size after the 15–20% headroom pool, VeraCrypt container size (10–25 GB, or documents + margin), approved ISO list, Windows-first AI stack, content tier, reader set, Secure Boot enrollment/disable plan, and legacy BIOS test plan.
   - Define test matrix: UEFI, legacy BIOS cold boot, Secure Boot enrollment/off, NVIDIA/CUDA and CPU-only AI, offline Kiwix/readers, VeraCrypt mount/unmount + header backup restore, default locked state, RAID/controller exclusion, and no-internal-EFI-write checks.
@@ -232,6 +235,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 5 — Safe-write guardrails and verification harness
 
+- **Status:** **completed**. `scripts/EmergenC.Guardrail.psm1`, `scripts/Get-EmergenCInventory.ps1`, `scripts/Test-EmergenCTarget.ps1`, `scripts/Test-EmergenCWriteVerification.ps1`; Pester suite `scripts/tests/EmergenC.Guardrail.Tests.ps1` — **17 passed, 0 failed**. Live read-only gate run refused the connected 32 GB USB stick. No Ventoy install or payload copy is automated.
 - **Actions:**
   - Build **read-only inventory and refusal scripts**: serial/model/capacity/bus allowlist; hard-refuse internal/system disks and RAID/Storage Spaces/dynamic/controller-array members.
   - Provide dry-run logging and a clear refusal report for ambiguous or unsafe targets.
@@ -243,6 +247,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 6 — Offline payload assembly
 
+- **Status:** **manifest ready — downloads pending.** `docs/payload.md` pins exact sources/versions/sizes (Ventoy 1.1.19 sha256 verified; VeraCrypt 1.26.31; Unsloth v0.1.940-beta; Wikipedia maxi 2026-08 = 119 G; medicine ZIM). Large downloads deferred until the 1 TB target media exists.
 - **Actions:**
   - Download Ventoy, approved ISOs, Unsloth Studio offline installer/portable assets, models, `llama.cpp` fallback, Kiwix ZIMs, readers, VeraCrypt, ESP32 tools, ESP32 hardware BoM document, and recovery documents.
   - Confirm exact current Kiwix ZIM sizes before locking sizes; do not rely on ballpark figures.
@@ -253,6 +258,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 7 — Rehearsal in VM with disk passthrough
 
+- **Status:** **blocked — needs target media (Stage 3) and payload staging (Stage 6).** 36-test rehearsal checklist prepared in `docs/test-plan.md`. Hypervisor is present on the host.
 - **Actions:**
   - Perform the full build in the confirmed **VM with disk passthrough**.
   - Disable or physically disconnect internal drives where possible, and verify Ventoy/ISO operations write only to the target, never to an internal EFI partition.
@@ -266,6 +272,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 8 — Final target write (destructive gate)
 
+- **Status:** **blocked — no approved target media is connected or purchased; never runs unattended.** Requires the 1 TB SSD serial recorded in `docs/media.md`, the 32 GB "Music" USB stick unplugged, Stage 7 passed, and the operator's explicit confirmation.
 - **Preconditions:**
   - All other USB storage devices physically unplugged.
   - Internal disks recorded and excluded; disable or physically disconnect internal drives where practical.
@@ -283,6 +290,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 9 — Post-install configuration and personal data
 
+- **Status:** **blocked — follows Stage 8.**
 - **Actions:**
   - Configure `/ISO`, `/AI`, `/Kiwix`, `/Readers`, `/Recovery`, `/ESP32` (software/firmware plus hardware BoM), and `/Vault` on the exFAT volume.
   - Create the VeraCrypt container; immediately back up its volume header off-drive; confirm it stays unmounted/locked by default.
@@ -294,6 +302,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 10 — Final verification and handover
 
+- **Status:** **blocked — follows Stage 9.**
 - **Actions:**
   - Cold-boot on the high-spec PC and at least one simpler machine.
   - Verify UEFI/legacy boot, Secure Boot enrollment/off, approved ISO boot, Kiwix, readers, VeraCrypt locked-by-default + unlock, ESP32 kit, and no-network operation.
