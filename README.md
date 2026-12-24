@@ -8,7 +8,7 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 
 **Stage 1 — safety contract, scope, and public-release readiness complete.**
 
-Repository is private pending the visibility decision. Public release is planned under **CC0 1.0 Universal** for original repository content; third-party software and content keep their own licenses.
+Repository is **public** at <https://github.com/underestimatedPsychic/EmergenC>. Original repository content is released under **CC0 1.0 Universal**; third-party software and content keep their own licenses.
 
 No drive is written by this repository's planning or scaffolding. Every destructive step is gated and requires separate explicit approval.
 

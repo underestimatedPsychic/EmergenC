@@ -38,7 +38,7 @@ These rules apply to every stage and every script:
 
 ## 3. Confirmed Decisions
 
-- **Repository:** create a **new standalone repository named `EmergenC` at `C:\projects\EmergenC`** with a **private GitHub remote** before any project files are added; planned public release once licensing and content policy are committed. GitHub repo names and Windows folder names cannot contain a colon, so the actual name is `EmergenC`; the title/README can display the intended `EmergenC:` wordplay. Do not place emergency-drive scripts, docs, or commits in any existing project repository or worktree. New repo creation is the first executable step and includes a git-isolation check.
+- **Repository:** create a **new standalone repository named `EmergenC` at `C:\projects\EmergenC`** with a **public GitHub remote** (`underestimatedPsychic/EmergenC`) under CC0-1.0. GitHub repo names and Windows folder names cannot contain a colon, so the actual name is `EmergenC`; the title/README can display the intended `EmergenC:` wordplay. Do not place emergency-drive scripts, docs, or commits in any existing project repository or worktree. New repo creation is the first executable step and includes a git-isolation check.
 - **License and public release:** original repository code/docs are released under **CC0 1.0 Universal** (no attribution requirement, no restrictions). Third-party software/content remains under its own license; do not relicense or redistribute copyrighted material without permission. No proprietary Windows ISOs, commercial ebooks, or restricted model weights in the repo; keep an attribution/license register for payloads.
 - **Deliverable:** actually prepare/overwrite the target drive, but only after the staged plan and rehearsals are approved.
 - **OS model:** **Windows-first Ventoy multi-boot + single exFAT data/boot volume**; bootable capability is delivered via Ventoy ISOs (rescue/Linux live/Windows repair), not a full persistent Linux install. Optional Linux/WSL compatibility only where it adds no friction.
@@ -183,9 +183,9 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 0 — Create standalone repository (first executable step)
 
-- **Status:** **completed**. Repository created at `C:\projects\EmergenC` with private GitHub remote `underestimatedPsychic/EmergenC`; initial commit `ced3970`; git-isolation check passed; existing project worktree left untouched. Next gate: Stage 1.
+- **Status:** **completed**. Repository created at `C:\projects\EmergenC` with public GitHub remote `underestimatedPsychic/EmergenC`; initial commit `ced3970`; git-isolation check passed; existing project worktree left untouched. Next gate: Stage 1.
 - **Actions:**
-  - Confirm repository name, remote, and visibility. Local path: `C:\projects\EmergenC`; private GitHub remote `EmergenC`; no remote from any existing project repository.
+  - Confirm repository name, remote, and visibility. Local path: `C:\projects\EmergenC`; public GitHub remote `EmergenC`; no remote from any existing project repository.
   - Create a new repository outside any existing project checkout or worktree.
   - **Git-isolation check:** inspect local/global git config, included config files, credential helpers, `.gitmodules`, submodules, and remotes. Confirm no config, credential, remote, or submodule points back to an existing repository. Default to no submodules.
   - Add only initial scaffolding: `README.md`, `.gitignore`, and `docs/safety.md`.
@@ -196,7 +196,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 1 — Safety contract and scope
 
-- **Status:** **completed**. `LICENSE` (CC0-1.0), `docs/plan.md`, `docs/scope.md`, `docs/licensing.md`, and `THIRD_PARTY.md` added to `EmergenC`; Stage 1 committed locally. Repository remains private pending the visibility decision.
+- **Status:** **completed**. `LICENSE` (CC0-1.0), `docs/plan.md`, `docs/scope.md`, `docs/licensing.md`, and `THIRD_PARTY.md` added to `EmergenC`; Stage 1 committed and pushed. Repository is public under CC0-1.0 with third-party license policy.
 - **Actions:** finalize and approve this plan, safety rules (including RAID/controller hard exclusion), public-release licensing policy, and remaining details in the new repository: add `LICENSE` (CC0-1.0), `docs/plan.md`, `docs/scope.md`, and `docs/licensing.md`; confirm deferred items. Confirmed: 1 TB media, VM with disk passthrough rehearsal, Wikipedia with images, Ventoy Secure Boot enrollment with Secure Boot-off fallback, inference-only AI, ESP32 hardware BoM + software/firmware, and public release under CC0-1.0 with third-party license compliance. Remaining deferred items: exact ISO list, personal-document categories/size, exact ZIM version/size, and ESP32 exact models.
 - **Artifact:** approved project plan, safety contract, scope, and licensing policy in the new repository.
 - **Gate:** operator approves the safety contract, scope, licensing policy, and overall roadmap.
@@ -304,9 +304,9 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ## 7. Remaining Open Decisions / Confirmations
 
-Confirmed decisions: repository name `EmergenC` at `C:\projects\EmergenC` with private GitHub remote during Stage 1 and planned public release under CC0-1.0 (colon not allowed in GitHub/Windows names), 1 TB external SSD, VM with disk passthrough rehearsal, Wikipedia with images, Ventoy Secure Boot enrollment with Secure Boot-off fallback, inference-only AI, and ESP32 hardware BoM + software/firmware.
+Confirmed decisions: repository name `EmergenC` at `C:\projects\EmergenC` with public GitHub remote under CC0-1.0 (colon not allowed in GitHub/Windows names), 1 TB external SSD, VM with disk passthrough rehearsal, Wikipedia with images, Ventoy Secure Boot enrollment with Secure Boot-off fallback, inference-only AI, and ESP32 hardware BoM + software/firmware.
 
-1. **Repository visibility:** repo is private until the next-step approval; public flip is pending `LICENSE`, `docs/licensing.md`, and third-party policy review. Exact owner/URL is `underestimatedPsychic/EmergenC`; repo/folder name `EmergenC`. Git isolation checks still apply.
+1. **Repository visibility:** repository is **public** at `https://github.com/underestimatedPsychic/EmergenC`; CC0-1.0 and third-party licensing policy are committed. Git isolation checks still apply.
 2. **ISO list:** finalize approved bootable ISOs in Stage 4 (for example Linux Mint XFCE live, SystemRescue, Windows repair media; no proprietary ISOs committed to the repo).
 3. **Personal documents:** provide categories and approximate total size when ready; default VeraCrypt container is 10–25 GB, sized to docs + margin; no secrets in the plan.
 4. **Exact ZIM version/size:** confirm in Stage 6 before locking layout; confirmed tier is Wikipedia with images (~119 GB), which fluctuates by release.

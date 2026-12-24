@@ -48,6 +48,8 @@ Personal-use-only content may still be placed on the operator's drive, but it mu
 
 ## Public-Release Gate
 
+**Status: satisfied — repository is public at <https://github.com/underestimatedPsychic/EmergenC>.**
+
 The GitHub repository may be switched from private to public only after:
 
 1. `LICENSE` (CC0-1.0) is committed.
