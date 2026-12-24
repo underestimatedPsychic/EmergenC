@@ -39,7 +39,7 @@ param(
     [string]$DriveLetter,
 
     [Parameter()]
-    [string[]]$ExpectedFolders = @('ISO', 'AI', 'Kiwix', 'Readers', 'Recovery', 'ESP32', 'Vault'),
+    [string[]]$ExpectedFolders = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Vault'),
 
     [Parameter()]
     [string]$ManifestFileName = 'MANIFEST.sha256',

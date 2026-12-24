@@ -10,7 +10,13 @@
 # Secrets, recovery material, and vault data
 /vault/
 /recovery-keys/
+*.kdbx
+*.kdbx.*
 *.key
+*.keyfile
+*.hc
 *header-backup*
+*vault-header*
+*.part
 .env
 .env.*

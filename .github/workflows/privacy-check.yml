@@ -1,0 +1,14 @@
+name: privacy-check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  privacy:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run privacy guard
+        shell: pwsh
+        run: ./scripts/Test-EmergenCRepoPrivacy.ps1

@@ -30,8 +30,8 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 | `/ISO` | Bootable ISOs (plus any approved vendor EFI tools) |
 | `/AI` | Unsloth Studio installer, models (GGUF/safetensors), `llama.cpp` builds |
 | `/Kiwix` | Kiwix Desktop + ZIM files |
-| `/Readers` | Calibre, Thorium, SumatraPDF, LibreOffice, KeePassXC, 7-Zip, VLC (as approved) |
-| `/Recovery` | VeraCrypt portable + recovery instructions + off-drive backup instructions |
+| `/Apps` | Portable utilities and readers: Calibre, Thorium, SumatraPDF, LibreOffice, KeePassXC, 7-Zip, VLC, PuTTY, WinSCP, Sysinternals (as approved) |
+| `/Recovery` | Ventoy installer, VeraCrypt portable, checksum/recovery helpers, off-drive backup instructions |
 | `/ESP32` | ESP32 software/firmware + hardware BoM |
 | `/Vault` | VeraCrypt container (default unmounted/locked) |
 | root | `MANIFEST.sha256` |
@@ -75,20 +75,30 @@ Exact files confirmed in Stage 6 from the Kiwix index (sizes observed 2026-12-23
 - **First aid / survival:** Kiwix medical content plus public-domain/open-licensed government reference documents (e.g. FEMA/CDC). Do not assume Red Cross or commercial publisher material is redistributable — verify each item and record source/license.
 - **Offline maps:** optional region maps for a phone/tablet app; not required for the bootable drive.
 
-## 6. Readers and Utilities (Windows-first)
+## 6. Portable Apps and Recovery Utilities (Windows-first)
 
-| Utility | Purpose | License (verify at download) |
-|---|---|---|
-| Kiwix Desktop 2.5.1 | Read ZIM files | GPL-3.0 |
-| Calibre | E-book library/reader | GPL-3.0 |
-| Thorium Reader | EPUB/PDF/DAISY, accessibility | BSD-3-Clause |
-| SumatraPDF | Lightweight PDF/EPUB reader | GPL-3.0 |
-| LibreOffice | Documents/spreadsheets | MPL-2.0 (verify) |
-| KeePassXC (optional) | Password database | verify (GPL-2.0/3.0) |
-| 7-Zip | Archives | verify (LGPL + unRAR restriction) |
-| VLC | Media player | GPL-2.0+ |
+`/Apps` holds standalone portable utilities; `/Recovery` holds tools needed for the drive itself.
 
-Keep upstream licenses/notices on the drive. Prefer portable builds where they exist.
+| Utility | Folder | Purpose | License (verify at download) |
+|---|---|---|---|
+| Kiwix Desktop 2.5.1 | `/Kiwix` | Read ZIM files | GPL-3.0 |
+| Calibre | `/Apps` | E-book library/reader | GPL-3.0 |
+| Thorium Reader | `/Apps` | EPUB/PDF/DAISY, accessibility | BSD-3-Clause |
+| SumatraPDF | `/Apps` | Lightweight PDF/EPUB reader | GPL-3.0 |
+| LibreOffice | `/Apps` | Documents/spreadsheets | MPL-2.0 (verify) |
+| KeePassXC (optional) | `/Apps` | Offline password DB (DB stored inside `/Vault`, never in repo) | verify (GPL-2.0/3.0) |
+| 7-Zip | `/Apps` | Archives (unRAR terms recorded in `THIRD_PARTY.md`) | verify (LGPL + unRAR restriction) |
+| VLC | `/Apps` | Media player | GPL-2.0+ |
+| PuTTY | `/Apps` | Serial/SSH console | verify (MIT) |
+| WinSCP | `/Apps` | SCP/SFTP client | verify (GPL-3.0) |
+| Sysinternals (Procexp/Autoruns) | `/Apps` | Host triage | Microsoft Sysinternals EULA |
+| Ventoy installer/CLI | `/Recovery/Ventoy` | Media repair / re-pinning | GPL-3.0 |
+| VeraCrypt Portable | `/Recovery/VeraCrypt` | Mount `/Vault` | verify at download |
+| Hash helper | `/Recovery` | `Get-FileHash` / manifest verification | n/a |
+
+**Packaging rule — no winget-only population:** `winget` installs into host machine state and most manifests use system installers, so it is not a portable-drive updater. Use direct pinned release assets (`.zip`/portable builds) from the payload manifest via `scripts/Update-EmergenCPortableTools.ps1`. `winget download` is an optional cache fallback (`-AllowWinget`) only for items that declare a `wingetId` and only when a manifest SHA-256 can still verify the result. Never install packages onto the host to build the drive.
+
+Keep upstream licenses/notices on the drive. Prefer portable builds where they exist; fall back to cached installers only with a manifest SHA-256.
 
 ## 7. ESP32 Side Kit (`/ESP32`)
 

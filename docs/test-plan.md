@@ -30,7 +30,7 @@ Nothing in this plan is destructive to the host. All tests happen inside the VM 
 | A1 | Install Ventoy 1.1.19 with Secure Boot Support enabled | `VTOYEFI` partition + single exFAT volume created | |
 | A2 | Reserve 15–20% headroom | Unallocated space or exFAT kept ≤80–85% full | |
 | A3 | Confirm partition style (MBR default / GPT alternative) | Matches Stage 4 decision | |
-| A4 | Copy folder skeleton (`/ISO`, `/AI`, `/Kiwix`, `/Readers`, `/Recovery`, `/ESP32`, `/Vault`) | All folders exist, exFAT readable by Windows | |
+| A4 | Copy folder skeleton (`/ISO`, `/AI`, `/Kiwix`, `/Apps`, `/Recovery`, `/ESP32`, `/Vault`) | All folders exist, exFAT readable by Windows | |
 | A5 | `Test-EmergenCWriteVerification.ps1 -DriveLetter <X> -SkipHash` | Partitions, folders, manifest presence pass (hash test after copy) | |
 
 ### B. Boot

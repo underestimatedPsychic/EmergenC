@@ -48,11 +48,13 @@ Key rules:
 | `scripts/EmergenC.Guardrail.psm1` | No | Shared safety-evaluation module |
 | `scripts/Get-EmergenCPayload.ps1` | Staging only (`-Download`) | Download pinned payload items and verify SHA-256 |
 | `scripts/Install-EmergenCPayload.ps1` | Target drive only with `-Apply` | Copy staged payload to a validated Ventoy exFAT USB target |
+| `scripts/Update-EmergenCPortableTools.ps1` | Cache + `/Apps` only with `-Apply` | Pin, SHA-256 verify, and stage portable `/Apps` tools; writes `tools-manifest.json` |
 | `scripts/New-EmergenCManifest.ps1` | Manifest file only | Generate `MANIFEST.sha256` for a drive or folder |
 | `scripts/Copy-EmergenCDocuments.ps1` | Vault only with `-Apply` | Copy personal documents into a mounted vault and verify |
+| `scripts/Test-EmergenCRepoPrivacy.ps1` | No | Blocks tracked inventory/logs/payload paths, vault material, and disk serials |
 | `scripts/EmergenC.PayloadManifest.json` | — | Approved payload list (URLs, checksums, licenses) |
 
-Tests: `Invoke-Pester -Path .\scripts\tests` (27 passing: 17 guardrail + 10 payload-tools).
+Tests: `Invoke-Pester -Path .\scripts\tests` (27+ passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
 
 ## Documents
 

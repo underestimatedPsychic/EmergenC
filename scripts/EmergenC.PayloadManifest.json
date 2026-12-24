@@ -148,7 +148,7 @@
     },
     {
       "id": "calibre-windows",
-      "folder": "Readers",
+      "folder": "Apps",
       "fileName": "calibre-installer.exe",
       "version": "pending",
       "url": null,
@@ -159,7 +159,7 @@
     },
     {
       "id": "thorium-reader-windows",
-      "folder": "Readers",
+      "folder": "Apps",
       "fileName": "thorium-setup.exe",
       "version": "pending",
       "url": null,
@@ -170,18 +170,19 @@
     },
     {
       "id": "sumatrapdf-windows",
-      "folder": "Readers",
+      "folder": "Apps",
       "fileName": "sumatrapdf-installer-x64.exe",
       "version": "pending",
       "url": null,
       "sha256": null,
       "sizeMb": null,
       "license": "GPL-3.0",
-      "status": "pending-pin"
+      "status": "pending-pin",
+      "wingetId": "SumatraPDF.SumatraPDF"
     },
     {
       "id": "libreoffice-windows",
-      "folder": "Readers",
+      "folder": "Apps",
       "fileName": "libreoffice-installer.msi",
       "version": "pending",
       "url": null,
@@ -192,36 +193,39 @@
     },
     {
       "id": "keepassxc-windows",
-      "folder": "Readers",
+      "folder": "Apps",
       "fileName": "keepassxc-installer.msi",
       "version": "pending",
       "url": null,
       "sha256": null,
       "sizeMb": null,
       "license": "verify at download",
-      "status": "pending-pin"
+      "status": "pending-pin",
+      "wingetId": "KeePassXCTeam.KeePassXC"
     },
     {
       "id": "sevenzip-windows",
-      "folder": "Readers",
+      "folder": "Apps",
       "fileName": "7zip-installer-x64.exe",
       "version": "pending",
       "url": null,
       "sha256": null,
       "sizeMb": null,
       "license": "verify at download",
-      "status": "pending-pin"
+      "status": "pending-pin",
+      "wingetId": "7zip.7zip"
     },
     {
       "id": "vlc-windows",
-      "folder": "Readers",
+      "folder": "Apps",
       "fileName": "vlc-installer-x64.msi",
       "version": "pending",
       "url": null,
       "sha256": null,
       "sizeMb": null,
       "license": "GPL-2.0+",
-      "status": "pending-pin"
+      "status": "pending-pin",
+      "wingetId": "Videolan.Vlc"
     },
     {
       "id": "esp32-toolchain",
@@ -266,6 +270,39 @@
       "sizeMb": null,
       "license": "per-model",
       "status": "pending-selection"
+    },
+    {
+      "id": "putty-windows",
+      "folder": "Apps",
+      "fileName": "putty-installer.msi",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "MIT (verify)",
+      "status": "pending-pin"
+    },
+    {
+      "id": "winscp-windows",
+      "folder": "Apps",
+      "fileName": "winscp-installer.exe",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "GPL-3.0 (verify)",
+      "status": "pending-pin"
+    },
+    {
+      "id": "sysinternals-suite",
+      "folder": "Apps",
+      "fileName": "sysinternals-suite.zip",
+      "version": "pending",
+      "url": null,
+      "sha256": null,
+      "sizeMb": null,
+      "license": "Microsoft Sysinternals EULA",
+      "status": "pending-pin"
     }
   ]
 }

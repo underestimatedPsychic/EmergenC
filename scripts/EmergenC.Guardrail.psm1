@@ -110,6 +110,7 @@ function Get-EmergenCDiskInventory {
     $diagnostics = [System.Collections.Generic.List[string]]::new()
 
     $virtualDiskMembers = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $poolMemberSerials = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     try {
         foreach ($virtualDisk in @(Get-VirtualDisk -ErrorAction SilentlyContinue)) {
             foreach ($member in @(Get-PhysicalDisk -VirtualDisk $virtualDisk -ErrorAction SilentlyContinue)) {
@@ -122,6 +123,18 @@ function Get-EmergenCDiskInventory {
         $diagnostics.Add("Virtual disk membership could not be enumerated: $($_.Exception.Message)")
     }
 
+    try {
+        foreach ($pool in @(Get-StoragePool -ErrorAction SilentlyContinue | Where-Object { -not $_.IsPrimordial })) {
+            foreach ($member in @(Get-PhysicalDisk -StoragePool $pool -ErrorAction SilentlyContinue)) {
+                if ($member.SerialNumber) {
+                    [void]$poolMemberSerials.Add(([string]$member.SerialNumber).Trim())
+                }
+            }
+        }
+    } catch {
+        $diagnostics.Add("Storage pool membership could not be enumerated: $($_.Exception.Message)")
+    }
+
     $records = foreach ($disk in @(Get-Disk)) {
         $number = [int]$disk.Number
         $serial = ''
@@ -130,6 +143,10 @@ function Get-EmergenCDiskInventory {
         }
 
         $physical = $physicalDisks | Where-Object { [int]$_.DeviceId -eq $number } | Select-Object -First 1
+        if (-not $physical -and $serial -ne '') {
+            $physical = $physicalDisks | Where-Object { ([string]$_.SerialNumber).Trim() -eq $serial } | Select-Object -First 1
+        }
+        $physicalCorrelated = [bool]$physical
 
         $diskPartitions = @($partitions | Where-Object { [int]$_.DiskNumber -eq $number })
         $drives = @($diskPartitions | Where-Object { $_.DriveLetter } | ForEach-Object { [string]$_.DriveLetter })
@@ -145,7 +162,7 @@ function Get-EmergenCDiskInventory {
         }
 
         $isRaidMember = ($busType -eq 'RAID') -or ($physicalBus -eq 'RAID')
-        $inStoragePool = ($serial -ne '') -and $virtualDiskMembers.Contains($serial)
+        $inStoragePool = ($serial -ne '') -and ($virtualDiskMembers.Contains($serial) -or $poolMemberSerials.Contains($serial))
 
         $sizeBytes = [double]$disk.Size
         $sizeGiB = [math]::Round($sizeBytes / 1GB, 2)
@@ -168,6 +185,7 @@ function Get-EmergenCDiskInventory {
             IsRaidMember      = [bool]$isRaidMember
             InStoragePool     = [bool]$inStoragePool
             IsDynamic         = [bool]$isDynamic
+            PhysicalDiskCorrelated = $physicalCorrelated
             PartitionTypes    = $partitionTypes
             DriveLetters      = $drives
             VolumeLabels      = @($diskVolumes | ForEach-Object { [string]$_.FileSystemLabel })
@@ -225,6 +243,7 @@ function Get-EmergenCRefusalReason {
     $isRaidMember = [bool](Get-EmergenCPropertyValue $Disk 'IsRaidMember' $false)
     $inStoragePool = [bool](Get-EmergenCPropertyValue $Disk 'InStoragePool' $false)
     $isDynamic = [bool](Get-EmergenCPropertyValue $Disk 'IsDynamic' $false)
+    $physicalDiskCorrelated = [bool](Get-EmergenCPropertyValue $Disk 'PhysicalDiskCorrelated' $true)
 
     if ($busType -ne 'USB') {
         $reasons.Add((New-EmergenCReason -Code 'BUS_TYPE_NOT_USB' -Detail "Disk '$friendlyName' has BusType '$busType'; target must be USB."))
@@ -248,6 +267,10 @@ function Get-EmergenCRefusalReason {
 
     if ($isDynamic) {
         $reasons.Add((New-EmergenCReason -Code 'DYNAMIC_DISK' -Detail "Disk '$friendlyName' is a dynamic disk."))
+    }
+
+    if (-not $physicalDiskCorrelated) {
+        $reasons.Add((New-EmergenCReason -Code 'PHYSICAL_DISK_UNVERIFIED' -Detail "Disk '$friendlyName' could not be correlated with a Get-PhysicalDisk record; controller-masked members are refused."))
     }
 
     if ([string]::IsNullOrWhiteSpace($serial)) {

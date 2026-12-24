@@ -37,7 +37,7 @@ Describe 'EmergenC.PayloadManifest.json' {
     }
 
     It 'targets only approved top-level folders' {
-        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Readers', 'Recovery', 'ESP32')
+        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32')
         foreach ($item in $script:Manifest.items) {
             $top = ($item.folder -split '/')[0]
             $allowedTop | Should -Contain $top
@@ -115,5 +115,16 @@ Describe 'Get-EmergenCPayload.ps1 (plan mode)' {
         $output = & (Join-Path $script:ScriptsDir 'Get-EmergenCPayload.ps1') -Destination $staging
         ($output -join "`n") | Should -Match 'WouldDownload'
         Test-Path -LiteralPath $staging | Should -BeFalse
+    }
+}
+
+Describe 'Update-EmergenCPortableTools.ps1 (plan mode)' {
+    It 'lists pending /Apps items without downloading or writing' {
+        $cache = Join-Path $TestDrive 'tools-cache'
+        $destination = Join-Path $TestDrive 'apps-dest'
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -CacheDirectory $cache -Destination $destination
+        ($output -join "`n") | Should -Match 'sevenzip-windows\s+PendingPin'
+        Test-Path -LiteralPath $cache | Should -BeFalse
+        Test-Path -LiteralPath $destination | Should -BeFalse
     }
 }

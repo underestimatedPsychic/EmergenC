@@ -47,7 +47,7 @@ What was done (operator-confirmed, logged locally in `logs/destructive-actions.l
    ```
 
 3. Result: `cli_done.txt = 0` (success). Disk is **MBR**, exFAT volume labelled `Ventoy` (24.3 GiB), `VTOYEFI` FAT partition (32 MiB), **5.0 GiB unallocated headroom** (~17%).
-4. Created folder skeleton `/ISO`, `/AI`, `/Kiwix`, `/Readers`, `/Recovery`, `/ESP32`, `/Vault` and `Recovery/TRIAL-README.txt`; generated `MANIFEST.sha256`.
+4. Created folder skeleton `/ISO`, `/AI`, `/Kiwix`, `/Apps` (initially `/Readers`, renamed 2026-12-24), `/Recovery`, `/ESP32`, `/Vault` and `Recovery/TRIAL-README.txt`; generated `MANIFEST.sha256`.
 5. `Test-EmergenCWriteVerification.ps1 -DriveLetter D` → **Pass** (14 checks, 0 failed, including `VTOYEFI` partition, folder skeleton, and manifest hash match).
 
 Not covered by this smoke test (still requires the 1 TB target and the VM rehearsal): real payload copy, VeraCrypt container, boot testing on UEFI/legacy BIOS, Secure Boot enrollment, AI cold-start.

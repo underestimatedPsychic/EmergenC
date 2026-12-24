@@ -11,6 +11,7 @@ The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/Eme
 | `scripts/EmergenC.PayloadManifest.json` | Approved payload list: folder, file name, version, URL, sha256, license, status |
 | `scripts/Get-EmergenCPayload.ps1` | Plan (default) or `-Download`: fetch pinned items to local gitignored `payload/staging/`, verify SHA-256, write `download-report.json` |
 | `scripts/Install-EmergenCPayload.ps1` | Plan (default) or `-Apply`: copy staged items to a validated Ventoy exFAT USB target, verifying hashes |
+| `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: pin/verify `/Apps` tools, cache downloads, write `tools-manifest.json`; optional `-AllowWinget` fallback |
 | `scripts/New-EmergenCManifest.ps1` | Regenerate `MANIFEST.sha256` at the drive root |
 | `scripts/Copy-EmergenCDocuments.ps1` | Plan (default) or `-Apply`: copy personal documents into the mounted vault, verify hashes, write `DOCUMENTS-MANIFEST.sha256` |
 | `scripts/Test-EmergenCWriteVerification.ps1` | Verify layout, folders, and `MANIFEST.sha256` after a build |
@@ -47,7 +48,8 @@ Sources/versions checked 2026-12-23/24. Re-check at download and record checksum
 | `/Kiwix` | Wikipedia (with images) | `wikipedia_en_all_maxi_2026-08.zim` | download.kiwix.org/zim/wikipedia/ | **119 G** | Wikimedia CC BY-SA 4.0 / GFDL | pinned-no-checksum (`.sha256` sibling) |
 | `/Kiwix` | Medicine (WikiMed) | `zimgit-medicine_en_2024-08.zim` | download.kiwix.org/zim/other/ | 67 M | verify at download | pinned-no-checksum |
 | `/Kiwix` | Wiktionary / Wikivoyage / Wikibooks / Stack Exchange / Gutenberg | from Kiwix index | download.kiwix.org/zim/ | varies | per-ZIM | not yet added |
-| `/Readers` | Calibre, Thorium Reader, SumatraPDF, LibreOffice, KeePassXC, 7-Zip, VLC | pending | upstream | ~1–2 GB | GPL-3.0 / BSD-3-Clause / MPL-2.0 / verify | pending-pin |
+| `/Apps` | Calibre, Thorium Reader, SumatraPDF, LibreOffice, KeePassXC, 7-Zip, VLC | pending | upstream releases (wingetId recorded as cache fallback only) | ~1–2 GB | GPL-3.0 / BSD-3-Clause / MPL-2.0 / verify | pending-pin |
+| `/Apps` | PuTTY, WinSCP, Sysinternals (Procexp/Autoruns) | pending | upstream | ~50 MB | MIT / GPL-3.0 / Sysinternals EULA | pending-pin |
 | `/ESP32` | `esptool`, MicroPython firmware, Arduino/PlatformIO offline packages, drivers | pending | upstream | ~1–2 GB | per-project — verify | pending-pin |
 
 Fallback ZIMs if layout must shrink: `wikipedia_en_all_nopic_2026-06.zim` (49 G) or `wikipedia_en_all_mini_2026-09.zim` (13 G).
@@ -68,7 +70,7 @@ Others: record the publisher checksum at download and update the manifest.
 | ISOs (Mint + SystemRescue + Windows) | ~9–11 GB |
 | AI runtime + models | ~12–20 GB |
 | Kiwix app + other ZIMs | ~5–20 GB |
-| Readers/utilities | ~1–2 GB |
+| Apps/utilities (readers, 7-Zip, VLC, PuTTY, WinSCP, Sysinternals) | ~1–2 GB |
 | VeraCrypt + ESP32 kit | ~2–3 GB |
 | **Estimated used** | **~150–175 GB** |
 | Headroom 15–20% (~140–186 GiB) | ~140–186 GiB |

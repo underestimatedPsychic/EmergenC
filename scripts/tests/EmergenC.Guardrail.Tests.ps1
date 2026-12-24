@@ -26,31 +26,33 @@ BeforeAll {
             [bool]$IsOffline = $false,
             [bool]$IsRaidMember = $false,
             [bool]$InStoragePool = $false,
-            [bool]$IsDynamic = $false
+            [bool]$IsDynamic = $false,
+            [bool]$PhysicalDiskCorrelated = $true
         )
 
         [PSCustomObject]@{
-            Number            = $Number
-            FriendlyName      = $FriendlyName
-            SerialNumber      = $SerialNumber
-            BusType           = $BusType
-            PhysicalBusType   = $BusType
-            MediaType         = 'SSD'
-            SizeBytes         = $SizeGiB * 1GB
-            SizeGiB           = $SizeGiB
-            PartitionStyle    = 'GPT'
-            OperationalStatus = 'Online'
-            IsBoot            = $IsBoot
-            IsSystem          = $IsSystem
-            BootFromDisk      = $BootFromDisk
-            IsOffline         = $IsOffline
-            IsRaidMember      = $IsRaidMember
-            InStoragePool     = $InStoragePool
-            IsDynamic         = $IsDynamic
-            PartitionTypes    = @('Basic')
-            DriveLetters      = @()
-            VolumeLabels      = @()
-            FileSystems       = @()
+            Number                 = $Number
+            FriendlyName           = $FriendlyName
+            SerialNumber           = $SerialNumber
+            BusType                = $BusType
+            PhysicalBusType        = $BusType
+            MediaType              = 'SSD'
+            SizeBytes              = $SizeGiB * 1GB
+            SizeGiB                = $SizeGiB
+            PartitionStyle         = 'GPT'
+            OperationalStatus      = 'Online'
+            IsBoot                 = $IsBoot
+            IsSystem               = $IsSystem
+            BootFromDisk           = $BootFromDisk
+            IsOffline              = $IsOffline
+            IsRaidMember           = $IsRaidMember
+            InStoragePool          = $InStoragePool
+            IsDynamic              = $IsDynamic
+            PhysicalDiskCorrelated = $PhysicalDiskCorrelated
+            PartitionTypes         = @('Basic')
+            DriveLetters           = @()
+            VolumeLabels           = @()
+            FileSystems            = @()
         }
     }
 
@@ -216,6 +218,15 @@ Describe 'Test-EmergenCTargetSelection' {
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'DISK_OFFLINE'
     }
+
+    It 'refuses a disk that could not be correlated with a physical-disk record' {
+        $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'TARGET1' -SizeGiB 931 -PhysicalDiskCorrelated $false)
+
+        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+
+        $verdict.Decision | Should -Be 'Refused'
+        (Get-ReasonCode $verdict) | Should -Contain 'PHYSICAL_DISK_UNVERIFIED'
+    }
 }
 
 Describe 'Test-EmergenCTarget.ps1 with a mock inventory file' {
@@ -244,5 +255,35 @@ Describe 'Test-EmergenCTarget.ps1 with a mock inventory file' {
         $verdict = & (Join-Path (Split-Path -Parent $PSScriptRoot) 'Test-EmergenCTarget.ps1') -ApprovedSerial 'TARGET1' -InventoryFile $inventoryFile -PassThru
 
         $verdict.Decision | Should -Be 'Allowed'
+    }
+
+    It 'exits non-zero for RAID, Storage Spaces, dynamic, or uncorrelated USB disks' {
+        $scriptPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'Test-EmergenCTarget.ps1'
+        $cases = @(
+            @{ Name = 'raid'; IsRaidMember = $true; InStoragePool = $false; IsDynamic = $false; PhysicalDiskCorrelated = $true },
+            @{ Name = 'pool'; IsRaidMember = $false; InStoragePool = $true; IsDynamic = $false; PhysicalDiskCorrelated = $true },
+            @{ Name = 'dynamic'; IsRaidMember = $false; InStoragePool = $false; IsDynamic = $true; PhysicalDiskCorrelated = $true },
+            @{ Name = 'uncorrelated'; IsRaidMember = $false; InStoragePool = $false; IsDynamic = $false; PhysicalDiskCorrelated = $false }
+        )
+
+        foreach ($case in $cases) {
+            $inventoryFile = Join-Path $TestDrive ("inventory-{0}.json" -f $case.Name)
+            $inventory = [PSCustomObject]@{
+                Disks = @(
+                    [PSCustomObject]@{
+                        Number = 4; FriendlyName = 'Mock USB SSD'; SerialNumber = 'TARGET1'; BusType = 'USB';
+                        MediaType = 'SSD'; SizeBytes = (931 * 1GB); SizeGiB = 931; PartitionStyle = 'GPT';
+                        OperationalStatus = 'Online'; IsBoot = $false; IsSystem = $false; BootFromDisk = $false;
+                        IsOffline = $false; IsRaidMember = $case.IsRaidMember; InStoragePool = $case.InStoragePool;
+                        IsDynamic = $case.IsDynamic; PhysicalDiskCorrelated = $case.PhysicalDiskCorrelated;
+                        PartitionTypes = @('Basic'); DriveLetters = @(); VolumeLabels = @(); FileSystems = @()
+                    }
+                )
+            }
+            $inventory | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $inventoryFile -Encoding UTF8
+
+            & pwsh -NoProfile -File $scriptPath -ApprovedSerial 'TARGET1' -InventoryFile $inventoryFile | Out-Null
+            $LASTEXITCODE | Should -Not -Be 0 -Because ("case {0} must refuse with a non-zero exit code" -f $case.Name)
+        }
     }
 }

@@ -86,7 +86,7 @@ Use a **USB 3.2 external SSD** rather than a conventional thumb drive for the fi
 
 - Base: **official Ventoy install** on the target external SSD. Ventoy manages its small boot partition and a **single exFAT data/boot volume**; there is no full persistent Linux install, no LUKS2 partition, and no separate `VAULT` partition.
 - Bootable OS: drop-in rescue/OS ISOs under `/ISO` — for example Linux Mint XFCE live, SystemRescue, and Windows repair media — only as approved. Bootable Linux is optional and secondary to Windows; do not install proprietary NVIDIA drivers into portable ISOs. Optional Windows VHDX or persistent Linux slot only if later approved.
-- Space layout: Ventoy boot partition plus a single exFAT volume occupying the **remaining usable space after the single 15–20% headroom pool**. Suggested folder layout: `/ISO`, `/AI`, `/Kiwix`, `/Readers`, `/Recovery`, `/ESP32`, `/Vault`.
+- Space layout: Ventoy boot partition plus a single exFAT volume occupying the **remaining usable space after the single 15–20% headroom pool**. Suggested folder layout: `/ISO`, `/AI`, `/Kiwix`, `/Apps`, `/Recovery`, `/ESP32`, `/Vault`.
 - Cross-platform access: exFAT is natively readable by Windows, macOS, and Linux; this removes the ext4-driver friction for the ESP32 kit, readers, and recovery documents. VeraCrypt is available for Windows and optionally Linux/WSL; no LUKS2 tooling is required.
 - Secure Boot (confirmed policy): enroll the Ventoy key per host where possible, with a documented Secure Boot-off fallback. Test both paths on the oldest target UEFI/legacy machine; document per-host enrollment/disable steps. Do not assume one boot configuration works on every PC.
 - Offline AI on Windows: Unsloth Studio is the primary candidate; keep its offline installer and models on the exFAT volume, with `llama.cpp` as a CPU-only fallback. Scope is **inference only** unless later expanded. NVIDIA/CUDA is used on the high-spec Windows host; simpler machines use CPU or Vulkan where available. Optional Linux/WSL support is secondary and must add no friction.
@@ -283,17 +283,17 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 - **Actions:**
   - Install Ventoy on the confirmed target only using official Ventoy tooling.
   - Create the single exFAT data/boot volume with the approved 15–20% headroom.
-  - Copy the approved payload manually and create the VeraCrypt container.
+  - Copy the approved payload (scripted via Install-EmergenCPayload.ps1 or manual). Do NOT create the VeraCrypt container here — vault creation belongs solely to Stage 9.
   - Run Stage 5 post-write verification: target identity, partition layout, files/checksums, and no internal EFI writes.
   - Verify only the target was written; log the full operation.
 - **Gate:** post-write partition, target-only writes, verification-script pass, and cold-boot verification before continuing.
 
 ### Stage 9 — Post-install configuration and personal data
 
-- **Status:** **blocked — follows Stage 8.** Helper scripts ready: Install-EmergenCPayload.ps1, New-EmergenCManifest.ps1, Copy-EmergenCDocuments.ps1, Test-EmergenCWriteVerification.ps1. VeraCrypt container creation remains a manual step (portable VeraCrypt + off-drive header backup).
+- **Status:** **blocked — follows Stage 8.** Helper scripts ready: Install-EmergenCPayload.ps1, Update-EmergenCPortableTools.ps1, New-EmergenCManifest.ps1, Copy-EmergenCDocuments.ps1, Test-EmergenCWriteVerification.ps1. VeraCrypt container creation is owned solely by Stage 9 (manual step: portable VeraCrypt + off-drive header backup); Stage 8 does not touch `/Vault`.
 - **Actions:**
-  - Configure `/ISO`, `/AI`, `/Kiwix`, `/Readers`, `/Recovery`, `/ESP32` (software/firmware plus hardware BoM), and `/Vault` on the exFAT volume.
-  - Create the VeraCrypt container; immediately back up its volume header off-drive; confirm it stays unmounted/locked by default.
+  - Configure `/ISO`, `/AI`, `/Kiwix`, `/Apps`, `/Recovery`, `/ESP32` (software/firmware plus hardware BoM), and `/Vault` on the exFAT volume.
+  - Create the VeraCrypt container (sole owner of `/Vault` creation); immediately back up its volume header off-drive; confirm it stays unmounted/locked by default.
   - Copy approved personal documents; verify manifest and checksums; test restore/read-back.
   - On a **scratch container**, repeat the volume-header-corruption restore test from the off-drive header backup and verify data; keep the real vault untouched.
   - Generate `MANIFEST.sha256` for static Kiwix ZIMs, maps, models, and recovery files; confirm offline operation.
