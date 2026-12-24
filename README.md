@@ -11,11 +11,11 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 | 0 — Standalone repository | done |
 | 1 — Safety contract, scope, licensing | done |
 | 2 — Read-only inventory | done — [docs/inventory-summary.md](docs/inventory-summary.md) |
-| 3 — Media acquisition | **blocked** — 1 TB SSD not yet purchased — [docs/media.md](docs/media.md) |
+| 3 — Media acquisition | **ordered** — 1 TB Verbatim Pocket USB 3.2 Gen2 on order; 32 GB trial smoke test done — [docs/media.md](docs/media.md) |
 | 4 — Architecture specification | done — [docs/architecture.md](docs/architecture.md) |
 | 5 — Guardrail and verification harness | done — `scripts/` + 17 passing Pester tests |
 | 6 — Payload assembly | manifest ready — downloads pending — [docs/payload.md](docs/payload.md) |
-| 7 — Rehearsal (VM, disk passthrough) | **blocked** — needs target media — [docs/test-plan.md](docs/test-plan.md) |
+| 7 — Rehearsal (VM, disk passthrough) | **blocked** — needs target media; 32 GB Ventoy smoke test passed 2026-12-24 — [docs/test-plan.md](docs/test-plan.md) |
 | 8 — Final target write | **blocked** — destructive gate, requires media + explicit approval |
 | 9–10 — Post-install and handover | **blocked** — follow Stage 8 |
 

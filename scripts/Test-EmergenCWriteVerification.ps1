@@ -78,11 +78,9 @@ $ventoyPartition = $false
 if ($disk) {
     $diskPartitions = @(Get-Partition -DiskNumber $disk.Number -ErrorAction SilentlyContinue)
     foreach ($diskPartition in $diskPartitions) {
-        if ($diskPartition.DriveLetter) {
-            $partitionVolume = Get-Volume -DriveLetter ([string]$diskPartition.DriveLetter) -ErrorAction SilentlyContinue
-            if ($partitionVolume -and ([string]$partitionVolume.FileSystemLabel -eq 'VTOYEFI')) {
-                $ventoyPartition = $true
-            }
+        $partitionVolume = $diskPartition | Get-Volume -ErrorAction SilentlyContinue
+        if ($partitionVolume -and ([string]$partitionVolume.FileSystemLabel -eq 'VTOYEFI')) {
+            $ventoyPartition = $true
         }
     }
 }

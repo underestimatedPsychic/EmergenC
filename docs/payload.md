@@ -12,7 +12,7 @@ Sources/versions checked 2026-12-23 against upstream release APIs. Re-check and 
 | `/ISO` | Linux Mint XFCE ISO | 22.3 "Zena" XFCE amd64 | linuxmint.com (verify sha256sum.txt + GPG) | ~3 GB | verify at download | No | pending |
 | `/ISO` | SystemRescue ISO | latest at download | systemrescue.com (verify sha256) | ~800 MB | verify at download | No | pending |
 | `/ISO` | Windows repair/install ISO | operator-supplied | Microsoft official | ~5–7 GB | Proprietary | **Never** | operator-supplied |
-| `/ISO` | `MokManager.efi` | from Ventoy package | Ventoy release | <1 MB | GPL-3.0 | No | pending |
+| (bundled) | Secure Boot enrollment (`MokManager.efi`) | bundled inside Ventoy `VTOYEFI` image | Ventoy release | bundled | GPL-3.0 | No | n/a — no standalone file in the 1.1.19 Windows package |
 | `/Recovery` | VeraCrypt Portable (Windows) | **1.26.31** (`VeraCrypt.Portable.1.26.31.exe`) | github.com/veracrypt/VeraCrypt/releases | ~35 MB | verify at download | No | pending |
 | `/Recovery` | VeraCrypt Setup x64 (optional) | 1.26.31 | same | ~40 MB | verify at download | No | pending |
 | `/AI` | Unsloth Studio (Windows x64) | **v0.1.940-beta** (`Unsloth-Desktop-Windows-x64.exe`) | github.com/unslothai/unsloth/releases | verify at download | Apache-2.0 (repo) — verify installer | No | pending |

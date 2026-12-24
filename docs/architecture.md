@@ -6,7 +6,7 @@ Status: **complete for all decisions that can be made before media exists**; exa
 
 - **Tool:** Ventoy (pinned **1.1.19** as of 2026-12-23; `Ventoy2Disk` Windows GUI/tool). Ventoy creates its own `VTOYEFI` boot partition plus one **exFAT** data volume. There is **no persistent Linux install**, **no LUKS2 partition**, and **no separate vault partition**.
 - **Partition style:** start with **MBR** (best broad compatibility for mixed legacy BIOS + UEFI, and Ventoy's documented option for older machines). Keep a **GPT** build documented as the alternative for UEFI-only machines. The Stage 7 rehearsal validates whichever is chosen on both boot modes; if a UEFI-only target rejects the MBR layout, switch to GPT and re-validate.
-- **Secure Boot:** enable **Secure Boot Support** in Ventoy2Disk. On each host, enroll the Ventoy key via `MokManager.efi` (kept in `/ISO`); if firmware blocks enrollment, use the documented **Secure Boot-off** fallback.
+- **Secure Boot:** enable **Secure Boot Support** in Ventoy2Disk. On each host, enroll the Ventoy key via the MokManager prompt triggered by Ventoy's own EFI files on the `VTOYEFI` partition (the 1.1.19 Windows package ships no standalone `MokManager.efi`; it is bundled in the Ventoy EFI image). If firmware blocks enrollment, use the documented **Secure Boot-off** fallback.
 - **ISOs:** drop-in ISO files under `/ISO`:
   - **Linux Mint 22.3 "Zena" XFCE (amd64)** — local rescue/desktop ISO (verify sha256 + GPG from linuxmint.com).
   - **SystemRescue** (latest at download; verify sha256 from systemrescue.com).
@@ -27,7 +27,7 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 
 | Folder | Contents |
 |---|---|
-| `/ISO` | Bootable ISOs + `MokManager.efi` |
+| `/ISO` | Bootable ISOs (plus any approved vendor EFI tools) |
 | `/AI` | Unsloth Studio installer, models (GGUF/safetensors), `llama.cpp` builds |
 | `/Kiwix` | Kiwix Desktop + ZIM files |
 | `/Readers` | Calibre, Thorium, SumatraPDF, LibreOffice, KeePassXC, 7-Zip, VLC (as approved) |

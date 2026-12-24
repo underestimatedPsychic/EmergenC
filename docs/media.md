@@ -29,9 +29,30 @@ Fill this table at purchase time. The **Approved serial** column feeds `Test-Eme
 
 | Role | Physical label | Model | Serial number | Nominal | Usable (GiB) | Acquired | Status |
 |---|---|---|---|---:|---:|---|---|
-| Target | `EmergenC — EMERGENCY DRIVE` | *(pending)* | *(pending)* | 1 TB | *(≈931)* | *(pending)* | **not purchased** |
+| Target | `EmergenC — EMERGENCY DRIVE` | Verbatim Pocket (ordered) | *(pending delivery)* | 1 TB | *(≈931)* | *(pending)* | **on order — not yet connected** |
 | Rehearsal | VM virtual disk / passed-through target | n/a | n/a | n/a | n/a | n/a | VM with disk passthrough |
-| Non-target (recorded) | "Music" USB flash drive | VendorCo ProductCode | *(see local `inventory/inventory.txt`)* | 32 GB | 29.3 | in use | **PROTECTED — must be unplugged for Stage 8** |
+| Trial (sacrificial) | Ventoy trial stick (was "Music") | VendorCo ProductCode | *(see local `inventory/inventory.txt`)* | 32 GB | 29.3 | 2026-12-24 | **Trial build complete** — Ventoy 1.1.19, MBR, exFAT, 5 GiB reserved headroom; not the final target; unplug before Stage 8 |
+
+## Trial Build — 2026-12-24 (32 GB Smoke Test)
+
+The operator confirmed the 32 GB "Music" USB stick was expendable (music backed up) and approved erasing it with the typed confirmation `ERASE ...` for its serial.
+
+What was done (operator-confirmed, logged locally in `logs/destructive-actions.log`):
+
+1. Guardrail gate (`Test-EmergenCTarget.ps1 -ExpectedSizeGiB 29.3 -SizeToleranceGiB 5`) returned **Allowed** for the stick.
+2. Ventoy 1.1.19 (sha256 verified) installed in privileged CLI mode:
+
+   ```
+   Ventoy2Disk.exe VTOYCLI /I /Drive:D: /FS:EXFAT /R:5120
+   ```
+
+3. Result: `cli_done.txt = 0` (success). Disk is **MBR**, exFAT volume labelled `Ventoy` (24.3 GiB), `VTOYEFI` FAT partition (32 MiB), **5.0 GiB unallocated headroom** (~17%).
+4. Created folder skeleton `/ISO`, `/AI`, `/Kiwix`, `/Readers`, `/Recovery`, `/ESP32`, `/Vault` and `Recovery/TRIAL-README.txt`; generated `MANIFEST.sha256`.
+5. `Test-EmergenCWriteVerification.ps1 -DriveLetter D` → **Pass** (14 checks, 0 failed, including `VTOYEFI` partition, folder skeleton, and manifest hash match).
+
+Not covered by this smoke test (still requires the 1 TB target and the VM rehearsal): real payload copy, VeraCrypt container, boot testing on UEFI/legacy BIOS, Secure Boot enrollment, AI cold-start.
+
+Note: the Ventoy 1.1.19 Windows package has no standalone `MokManager.efi`; Secure Boot key enrollment is triggered from Ventoy's own EFI files on the `VTOYEFI` partition.
 
 ## Labeling Procedure
 

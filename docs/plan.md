@@ -97,7 +97,7 @@ Use a **USB 3.2 external SSD** rather than a conventional thumb drive for the fi
 
 | Common problem | Prepared mitigation |
 |---|---|
-| Secure Boot violation / key not trusted | Enable Secure Boot Support in Ventoy2Disk; enroll the Ventoy key via `MokManager.efi` (keep it in `/ISO`); if firmware blocks enrollment, document the per-host Secure Boot-off fallback. |
+| Secure Boot violation / key not trusted | Enable Secure Boot Support in Ventoy2Disk; enroll the Ventoy key via the MokManager prompt triggered by Ventoy's own EFI files on the `VTOYEFI` partition; if firmware blocks enrollment, document the per-host Secure Boot-off fallback. |
 | Legacy BIOS black screen, GRUB shell, or no USB entry | Use Ventoy **MBR** partition style for the 1TB drive if legacy BIOS is required; enable CSM/Legacy USB in firmware and select the Legacy USB Hard Disk entry. If a UEFI-only target rejects MBR, validate the GPT alternative in Stage 7 before Stage 8. |
 | ISO fails, hangs, or shows a boot loop | Verify the ISO checksum; retry Ventoy alternate modes (GRUB2 mode, WIMBOOT for Windows, memdisk/compatibility mode); use `vtdebug on` for diagnostics; keep ISOs in `/ISO` with simple filenames. |
 | USB not detected or old firmware access-range failure | Try a USB 2.0 port/different port, disable Fast Boot, update firmware where practical, and verify Legacy USB support. |
