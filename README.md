@@ -1,5 +1,7 @@
 # EmergenC:
 
+> **Declaration:** This repository is the product of **agentic engineering / vibe coding** — an AI coding agent planned, wrote, and tested these files under human direction and review. Review the scripts yourself before running anything that touches a disk.
+
 **EmergenC** is the emergency offline drive project: a Windows-first, bootable **Ventoy + exFAT** USB drive with a small **VeraCrypt** file container for personal documents, offline AI, encyclopedia/reference content, readers, and an ESP32 side kit.
 
 The repository name is `EmergenC` because GitHub repository names and Windows folder names cannot contain a colon. The title keeps the intended **EmergenC:** wordplay: the drive becomes your `C:` in an emergency.
