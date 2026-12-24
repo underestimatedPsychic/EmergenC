@@ -6,7 +6,9 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 
 ## Status
 
-**Stage 0 — standalone repository creation and git-isolation check.**
+**Stage 1 — safety contract, scope, and public-release readiness complete.**
+
+Repository is private pending the visibility decision. Public release is planned under **CC0 1.0 Universal** for original repository content; third-party software and content keep their own licenses.
 
 No drive is written by this repository's planning or scaffolding. Every destructive step is gated and requires separate explicit approval.
 
@@ -23,8 +25,14 @@ Key rules:
 - The final target write is a separate, explicitly confirmed gate.
 - Personal documents go in a **VeraCrypt file container**, unmounted by default, with an off-drive volume-header backup.
 
-## Planned Layout
+## Documents
 
-- `README.md` — project overview and status.
-- `docs/safety.md` — non-negotiable safety contract.
-- Future stages add planning, guardrail/verification scripts, payload manifests, and recovery documentation.
+- [docs/plan.md](docs/plan.md) — approved stage-gated master plan.
+- [docs/scope.md](docs/scope.md) — confirmed decisions, scope, and deferred confirmations.
+- [docs/safety.md](docs/safety.md) — non-negotiable safety contract.
+- [docs/licensing.md](docs/licensing.md) — CC0 policy and third-party license rules.
+- [THIRD_PARTY.md](THIRD_PARTY.md) — third-party component/license register.
+
+## License
+
+Original content in this repository is released under CC0 1.0 Universal — see [LICENSE](LICENSE). Third-party components are not relicensed; see [docs/licensing.md](docs/licensing.md).
