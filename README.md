@@ -1,6 +1,6 @@
 # EmergenC:
 
-> **Declaration:** This repository is the product of **agentic engineering / vibe coding** — an AI coding agent planned, wrote, and tested these files under human direction and review. Review the scripts yourself before running anything that touches a disk.
+> **Declaration:** This repository is the product of **agentic engineering / vibe coding** — an AI coding agent planned, wrote, and tested these files under little human direction and less review. Review the scripts yourself before running anything that touches a disk.
 
 **EmergenC** is the emergency offline drive project: a Windows-first, bootable **Ventoy + exFAT** USB drive with a small **VeraCrypt** file container for personal documents, offline AI, encyclopedia/reference content, readers, and an ESP32 side kit.
 
