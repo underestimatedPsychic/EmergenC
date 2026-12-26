@@ -10,11 +10,21 @@
       item carries a wingetId and -AllowWinget is passed) into a gitignored cache;
     - verifies SHA-256 before anything is copied; items without a manifest SHA-256
       are reported and skipped (no unverified file is copied);
-    - with -Apply copies the verified file into -Destination and writes
-      tools-manifest.json there (id, file name, version, sha256, license, source).
+    - with -Apply installs the verified asset into -Destination according to the
+      item's installType:
+        copy        - copy the file into the target folder (single-file tools)
+        zip         - extract a zip archive (optionally stripping a single root folder)
+        7z          - extract a .7z archive
+        paf         - extract a PortableApps .paf.exe package with 7z (excluding $PLUGINSDIR)
+        nested7z    - extract an outer installer with 7z, then extract innerArchive
+        calibre-portable - run the calibre portable installer with -Destination as
+                      its target parent (it creates <Destination>\Calibre Portable)
+    - writes tools-manifest.json in -Destination (id, file name, version, sha256,
+      license, source, installType, installFolder, launch).
 
     Deliberately does NOT create a VeraCrypt container, copy personal documents,
-    or write anywhere except the cache and -Destination.
+    or write anywhere except the cache and -Destination. Never writes to a removable
+    drive unless -Destination explicitly points there.
 
 .PARAMETER ManifestPath
     Payload manifest JSON. Default scripts/EmergenC.PayloadManifest.json.
@@ -33,6 +43,9 @@
 
 .PARAMETER Force
     Re-download even when a verified cached copy exists.
+
+.PARAMETER SevenZipPath
+    Optional path to 7z.exe used for paf/7z/nested7z extraction. Auto-detected when omitted.
 
 .PARAMETER PassThru
     Return result objects to the pipeline.
@@ -67,6 +80,9 @@ param(
     [switch]$Force,
 
     [Parameter()]
+    [string]$SevenZipPath,
+
+    [Parameter()]
     [switch]$PassThru
 )
 
@@ -75,6 +91,127 @@ $ErrorActionPreference = 'Stop'
 function Get-EmergenCToolSha256 {
     param([Parameter(Mandatory)][string]$Path)
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function Get-EmergenCSevenZip {
+    param([string]$PreferredPath)
+    if ($PreferredPath -and (Test-Path -LiteralPath $PreferredPath -PathType Leaf)) { return $PreferredPath }
+    $command = Get-Command -Name '7z' -ErrorAction SilentlyContinue
+    if ($command) { return $command.Source }
+    $candidates = @()
+    if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles '7-Zip\7z.exe') }
+    if (${env:ProgramFiles(x86)}) { $candidates += (Join-Path ${env:ProgramFiles(x86)} '7-Zip\7z.exe') }
+    if ($env:ProgramData) { $candidates += (Join-Path $env:ProgramData 'chocolatey\bin\7z.exe') }
+    foreach ($candidate in $candidates) {
+        if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) { return $candidate }
+    }
+    return $null
+}
+
+function Move-EmergenCExtractedChildren {
+    param(
+        [Parameter(Mandatory)][string]$SourceDirectory,
+        [Parameter(Mandatory)][string]$TargetDirectory,
+        [switch]$StripSingleRoot
+    )
+    if (-not (Test-Path -LiteralPath $TargetDirectory)) {
+        New-Item -ItemType Directory -Path $TargetDirectory -Force | Out-Null
+    }
+    $children = @(Get-ChildItem -LiteralPath $SourceDirectory -Force)
+    $source = if ($StripSingleRoot.IsPresent -and $children.Count -eq 1 -and $children[0].PSIsContainer) { $children[0].FullName } else { $SourceDirectory }
+    foreach ($child in @(Get-ChildItem -LiteralPath $source -Force)) {
+        Move-Item -LiteralPath $child.FullName -Destination (Join-Path $TargetDirectory $child.Name) -Force
+    }
+}
+
+function Expand-EmergenCPortablePackage {
+    param(
+        [Parameter(Mandatory)][string]$ArchivePath,
+        [Parameter(Mandatory)][string]$ExtractDirectory,
+        [Parameter(Mandatory)][string]$InstallType,
+        [string]$InnerArchive = '',
+        [string]$SevenZipPath,
+        [switch]$StripSingleRoot
+    )
+    $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('emergenc-tool-' + [guid]::NewGuid().ToString('N'))
+    $tempExtract = Join-Path $tempRoot 'extract'
+    $innerExtract = Join-Path $tempRoot 'inner'
+    try {
+        New-Item -ItemType Directory -Path $tempExtract -Force | Out-Null
+        $extractSource = $tempExtract
+
+        if ($InstallType -eq 'zip') {
+            Expand-Archive -LiteralPath $ArchivePath -DestinationPath $tempExtract -Force
+        } else {
+            $sevenZip = Get-EmergenCSevenZip -PreferredPath $SevenZipPath
+            if (-not $sevenZip) {
+                throw "7-Zip (7z.exe) is required to unpack a '$InstallType' package."
+            }
+            switch ($InstallType) {
+                'paf' {
+                    & $sevenZip x -y ("-o" + $tempExtract) $ArchivePath '-xr!$PLUGINSDIR' | Out-Null
+                }
+                '7z' {
+                    & $sevenZip x -y ("-o" + $tempExtract) $ArchivePath | Out-Null
+                }
+                'nested7z' {
+                    if ([string]::IsNullOrWhiteSpace($InnerArchive)) { throw "innerArchive is required for installType 'nested7z'." }
+                    & $sevenZip x -y ("-o" + $tempExtract) $ArchivePath | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "7-Zip could not extract '$ArchivePath'." }
+                    $innerPath = Join-Path $tempExtract (($InnerArchive -replace '/', '\').TrimStart('\'))
+                    if (-not (Test-Path -LiteralPath $innerPath -PathType Leaf)) { throw "Inner archive not found: $InnerArchive" }
+                    New-Item -ItemType Directory -Path $innerExtract -Force | Out-Null
+                    & $sevenZip x -y ("-o" + $innerExtract) $innerPath | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "7-Zip could not extract inner archive '$InnerArchive'." }
+                    $extractSource = $innerExtract
+                }
+                default { throw "Unknown installType '$InstallType'." }
+            }
+            if ($InstallType -ne 'nested7z' -and $LASTEXITCODE -ne 0) {
+                throw "7-Zip could not extract '$ArchivePath'."
+            }
+        }
+
+        if (-not (Test-Path -LiteralPath $ExtractDirectory)) {
+            New-Item -ItemType Directory -Path $ExtractDirectory -Force | Out-Null
+        }
+        Move-EmergenCExtractedChildren -SourceDirectory $extractSource -TargetDirectory $ExtractDirectory -StripSingleRoot:$StripSingleRoot
+    } finally {
+        Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Get-EmergenCInstallPlan {
+    param(
+        [Parameter(Mandatory)]$Item,
+        [string]$DestinationRoot
+    )
+    $installType = if ($Item.installType) { ([string]$Item.installType).ToLowerInvariant() } else { 'copy' }
+    $targetFolder = if ($Item.targetFolder) { [string]$Item.targetFolder } else { '' }
+    $launch = if ($Item.launch) { [string]$Item.launch } else { '' }
+    $innerArchive = if ($Item.innerArchive) { [string]$Item.innerArchive } else { '' }
+    $stripRoot = [bool]$Item.stripRoot
+
+    if ($installType -eq 'calibre-portable') {
+        $installFolder = 'Calibre Portable'
+        $installRoot = if ($DestinationRoot) { Join-Path $DestinationRoot $installFolder } else { $installFolder }
+    } elseif ($targetFolder) {
+        $installFolder = $targetFolder
+        $installRoot = if ($DestinationRoot) { Join-Path $DestinationRoot $targetFolder } else { $targetFolder }
+    } else {
+        $installFolder = ''
+        $installRoot = $DestinationRoot
+    }
+
+    [PSCustomObject]@{
+        InstallType   = $installType
+        TargetFolder  = $targetFolder
+        InstallFolder = $installFolder
+        InstallRoot   = $installRoot
+        Launch        = $launch
+        InnerArchive  = $innerArchive
+        StripRoot     = $stripRoot
+    }
 }
 
 if ($Apply.IsPresent -and [string]::IsNullOrWhiteSpace($Destination)) {
@@ -115,7 +252,14 @@ foreach ($item in $appsItems) {
 
     if (-not $Apply.IsPresent) {
         $planStatus = if ($cachedValid) { 'WouldCopyFromCache' } elseif ($url) { 'WouldDownload' } elseif ($wingetId -and $AllowWinget.IsPresent) { 'WouldDownloadWinget' } else { 'NoSource' }
-        $targetDetail = if ($destinationRoot) { 'target=' + (Join-Path $destinationRoot $fileName) } else { $fileName }
+        $installPlan = Get-EmergenCInstallPlan -Item $item -DestinationRoot $destinationRoot
+        $targetDetail = if ($destinationRoot) {
+            if ($installPlan.InstallFolder) { 'target=' + $installPlan.InstallRoot } else { 'target=' + (Join-Path $destinationRoot $fileName) }
+        } elseif ($installPlan.InstallFolder) {
+            $installPlan.InstallFolder
+        } else {
+            $fileName
+        }
         $results.Add([PSCustomObject]@{ Id = $id; Status = $planStatus; Detail = $targetDetail })
         continue
     }
@@ -169,34 +313,113 @@ foreach ($item in $appsItems) {
         if (-not (Test-Path -LiteralPath $destinationRoot)) {
             New-Item -ItemType Directory -Path $destinationRoot -Force | Out-Null
         }
-        $targetPath = Join-Path $destinationRoot $fileName
-        Copy-Item -LiteralPath $cachePath -Destination $targetPath -Force
-        $targetHash = Get-EmergenCToolSha256 -Path $targetPath
-        if ($targetHash -eq $expectedHash) {
-            $results.Add([PSCustomObject]@{ Id = $id; Status = 'Copied'; Detail = "sha256 verified; $fileName" })
-        } else {
-            $results.Add([PSCustomObject]@{ Id = $id; Status = 'CopyHashMismatch'; Detail = 'Destination hash does not match manifest SHA-256.' })
+        $installPlan = Get-EmergenCInstallPlan -Item $item -DestinationRoot $destinationRoot
+
+        if ($installPlan.InstallType -eq 'copy' -and -not $installPlan.TargetFolder) {
+            $targetPath = Join-Path $destinationRoot $fileName
+            Copy-Item -LiteralPath $cachePath -Destination $targetPath -Force
+            $targetHash = Get-EmergenCToolSha256 -Path $targetPath
+            if ($targetHash -eq $expectedHash) {
+                $results.Add([PSCustomObject]@{ Id = $id; Status = 'Copied'; Detail = "sha256 verified; $fileName" })
+            } else {
+                $results.Add([PSCustomObject]@{ Id = $id; Status = 'CopyHashMismatch'; Detail = 'Destination hash does not match manifest SHA-256.' })
+            }
+            continue
         }
+
+        if ($installPlan.InstallType -eq 'calibre-portable') {
+            if ($installPlan.InstallRoot.Length -ge 59) {
+                throw "Calibre Portable path is too long (must be under 59 characters): $($installPlan.InstallRoot)"
+            }
+            if (Test-Path -LiteralPath $installPlan.InstallRoot) {
+                Remove-Item -LiteralPath $installPlan.InstallRoot -Recurse -Force
+            }
+            $installer = Start-Process -FilePath $cachePath -ArgumentList ("`"" + $destinationRoot + "`"") -Wait -PassThru
+            if ($installer.ExitCode -ne 0) {
+                throw "calibre portable installer exited with code $($installer.ExitCode)."
+            }
+        } else {
+            if (-not $installPlan.TargetFolder) {
+                throw "targetFolder is required for installType '$($installPlan.InstallType)'."
+            }
+            if (Test-Path -LiteralPath $installPlan.InstallRoot) {
+                Remove-Item -LiteralPath $installPlan.InstallRoot -Recurse -Force
+            }
+            New-Item -ItemType Directory -Path $installPlan.InstallRoot -Force | Out-Null
+
+            switch ($installPlan.InstallType) {
+                'copy' {
+                    Copy-Item -LiteralPath $cachePath -Destination (Join-Path $installPlan.InstallRoot $fileName) -Force
+                }
+                'zip' {
+                    Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'zip' -SevenZipPath $SevenZipPath -StripSingleRoot:$installPlan.StripRoot
+                }
+                'paf' {
+                    Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'paf' -SevenZipPath $SevenZipPath
+                }
+                '7z' {
+                    Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType '7z' -SevenZipPath $SevenZipPath -StripSingleRoot:$installPlan.StripRoot
+                }
+                'nested7z' {
+                    Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'nested7z' -InnerArchive $installPlan.InnerArchive -SevenZipPath $SevenZipPath
+                }
+                default {
+                    throw "Unsupported installType '$($installPlan.InstallType)'."
+                }
+            }
+        }
+
+        if ($installPlan.InstallType -eq 'copy') {
+            $copiedFile = Join-Path $installPlan.InstallRoot $fileName
+            $copiedHash = Get-EmergenCToolSha256 -Path $copiedFile
+            if ($copiedHash -ne $expectedHash) {
+                throw 'Destination hash does not match manifest SHA-256.'
+            }
+        }
+        if ($installPlan.Launch) {
+            $launchPath = Join-Path $installPlan.InstallRoot $installPlan.Launch
+            if (-not (Test-Path -LiteralPath $launchPath -PathType Leaf)) {
+                throw "Launcher not found after install: $($installPlan.Launch)"
+            }
+        }
+        $results.Add([PSCustomObject]@{ Id = $id; Status = 'Extracted'; Detail = "$($installPlan.InstallFolder); $fileName" })
     } catch {
         $results.Add([PSCustomObject]@{ Id = $id; Status = 'Failed'; Detail = $_.Exception.Message })
     }
 }
 
-if ($Apply.IsPresent) {
+if ($Apply.IsPresent -and (Test-Path -LiteralPath $destinationRoot -PathType Container)) {
     $toolEntries = [System.Collections.Generic.List[object]]::new()
     foreach ($item in $appsItems) {
         $expectedHash = if ($item.sha256) { ([string]$item.sha256).ToLowerInvariant() } else { '' }
         if (-not $expectedHash) { continue }
-        $targetPath = Join-Path $destinationRoot ([string]$item.fileName)
-        if ((Test-Path -LiteralPath $targetPath -PathType Leaf) -and ((Get-EmergenCToolSha256 -Path $targetPath) -eq $expectedHash)) {
+        $installPlan = Get-EmergenCInstallPlan -Item $item -DestinationRoot $destinationRoot
+        $isInstalled = $false
+        if ($installPlan.InstallType -eq 'copy' -and -not $installPlan.TargetFolder) {
+            $targetPath = Join-Path $destinationRoot ([string]$item.fileName)
+            $isInstalled = (Test-Path -LiteralPath $targetPath -PathType Leaf) -and ((Get-EmergenCToolSha256 -Path $targetPath) -eq $expectedHash)
+        } elseif (Test-Path -LiteralPath $installPlan.InstallRoot -PathType Container) {
+            $isInstalled = $true
+            if ($installPlan.Launch) {
+                $isInstalled = Test-Path -LiteralPath (Join-Path $installPlan.InstallRoot $installPlan.Launch) -PathType Leaf
+            }
+            if ($isInstalled -and $installPlan.InstallType -eq 'copy') {
+                $copiedFile = Join-Path $installPlan.InstallRoot ([string]$item.fileName)
+                $isInstalled = (Test-Path -LiteralPath $copiedFile -PathType Leaf) -and ((Get-EmergenCToolSha256 -Path $copiedFile) -eq $expectedHash)
+            }
+        }
+        if ($isInstalled) {
             $source = if ($item.url) { [string]$item.url } elseif ($item.wingetId) { 'winget:' + [string]$item.wingetId } else { '' }
             $toolEntries.Add([PSCustomObject]@{
-                id      = [string]$item.id
-                file    = [string]$item.fileName
-                version = [string]$item.version
-                sha256  = $expectedHash
-                license = [string]$item.license
-                source  = $source
+                id            = [string]$item.id
+                file          = [string]$item.fileName
+                version       = [string]$item.version
+                sha256        = $expectedHash
+                license       = [string]$item.license
+                source        = $source
+                installType   = $installPlan.InstallType
+                installFolder = $installPlan.InstallFolder
+                launch        = $installPlan.Launch
             })
         }
     }

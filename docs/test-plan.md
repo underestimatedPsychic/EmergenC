@@ -60,6 +60,8 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 
 ### D. Knowledge, Readers, ESP32
 
+**Pre-drive status (2026-12-25):** the ten `/Apps` portable tools were installed into a test folder and smoke-tested on the host; results, launch notes, and observed host traces are in [portable-apps.md](portable-apps.md). Windows Sandbox/Hyper-V was unavailable without elevation, so the isolated offline VM confirmation for D3–D5 is still pending.
+
 | # | Test | Expected | Result |
 |---:|---|---|---|
 | D1 | Kiwix Desktop opens Wikipedia ZIM; search works | Results return offline | |

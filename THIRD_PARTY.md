@@ -23,13 +23,16 @@ License column notes:
 | Unsloth (repo) | v0.1.940-beta | github.com/unslothai/unsloth/releases | Apache-2.0 (API) | No — payload only | Verify installer/Studio component license separately |
 | llama.cpp | latest at download | github.com/ggml-org/llama.cpp/releases | MIT (API) | No — payload only | Include upstream license |
 | AI models (GGUF/safetensors) | TBD | model publisher | per-model — verify | Only if license allows | Do not commit restricted weights |
-| Calibre | latest stable | github.com/kovidgoyal/calibre | GPL-3.0 (API) | No — payload only | Include upstream license |
-| Thorium Reader | latest stable | github.com/edrlab/thorium-reader | BSD-3-Clause (API) | No — payload only | Include upstream license |
-| SumatraPDF | latest stable | sumatrapdfreader.org | GPL-3.0 (API) | No — payload only | Include upstream license |
-| LibreOffice | latest stable | libreoffice.org | verify (MPL-2.0 expected) | No — payload only | Include upstream license |
-| KeePassXC | latest stable | keepassxc.org | verify (GitHub: NOASSERTION) | No — payload only | Include upstream license |
-| 7-Zip | latest stable | 7-zip.org | verify | No — payload only | 7-Zip license has unRAR restriction — keep license text |
-| VLC | latest stable | videolan.org | GPL-2.0 (API) | No — payload only | Include upstream license |
+| Calibre (calibre Portable) | 9.21.0 | github.com/kovidgoyal/calibre/releases | GPL-3.0 | No — payload only | Upstream portable installer; sha256 computed at pin; include upstream license |
+| Thorium Reader | 3.5.1 | github.com/edrlab/thorium-reader/releases | BSD-3-Clause | No — payload only | Upstream NSIS installer payload (`$PLUGINSDIR/app-64.7z`); registers `HKCU\Software\Classes\thorium`; needs `--user-data-dir` for drive-local data; include `LICENSE.electron.txt`, `LICENSES.chromium.html` |
+| SumatraPDF | 3.6.1 | sumatrapdfreader.org | GPL-3.0 | No — payload only | Single portable exe; publisher states no registry writes; sha256 computed at pin |
+| LibreOffice Portable (PortableApps.com) | 26.2.4 | download.documentfoundation.org/libreoffice/portable/26.2.4 | MPL-2.0 | No — payload only | PortableApps `.paf.exe` repack; publisher SHA-256; include upstream license/notices |
+| KeePassXC | 2.8.0 | github.com/keepassxreboot/keepassxc/releases | GPL-2.0/3.0 | No — payload only | Official x64 zip with `.portable` marker; publisher `.DIGEST`; include upstream license |
+| 7-Zip Portable (PortableApps.com) | 26.06 | 7-zip.org via PortableApps.com | LGPL-2.1+ with unRAR restriction | No — payload only | PortableApps `.paf.exe` repack; publisher SHA-256; keep license text (unRAR restriction) |
+| VLC | 3.0.24 | videolan.org | GPL-2.0-or-later | No — payload only | Official win64 zip; publisher `.sha256`; include upstream license |
+| PuTTY | 0.85 | chiark.greenend.org.uk/~sgtatham/putty | MIT | No — payload only | Official `putty.zip`; sha256 computed at pin (GPG signature available upstream); include license |
+| WinSCP Portable (PortableApps.com) | 6.7.2 | winscp.net via PortableApps.com | GPL-3.0 | No — payload only | PortableApps `.paf.exe` repack; publisher SHA-256; include upstream license |
+| Sysinternals Suite | 2026-12-15 | download.sysinternals.com | Microsoft Sysinternals EULA | No — payload only | Official suite zip; sha256 computed at pin; Process Explorer writes `HKCU\Software\Sysinternals`; include EULA text |
 | esptool / MicroPython / Arduino or PlatformIO packages | latest at download | upstream projects | verify (esptool GPL, MicroPython MIT expected) | No — payload only | Include upstream licenses |
 | CP210x / CH340 drivers | vendor releases | vendor sites | vendor terms — verify | No — payload only | Redistribute only if vendor allows; otherwise link only |
 

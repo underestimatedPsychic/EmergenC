@@ -62,6 +62,21 @@ Describe 'EmergenC.PayloadManifest.json' {
             $item.url | Should -BeNullOrEmpty
         }
     }
+
+    It 'pinned /Apps items define an install plan' {
+        $allowedTypes = @('copy', 'zip', '7z', 'paf', 'nested7z', 'calibre-portable')
+        foreach ($item in @($script:Manifest.items | Where-Object { $_.folder -eq 'Apps' -and $_.status -eq 'pinned' })) {
+            $allowedTypes | Should -Contain $item.installType
+            $item.targetFolder | Should -Not -BeNullOrEmpty
+            $item.launch | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    It 'pinned items with checksumSource use known provenance values' {
+        foreach ($item in @($script:Manifest.items | Where-Object { $_.status -eq 'pinned' -and $_.checksumSource })) {
+            @('publisher', 'computed-at-pin') | Should -Contain $item.checksumSource
+        }
+    }
 }
 
 Describe 'New-EmergenCManifest.ps1' {
@@ -118,13 +133,113 @@ Describe 'Get-EmergenCPayload.ps1 (plan mode)' {
     }
 }
 
-Describe 'Update-EmergenCPortableTools.ps1 (plan mode)' {
-    It 'lists pending /Apps items without downloading or writing' {
+Describe 'Update-EmergenCPortableTools.ps1' {
+    It 'reports pinned /Apps items in plan mode without writing' {
         $cache = Join-Path $TestDrive 'tools-cache'
         $destination = Join-Path $TestDrive 'apps-dest'
         $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -CacheDirectory $cache -Destination $destination
-        ($output -join "`n") | Should -Match 'sevenzip-windows\s+PendingPin'
+        ($output -join "`n") | Should -Match 'keepassxc-windows\s+WouldDownload'
         Test-Path -LiteralPath $cache | Should -BeFalse
         Test-Path -LiteralPath $destination | Should -BeFalse
+    }
+
+    It 'skips pending-pin items and still reports them' {
+        $cache = Join-Path $TestDrive 'pending-cache'
+        $destination = Join-Path $TestDrive 'pending-dest'
+        $manifestPath = Join-Path $TestDrive 'pending-manifest.json'
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{ id = 'pending-app'; folder = 'Apps'; fileName = 'none.exe'; version = 'pending'; url = $null; sha256 = $null; license = 'verify'; status = 'pending-pin' }
+            )
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination
+        ($output -join "`n") | Should -Match 'pending-app\s+PendingPin'
+        Test-Path -LiteralPath $cache | Should -BeFalse
+        Test-Path -LiteralPath $destination | Should -BeFalse
+    }
+
+    It 'extracts a verified zip with a single root folder and writes tools-manifest.json' {
+        $cache = Join-Path $TestDrive 'zip-cache'
+        $destination = Join-Path $TestDrive 'zip-dest'
+        $source = Join-Path $TestDrive 'zip-source'
+        $root = Join-Path $source 'demo-root'
+        New-Item -ItemType Directory -Path (Join-Path $root 'app') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $root 'app\hello.txt') -Value 'hello' -Encoding UTF8
+        New-Item -ItemType Directory -Path $cache -Force | Out-Null
+        $zipPath = Join-Path $cache 'demo.zip'
+        Compress-Archive -Path $root -DestinationPath $zipPath
+        $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+
+        $manifestPath = Join-Path $TestDrive 'zip-manifest.json'
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'demo-zip'; folder = 'Apps'; fileName = 'demo.zip'; version = '1.0'
+                    url = 'https://example.invalid/demo.zip'; sha256 = $hash; license = 'MIT'; status = 'pinned'
+                    installType = 'zip'; stripRoot = $true; targetFolder = 'Demo'; launch = 'app\hello.txt'
+                }
+            )
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
+        ($output -join "`n") | Should -Match 'demo-zip\s+Extracted'
+        Test-Path -LiteralPath (Join-Path $destination 'Demo\app\hello.txt') | Should -BeTrue
+        $toolsManifest = Get-Content -LiteralPath (Join-Path $destination 'tools-manifest.json') -Raw | ConvertFrom-Json
+        @($toolsManifest.tools).Count | Should -Be 1
+        $toolsManifest.tools[0].installFolder | Should -Be 'Demo'
+        $toolsManifest.tools[0].launch | Should -Be 'app\hello.txt'
+    }
+
+    It 'copies a single-file tool into its target folder and records it' {
+        $cache = Join-Path $TestDrive 'copy-cache'
+        $destination = Join-Path $TestDrive 'copy-dest'
+        New-Item -ItemType Directory -Path $cache -Force | Out-Null
+        $toolPath = Join-Path $cache 'demo-tool.exe'
+        Set-Content -LiteralPath $toolPath -Value 'demo-binary' -Encoding UTF8
+        $hash = (Get-FileHash -LiteralPath $toolPath -Algorithm SHA256).Hash.ToLowerInvariant()
+
+        $manifestPath = Join-Path $TestDrive 'copy-manifest.json'
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'demo-copy'; folder = 'Apps'; fileName = 'demo-tool.exe'; version = '1.0'
+                    url = 'https://example.invalid/demo-tool.exe'; sha256 = $hash; license = 'MIT'; status = 'pinned'
+                    installType = 'copy'; targetFolder = 'DemoTool'; launch = 'demo-tool.exe'
+                }
+            )
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
+        ($output -join "`n") | Should -Match 'demo-copy\s+Extracted'
+        $copiedPath = Join-Path $destination 'DemoTool\demo-tool.exe'
+        Test-Path -LiteralPath $copiedPath | Should -BeTrue
+        (Get-FileHash -LiteralPath $copiedPath -Algorithm SHA256).Hash.ToLowerInvariant() | Should -Be $hash
+    }
+
+    It 'refuses an unverified cached file when no usable source exists' {
+        $cache = Join-Path $TestDrive 'bad-cache'
+        $destination = Join-Path $TestDrive 'bad-dest'
+        New-Item -ItemType Directory -Path $cache -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $cache 'bad.zip') -Value 'not the expected content' -Encoding UTF8
+
+        $manifestPath = Join-Path $TestDrive 'bad-manifest.json'
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'demo-bad'; folder = 'Apps'; fileName = 'bad.zip'; version = '1.0'
+                    url = $null; sha256 = ('0' * 64); license = 'MIT'; status = 'pinned'
+                    installType = 'zip'; targetFolder = 'Bad'; launch = 'x.exe'
+                }
+            )
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
+        ($output -join "`n") | Should -Match 'demo-bad\s+NoSource'
+        Test-Path -LiteralPath (Join-Path $destination 'Bad') | Should -BeFalse
     }
 }

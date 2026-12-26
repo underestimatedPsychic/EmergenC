@@ -1,6 +1,6 @@
 # Stage 6 — Offline Payload Manifest
 
-Status: **machine-readable manifest and download/copy tooling ready — payload downloads pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and ISOs are not downloaded yet).
+Status: **`/Apps` portable set pinned, verified, and host smoke-tested (2026-12-25); remaining payload (ISOs, ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md).
 
 The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/EmergenC.PayloadManifest.json). This page is the human summary.
 
@@ -11,7 +11,7 @@ The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/Eme
 | `scripts/EmergenC.PayloadManifest.json` | Approved payload list: folder, file name, version, URL, sha256, license, status |
 | `scripts/Get-EmergenCPayload.ps1` | Plan (default) or `-Download`: fetch pinned items to local gitignored `payload/staging/`, verify SHA-256, write `download-report.json` |
 | `scripts/Install-EmergenCPayload.ps1` | Plan (default) or `-Apply`: copy staged items to a validated Ventoy exFAT USB target, verifying hashes |
-| `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: pin/verify `/Apps` tools, cache downloads, write `tools-manifest.json`; optional `-AllowWinget` fallback |
+| `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets, install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`), write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe` |
 | `scripts/New-EmergenCManifest.ps1` | Regenerate `MANIFEST.sha256` at the drive root |
 | `scripts/Copy-EmergenCDocuments.ps1` | Plan (default) or `-Apply`: copy personal documents into the mounted vault, verify hashes, write `DOCUMENTS-MANIFEST.sha256` |
 | `scripts/Test-EmergenCWriteVerification.ps1` | Verify layout, folders, and `MANIFEST.sha256` after a build |
@@ -48,8 +48,16 @@ Sources/versions checked 2026-12-23/24. Re-check at download and record checksum
 | `/Kiwix` | Wikipedia (with images) | `wikipedia_en_all_maxi_2026-08.zim` | download.kiwix.org/zim/wikipedia/ | **119 G** | Wikimedia CC BY-SA 4.0 / GFDL | pinned-no-checksum (`.sha256` sibling) |
 | `/Kiwix` | Medicine (WikiMed) | `zimgit-medicine_en_2024-08.zim` | download.kiwix.org/zim/other/ | 67 M | verify at download | pinned-no-checksum |
 | `/Kiwix` | Wiktionary / Wikivoyage / Wikibooks / Stack Exchange / Gutenberg | from Kiwix index | download.kiwix.org/zim/ | varies | per-ZIM | not yet added |
-| `/Apps` | Calibre, Thorium Reader, SumatraPDF, LibreOffice, KeePassXC, 7-Zip, VLC | pending | upstream releases (wingetId recorded as cache fallback only) | ~1–2 GB | GPL-3.0 / BSD-3-Clause / MPL-2.0 / verify | pending-pin |
-| `/Apps` | PuTTY, WinSCP, Sysinternals (Procexp/Autoruns) | pending | upstream | ~50 MB | MIT / GPL-3.0 / Sysinternals EULA | pending-pin |
+| `/Apps/Calibre Portable` | calibre Portable | 9.21.0 | github.com/kovidgoyal/calibre/releases | 253 MB dl / 939 MB installed | GPL-3.0 | **pinned** — `calibre-portable`; sha256 `460a2a71734c…` (computed at pin) |
+| `/Apps/ThoriumReader` | Thorium Reader | 3.5.1 | github.com/edrlab/thorium-reader/releases | 118 MB dl / 393 MB installed | BSD-3-Clause | **pinned** — `nested7z` (`$PLUGINSDIR/app-64.7z`); sha256 `ad33003c0648…` (computed at pin) |
+| `/Apps/SumatraPDF` | SumatraPDF | 3.6.1 | sumatrapdfreader.org | 20 MB dl / 19 MB installed | GPL-3.0 | **pinned** — `copy`; sha256 `719f689b34f4…` (computed at pin) |
+| `/Apps/LibreOffice Portable` | LibreOffice Portable | 26.2.4 | PortableApps.com (hosted by Document Foundation) | 213 MB dl / 884 MB installed | MPL-2.0 | **pinned** — `paf`; sha256 `4bde93374aef…` (publisher) |
+| `/Apps/KeePassXC` | KeePassXC | 2.8.0 | github.com/keepassxreboot/keepassxc/releases | 67 MB dl / 137 MB installed | GPL-2.0/3.0 | **pinned** — `zip` (strip root); sha256 `48ff4f088e9c…` (publisher `.DIGEST`) |
+| `/Apps/7-Zip Portable` | 7-Zip Portable | 26.06 | PortableApps.com | 4 MB dl / 14 MB installed | LGPL-2.1+ (unRAR restriction) | **pinned** — `paf`; sha256 `633cd61492f3…` (publisher) |
+| `/Apps/VLC` | VLC | 3.0.24 | get.videolan.org | 83 MB dl / 188 MB installed | GPL-2.0-or-later | **pinned** — `zip` (strip root); sha256 `fcf30850371a…` (publisher `.sha256`) |
+| `/Apps/PuTTY` | PuTTY | 0.85 | chiark.greenend.org.uk | 4 MB dl / 7 MB installed | MIT | **pinned** — `zip`; sha256 `e0b36e5381ec…` (computed at pin) |
+| `/Apps/WinSCP Portable` | WinSCP Portable | 6.7.2 | PortableApps.com | 9 MB dl / 86 MB installed | GPL-3.0 | **pinned** — `paf`; sha256 `75bab8ae38fb…` (publisher) |
+| `/Apps/SysinternalsSuite` | Sysinternals Suite | 2026-12-15 | download.sysinternals.com | 360 MB dl / 450 MB installed | Microsoft Sysinternals EULA | **pinned** — `zip`; sha256 `a5efcaa6bed3…` (computed at pin) |
 | `/ESP32` | `esptool`, MicroPython firmware, Arduino/PlatformIO offline packages, drivers | pending | upstream | ~1–2 GB | per-project — verify | pending-pin |
 
 Fallback ZIMs if layout must shrink: `wikipedia_en_all_nopic_2026-06.zim` (49 G) or `wikipedia_en_all_mini_2026-09.zim` (13 G).
@@ -70,15 +78,17 @@ Others: record the publisher checksum at download and update the manifest.
 | ISOs (Mint + SystemRescue + Windows) | ~9–11 GB |
 | AI runtime + models | ~12–20 GB |
 | Kiwix app + other ZIMs | ~5–20 GB |
-| Apps/utilities (readers, 7-Zip, VLC, PuTTY, WinSCP, Sysinternals) | ~1–2 GB |
+| Apps/utilities (readers, 7-Zip, VLC, PuTTY, WinSCP, Sysinternals) | ~1.2 GB download / ~3.1 GB installed |
 | VeraCrypt + ESP32 kit | ~2–3 GB |
-| **Estimated used** | **~150–175 GB** |
+| **Estimated used** | **~152–177 GB** |
 | Headroom 15–20% (~140–186 GiB) | ~140–186 GiB |
-| Remaining for documents/vault + growth | ~570–640 GiB |
+| Remaining for documents/vault + growth | ~568–638 GiB |
 
 ## Validation So Far
 
 On 2026-12-24 the staged, checksum-verified Ventoy 1.1.19 zip was copied to the 32 GB trial drive with `Install-EmergenCPayload.ps1 -DriveLetter D -Apply`; `New-EmergenCManifest.ps1 -Root D:\` regenerated the manifest (2 entries); `Test-EmergenCWriteVerification.ps1 -DriveLetter D` returned **Pass** (14 checks, 0 failed).
+
+On 2026-12-25 all ten `/Apps` items were downloaded to gitignored `payload/cache`, SHA-256 verified, installed into a test folder with `Update-EmergenCPortableTools.ps1 -Apply`, and smoke-tested on the host (CLI version checks and GUI launch). See [portable-apps.md](portable-apps.md) for results and observed traces. Windows Sandbox/Hyper-V was unavailable without elevation, so isolated offline VM confirmation remains pending before Stage 8. Pester payload-tool tests: 17 passed.
 
 ## Stage Gate
 
