@@ -10,6 +10,7 @@ The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/Eme
 |---|---|
 | `scripts/EmergenC.PayloadManifest.json` | Approved payload list: folder, file name, version, URL, sha256, license, status |
 | `scripts/Get-EmergenCPayload.ps1` | Plan (default) or `-Download`: fetch pinned items to local gitignored `payload/staging/`, verify SHA-256, stage repo content (`status: repo`) from `content/`, verify local assets (`status: local`), write `download-report.json` |
+| `scripts/Update-EmergenCAll.ps1` | Plan/check (default) or `-Select ...` apply: check upstream versions for items with an `updateCheck` recipe, let the operator select updates, then download/verify/re-pin/stage the selected items (see [updating.md](updating.md)) |
 | `scripts/New-EmergenCMap.ps1` | Plan (default) or `-Apply`: run `pmtiles extract` against a Protomaps Basemap daily build to create a regional/world `.pmtiles` in staging; prints SHA-256 and a manifest JSON snippet |
 | `scripts/Install-EmergenCPayload.ps1` | Plan (default) or `-Apply`: copy staged items to a validated Ventoy exFAT USB target, verifying hashes |
 | `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets, install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`) and optional `launchWrapper`/`launchArgs`, write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe` |
@@ -20,6 +21,8 @@ The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/Eme
 Typical sequence:
 
 ```powershell
+.\scripts\Update-EmergenCAll.ps1 -CheckOnly               # check for newer upstream versions
+.\scripts\Update-EmergenCAll.ps1                           # check, select, apply selected updates
 .\scripts\Get-EmergenCPayload.ps1                          # plan only
 .\scripts\Get-EmergenCPayload.ps1 -Download                # fetch pinned items (or -ItemId ...)
 .\scripts\Install-EmergenCPayload.ps1 -DriveLetter E       # dry run

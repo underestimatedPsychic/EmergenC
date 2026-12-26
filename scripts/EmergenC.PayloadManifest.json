@@ -12,7 +12,13 @@
       "sha256": "08c5b2ffabcb81da89eb24fc3607842cb58ada3ee67579f16682208aef685b00",
       "sizeMb": 20,
       "license": "GPL-3.0",
-      "status": "pinned"
+      "status": "pinned",
+      "updateCheck": {
+        "type": "github",
+        "repo": "ventoy/ventoy",
+        "assetPattern": "^ventoy-[\\d.]+-windows\\.zip$",
+        "versionStrip": "^v"
+      }
     },
     {
       "id": "veracrypt-portable",
@@ -23,7 +29,13 @@
       "sha256": "05712c10d0e27b88a2e16ae62b807a77afd2d11c48847fccb2e51d004bd4252b",
       "sizeMb": 35,
       "license": "verify at download",
-      "status": "pinned"
+      "status": "pinned",
+      "updateCheck": {
+        "type": "github",
+        "repo": "veracrypt/VeraCrypt",
+        "assetPattern": "^VeraCrypt\\.Portable\\.[\\d.]+\\.exe$",
+        "versionStrip": "^VeraCrypt_"
+      }
     },
     {
       "id": "linuxmint-xfce-iso",
@@ -34,7 +46,13 @@
       "sha256": "45a835b5dddaf40e84d776549e0b19b3fbd49673b6cc6434ebddbfcd217df776",
       "sizeMb": 2867,
       "license": "verify at download",
-      "status": "pinned"
+      "status": "pinned",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://pub.linuxmint.io/stable/",
+        "pattern": "(?<v>\\d+\\.\\d+)/",
+        "urlTemplate": "https://pub.linuxmint.io/stable/{v}/linuxmint-{v}-xfce-64bit.iso"
+      }
     },
     {
       "id": "unsloth-studio-windows",
@@ -45,7 +63,13 @@
       "sha256": null,
       "sizeMb": null,
       "license": "Apache-2.0 (verify installer)",
-      "status": "pinned-no-checksum"
+      "status": "pinned-no-checksum",
+      "updateCheck": {
+        "type": "github",
+        "repo": "unslothai/unsloth",
+        "assetPattern": "^Unsloth-Desktop-Windows-x64\\.exe$",
+        "versionStrip": "^v"
+      }
     },
     {
       "id": "llama-cpp-win-cpu",
@@ -56,7 +80,13 @@
       "sha256": null,
       "sizeMb": null,
       "license": "MIT",
-      "status": "pinned-no-checksum"
+      "status": "pinned-no-checksum",
+      "updateCheck": {
+        "type": "github",
+        "repo": "ggml-org/llama.cpp",
+        "assetPattern": "^llama-b\\d+-bin-win-cpu-x64\\.zip$",
+        "releaseList": true
+      }
     },
     {
       "id": "llama-cpp-win-vulkan",
@@ -67,7 +97,13 @@
       "sha256": null,
       "sizeMb": null,
       "license": "MIT",
-      "status": "pinned-no-checksum"
+      "status": "pinned-no-checksum",
+      "updateCheck": {
+        "type": "github",
+        "repo": "ggml-org/llama.cpp",
+        "assetPattern": "^llama-b\\d+-bin-win-vulkan-x64\\.zip$",
+        "releaseList": true
+      }
     },
     {
       "id": "llama-cpp-win-cuda",
@@ -78,7 +114,13 @@
       "sha256": null,
       "sizeMb": null,
       "license": "MIT",
-      "status": "pinned-no-checksum"
+      "status": "pinned-no-checksum",
+      "updateCheck": {
+        "type": "github",
+        "repo": "ggml-org/llama.cpp",
+        "assetPattern": "^llama-b\\d+-bin-win-cuda-12\\.4-x64\\.zip$",
+        "releaseList": true
+      }
     },
     {
       "id": "llama-cpp-win-cudart",
@@ -89,7 +131,13 @@
       "sha256": null,
       "sizeMb": null,
       "license": "MIT",
-      "status": "pinned-no-checksum"
+      "status": "pinned-no-checksum",
+      "updateCheck": {
+        "type": "github",
+        "repo": "ggml-org/llama.cpp",
+        "assetPattern": "^cudart-llama-bin-win-cuda-12\\.4-x64\\.zip$",
+        "releaseList": true
+      }
     },
     {
       "id": "kiwix-desktop-windows",
@@ -100,7 +148,13 @@
       "sha256": null,
       "sizeMb": 150,
       "license": "GPL-3.0",
-      "status": "pinned-no-checksum"
+      "status": "pinned-no-checksum",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://download.kiwix.org/release/kiwix-desktop/",
+        "pattern": "kiwix-desktop_windows_x64_(?<v>[\\d.]+)\\.zip",
+        "urlTemplate": "https://download.kiwix.org/release/kiwix-desktop/kiwix-desktop_windows_x64_{v}.zip"
+      }
     },
     {
       "id": "wikipedia-en-all-maxi",
@@ -111,7 +165,13 @@
       "sha256": null,
       "sizeMb": 121856,
       "license": "Wikimedia CC BY-SA 4.0 / GFDL",
-      "status": "pinned-no-checksum"
+      "status": "pinned-no-checksum",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://download.kiwix.org/zim/wikipedia/",
+        "pattern": "wikipedia_en_all_maxi_(?<v>\\d{4}-\\d{2})\\.zim",
+        "urlTemplate": "https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_maxi_{v}.zim"
+      }
     },
     {
       "id": "medicine-zim",
@@ -122,7 +182,13 @@
       "sha256": null,
       "sizeMb": 67,
       "license": "verify at download",
-      "status": "pinned-no-checksum"
+      "status": "pinned-no-checksum",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://download.kiwix.org/zim/other/",
+        "pattern": "zimgit-medicine_en_(?<v>\\d{4}-\\d{2})\\.zim",
+        "urlTemplate": "https://download.kiwix.org/zim/other/zimgit-medicine_en_{v}.zim"
+      }
     },
     {
       "id": "windows-repair-iso",
@@ -159,7 +225,13 @@
       "checksumSource": "computed-at-pin",
       "installType": "calibre-portable",
       "targetFolder": "Calibre Portable",
-      "launch": "calibre-portable.exe"
+      "launch": "calibre-portable.exe",
+      "updateCheck": {
+        "type": "github",
+        "repo": "kovidgoyal/calibre",
+        "assetPattern": "^calibre-portable-installer-[\\d.]+\\.exe$",
+        "versionStrip": "^v"
+      }
     },
     {
       "id": "thorium-reader-windows",
@@ -177,7 +249,13 @@
       "targetFolder": "ThoriumReader",
       "launch": "Thorium.exe",
       "launchWrapper": "ThoriumPortable.cmd",
-      "launchArgs": "--user-data-dir=\"%~dp0portable-data\""
+      "launchArgs": "--user-data-dir=\"%~dp0portable-data\"",
+      "updateCheck": {
+        "type": "github",
+        "repo": "edrlab/thorium-reader",
+        "assetPattern": "^Thorium-[\\d.]+-x64\\.exe$",
+        "versionStrip": "^v"
+      }
     },
     {
       "id": "sumatrapdf-windows",
@@ -192,7 +270,13 @@
       "checksumSource": "computed-at-pin",
       "installType": "copy",
       "targetFolder": "SumatraPDF",
-      "launch": "SumatraPDF-3.6.1-64.exe"
+      "launch": "SumatraPDF-3.6.1-64.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://www.sumatrapdfreader.org/download-free-pdf-viewer",
+        "pattern": "ver\\s+(?<v>\\d+\\.\\d+(?:\\.\\d+)?)",
+        "urlTemplate": "https://files.sumatrapdfreader.org/software/sumatrapdf/rel/{v}/SumatraPDF-{v}-64.exe"
+      }
     },
     {
       "id": "libreoffice-windows",
@@ -207,7 +291,13 @@
       "checksumSource": "publisher",
       "installType": "paf",
       "targetFolder": "LibreOffice Portable",
-      "launch": "LibreOfficePortable.exe"
+      "launch": "LibreOfficePortable.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://download.documentfoundation.org/libreoffice/portable/",
+        "pattern": "(?<v>\\d+\\.\\d+\\.\\d+)/",
+        "urlTemplate": "https://download.documentfoundation.org/libreoffice/portable/{v}/LibreOfficePortable_{v}_MultilingualStandard.paf.exe"
+      }
     },
     {
       "id": "keepassxc-windows",
@@ -223,7 +313,12 @@
       "installType": "zip",
       "stripRoot": true,
       "targetFolder": "KeePassXC",
-      "launch": "KeePassXC.exe"
+      "launch": "KeePassXC.exe",
+      "updateCheck": {
+        "type": "github",
+        "repo": "keepassxreboot/keepassxc",
+        "assetPattern": "^KeePassXC-[\\d.]+-x64\\.zip$"
+      }
     },
     {
       "id": "sevenzip-windows",
@@ -238,7 +333,13 @@
       "checksumSource": "publisher",
       "installType": "paf",
       "targetFolder": "7-Zip Portable",
-      "launch": "7-ZipPortable.exe"
+      "launch": "7-ZipPortable.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://portableapps.com/apps/utilities/7-zip_portable",
+        "pattern": "7-ZipPortable_(?<v>[\\d.]+)\\.paf\\.exe",
+        "urlTemplate": "https://downloads.sourceforge.net/portableapps/7-ZipPortable_{v}.paf.exe"
+      }
     },
     {
       "id": "vlc-windows",
@@ -254,7 +355,13 @@
       "installType": "zip",
       "stripRoot": true,
       "targetFolder": "VLC",
-      "launch": "vlc.exe"
+      "launch": "vlc.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://get.videolan.org/vlc/last/win64/",
+        "pattern": "vlc-(?<v>[\\d.]+)-win64\\.zip",
+        "urlTemplate": "https://get.videolan.org/vlc/{v}/win64/vlc-{v}-win64.zip"
+      }
     },
     {
       "id": "esp32-toolchain",
@@ -314,7 +421,13 @@
       "installType": "zip",
       "stripRoot": false,
       "targetFolder": "PuTTY",
-      "launch": "PUTTY.EXE"
+      "launch": "PUTTY.EXE",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html",
+        "pattern": "putty-(?<v>\\d+\\.\\d+(?:\\.\\d+)?)",
+        "urlTemplate": "https://the.earth.li/~sgtatham/putty/{v}/w64/putty.zip"
+      }
     },
     {
       "id": "winscp-windows",
@@ -329,7 +442,13 @@
       "checksumSource": "publisher",
       "installType": "paf",
       "targetFolder": "WinSCP Portable",
-      "launch": "WinSCPPortable.exe"
+      "launch": "WinSCPPortable.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://portableapps.com/apps/internet/winscp_portable",
+        "pattern": "WinSCPPortable_(?<v>[\\d.]+)\\.paf\\.exe",
+        "urlTemplate": "https://downloads.sourceforge.net/portableapps/WinSCPPortable_{v}.paf.exe"
+      }
     },
     {
       "id": "sysinternals-suite",
@@ -361,7 +480,13 @@
       "installType": "zip",
       "stripRoot": true,
       "targetFolder": "TestDisk",
-      "launch": "testdisk_win.exe"
+      "launch": "testdisk_win.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://www.cgsecurity.org/wiki/TestDisk_Download",
+        "pattern": "testdisk-(?<v>\\d+\\.\\d+)(?!-WIP)[^\\\"<>\\s]*win64\\.zip",
+        "urlTemplate": "https://www.cgsecurity.org/testdisk-{v}.win64.zip"
+      }
     },
     {
       "id": "crystaldiskinfo",
@@ -377,7 +502,13 @@
       "installType": "zip",
       "stripRoot": false,
       "targetFolder": "CrystalDiskInfo",
-      "launch": "DiskInfo64.exe"
+      "launch": "DiskInfo64.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://crystalmark.info/en/software/crystaldiskinfo/",
+        "pattern": "CrystalDiskInfo\\s*(?<v>\\d+\\.\\d+\\.\\d+)",
+        "urlTemplate": "https://sourceforge.net/projects/crystaldiskinfo/files/{v}/CrystalDiskInfo{v_us}.zip/download"
+      }
     },
     {
       "id": "hxd",
@@ -407,7 +538,13 @@
       "checksumSource": "computed-at-pin",
       "installType": "copy",
       "targetFolder": "Rufus",
-      "launch": "rufus-4.16.exe"
+      "launch": "rufus-4.16.exe",
+      "updateCheck": {
+        "type": "github",
+        "repo": "pbatard/rufus",
+        "assetPattern": "^rufus-[\\d.]+\\.exe$",
+        "versionStrip": "^v"
+      }
     },
     {
       "id": "notepadpp",
@@ -423,7 +560,13 @@
       "installType": "zip",
       "stripRoot": false,
       "targetFolder": "Notepad++",
-      "launch": "notepad++.exe"
+      "launch": "notepad++.exe",
+      "updateCheck": {
+        "type": "github",
+        "repo": "notepad-plus-plus/notepad-plus-plus",
+        "assetPattern": "^npp\\..*\\.portable\\.x64\\.zip$",
+        "versionStrip": "^v"
+      }
     },
     {
       "id": "hwinfo",
@@ -457,7 +600,14 @@
       "targetFolder": "Everything",
       "launch": "everything.exe",
       "launchWrapper": "EverythingPortable.cmd",
-      "launchArgs": "-instance EmergenC -config \"%~dp0Everything.ini\""
+      "launchArgs": "-instance EmergenC -config \"%~dp0Everything.ini\"",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://www.voidtools.com/downloads/",
+        "pattern": "Everything-(?<v>[\\d.]+)\\.x64\\.zip",
+        "urlTemplate": "https://www.voidtools.com/Everything-{v}.x64.zip",
+        "versionFilter": "^1\\.4\\."
+      }
     },
     {
       "id": "wireshark-portable",
@@ -472,7 +622,13 @@
       "checksumSource": "computed-at-pin",
       "installType": "paf",
       "targetFolder": "WiresharkPortable",
-      "launch": "WiresharkPortable64.exe"
+      "launch": "WiresharkPortable64.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://www.wireshark.org/download.html",
+        "pattern": "WiresharkPortable64_(?<v>[\\d.]+)\\.paf\\.exe",
+        "urlTemplate": "https://1.na.dl.wireshark.org/win64/WiresharkPortable64_{v}.paf.exe"
+      }
     },
     {
       "id": "occt",
@@ -503,7 +659,14 @@
       "installType": "zip",
       "stripRoot": false,
       "targetFolder": "WizTree",
-      "launch": "WizTree64.exe"
+      "launch": "WizTree64.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://diskanalyzer.com/download",
+        "pattern": "wiztree_(?<v>[\\d_]+)_portable\\.zip",
+        "urlTemplate": "https://diskanalyzer.com/files/wiztree_{v_us}_portable.zip",
+        "versionTransform": "underscoreToDot"
+      }
     },
     {
       "id": "systeminformer",
@@ -519,7 +682,13 @@
       "installType": "zip",
       "stripRoot": false,
       "targetFolder": "SystemInformer",
-      "launch": "amd64\\SystemInformer.exe"
+      "launch": "amd64\\SystemInformer.exe",
+      "updateCheck": {
+        "type": "github",
+        "repo": "winsiderss/systeminformer",
+        "assetPattern": "^systeminformer-.*-bin\\.zip$",
+        "versionStrip": "^v"
+      }
     },
     {
       "id": "bluescreenview",
@@ -535,7 +704,13 @@
       "installType": "zip",
       "stripRoot": false,
       "targetFolder": "BlueScreenView",
-      "launch": "BlueScreenView.exe"
+      "launch": "BlueScreenView.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://www.nirsoft.net/utils/blue_screen_view.html",
+        "pattern": "BlueScreenView\\s+v(?<v>\\d+\\.\\d+(?:\\.\\d+)?)",
+        "urlTemplate": "https://www.nirsoft.net/utils/bluescreenview-x64.zip"
+      }
     },
     {
       "id": "ddu",
@@ -551,7 +726,13 @@
       "installType": "7z",
       "stripRoot": true,
       "targetFolder": "DDU",
-      "launch": "Display Driver Uninstaller.exe"
+      "launch": "Display Driver Uninstaller.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://www.wagnardsoft.com/",
+        "pattern": "Display Driver Uninstaller \\(DDU\\)\\s*(?<v>\\d+\\.\\d+\\.\\d+\\.\\d+)",
+        "urlTemplate": "https://download.wagnardsoft.com/DDU/DDU%20v{v}.exe"
+      }
     },
     {
       "id": "sdio",
@@ -567,7 +748,13 @@
       "installType": "zip",
       "stripRoot": false,
       "targetFolder": "SDIO",
-      "launch": "SDIO_x64_R898.exe"
+      "launch": "SDIO_x64_R898.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://www.glenn.delahoy.com/snappy-driver-installer-origin/",
+        "pattern": "SDIO_(?<v>[\\d.]+)\\.zip",
+        "urlTemplate": "https://www.glenn.delahoy.com/downloads/sdio/SDIO_{v}.zip"
+      }
     },
     {
       "id": "emsisoft-emergency-kit",
@@ -614,7 +801,13 @@
       "installType": "zip",
       "stripRoot": false,
       "targetFolder": "WindowsRepairToolbox",
-      "launch": "Windows_Repair_Toolbox.exe"
+      "launch": "Windows_Repair_Toolbox.exe",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://windows-repair-toolbox.com/",
+        "pattern": "Program version:\\s*(?<v>[\\d.]+)",
+        "urlTemplate": "https://windows-repair-toolbox.com/files/Windows_Repair_Toolbox.zip"
+      }
     },
     {
       "id": "docs-first-aid-cards",
@@ -746,7 +939,14 @@
       "sha256": "f99eb3be858d8282bb7d02c7b5523e733b5a1dbd2ed9fcd80ca0439d9ee2b2f5",
       "sizeMb": 0.99,
       "license": "BSD-3-Clause",
-      "status": "repo"
+      "status": "repo",
+      "updateCheck": {
+        "type": "github",
+        "repo": "maplibre/maplibre-gl-js",
+        "assetPattern": "^dist\\.zip$",
+        "versionStrip": "^v",
+        "zipEntry": "dist/maplibre-gl.mjs"
+      }
     },
     {
       "id": "maps-vendor-maplibre-worker",
@@ -758,7 +958,14 @@
       "sha256": "e3fcb6ebf12f6192267019387b9d430c84303a78102e8270340f5366099dbd57",
       "sizeMb": 0.48,
       "license": "BSD-3-Clause",
-      "status": "repo"
+      "status": "repo",
+      "updateCheck": {
+        "type": "github",
+        "repo": "maplibre/maplibre-gl-js",
+        "assetPattern": "^dist\\.zip$",
+        "versionStrip": "^v",
+        "zipEntry": "dist/maplibre-gl-worker.mjs"
+      }
     },
     {
       "id": "maps-vendor-maplibre-css",
@@ -770,7 +977,14 @@
       "sha256": "f93fe18e5d97ae0253cd2466781e5fb0f44504f89506b8d7a6eb5913c10a5f08",
       "sizeMb": 0.07,
       "license": "BSD-3-Clause",
-      "status": "repo"
+      "status": "repo",
+      "updateCheck": {
+        "type": "github",
+        "repo": "maplibre/maplibre-gl-js",
+        "assetPattern": "^dist\\.zip$",
+        "versionStrip": "^v",
+        "zipEntry": "dist/maplibre-gl.css"
+      }
     },
     {
       "id": "maps-vendor-maplibre-license",
@@ -794,7 +1008,12 @@
       "sha256": "caf981bc46f6327ee7e65d5dc964d89d38a69f60edca2bd4c5c890c21b554c6c",
       "sizeMb": 0.02,
       "license": "BSD-3-Clause",
-      "status": "repo"
+      "status": "repo",
+      "updateCheck": {
+        "type": "npm",
+        "package": "pmtiles",
+        "entry": "dist/pmtiles.js"
+      }
     },
     {
       "id": "maps-vendor-pmtiles-license",
@@ -818,7 +1037,12 @@
       "sha256": "551864f01da1bfe3005e99987197f22f56d0c35f9a10fa1727a889e2434af16d",
       "sizeMb": 0.04,
       "license": "BSD-3-Clause",
-      "status": "repo"
+      "status": "repo",
+      "updateCheck": {
+        "type": "npm",
+        "package": "@protomaps/basemaps",
+        "entry": "dist/basemaps.js"
+      }
     },
     {
       "id": "maps-vendor-basemaps-license",
@@ -842,7 +1066,11 @@
       "sizeMb": 14.37,
       "license": "ODbL-1.0 (OpenStreetMap contributors) / Protomaps produced work",
       "status": "local",
-      "source": "Protomaps Basemap https://build.protomaps.com/20261223.pmtiles via pmtiles extract --maxzoom=5"
+      "source": "Protomaps Basemap https://build.protomaps.com/20261223.pmtiles via pmtiles extract --maxzoom=5",
+      "updateCheck": {
+        "type": "protomaps",
+        "maxZoom": 5
+      }
     },
     {
       "id": "go-pmtiles-windows",
@@ -854,7 +1082,13 @@
       "sizeMb": 17,
       "license": "BSD-3-Clause",
       "status": "pinned",
-      "checksumSource": "computed-at-pin"
+      "checksumSource": "computed-at-pin",
+      "updateCheck": {
+        "type": "github",
+        "repo": "protomaps/go-pmtiles",
+        "assetPattern": "^go-pmtiles_.*_Windows_x86_64\\.zip$",
+        "versionStrip": "^v"
+      }
     },
     {
       "id": "organic-maps-android",
@@ -866,7 +1100,12 @@
       "sizeMb": 63,
       "license": "Apache-2.0",
       "status": "pinned",
-      "checksumSource": "computed-at-pin"
+      "checksumSource": "computed-at-pin",
+      "updateCheck": {
+        "type": "github",
+        "repo": "organicmaps/organicmaps",
+        "assetPattern": "^OrganicMaps-.*-web-release\\.apk$"
+      }
     },
     {
       "id": "chirp-windows",

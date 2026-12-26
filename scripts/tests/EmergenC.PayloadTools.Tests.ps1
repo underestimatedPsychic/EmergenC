@@ -172,6 +172,100 @@ Describe 'New-EmergenCMap.ps1 (plan mode)' {
     }
 }
 
+Describe 'Update-EmergenCAll.ps1' {
+    BeforeEach {
+        $script:updManifest = Join-Path $TestDrive 'update-manifest.json'
+        $script:updCache = Join-Path $TestDrive 'update-cache'
+        $script:updStaging = Join-Path $TestDrive 'update-staging'
+        if (Test-Path -LiteralPath $script:updCache) { Remove-Item -LiteralPath $script:updCache -Recurse -Force }
+        if (Test-Path -LiteralPath $script:updStaging) { Remove-Item -LiteralPath $script:updStaging -Recurse -Force }
+        $oldHash = '0' * 64
+        [PSCustomObject]@{
+            schemaVersion = 1
+            updated       = '2026-01-01'
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'demo-app'; folder = 'Apps'; fileName = 'demo-1.0.0.zip'; version = '1.0.0'
+                    url = 'https://example.invalid/demo-1.0.0.zip'; sha256 = $oldHash; sizeMb = 1; license = 'MIT'; status = 'pinned'
+                    installType = 'copy'; targetFolder = 'Demo'; launch = 'demo-1.0.0.zip'
+                    updateCheck = [PSCustomObject]@{
+                        type = 'urlRegex'; url = 'https://example.invalid/page'
+                        pattern = 'demo (?<v>\d+\.\d+\.\d+)'
+                        urlTemplate = 'https://example.invalid/demo-{v}.zip'
+                    }
+                },
+                [PSCustomObject]@{
+                    id = 'up-to-date'; folder = 'Apps'; fileName = 'same.zip'; version = '1.0.0'
+                    url = 'https://example.invalid/same-1.0.0.zip'; sha256 = $oldHash; sizeMb = 1; license = 'MIT'; status = 'pinned'
+                    updateCheck = [PSCustomObject]@{
+                        type = 'urlRegex'; url = 'https://example.invalid/other'
+                        pattern = 'same (?<v>\d+\.\d+\.\d+)'
+                        urlTemplate = 'https://example.invalid/same-{v}.zip'
+                    }
+                }
+            )
+        } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $script:updManifest -Encoding UTF8
+    }
+
+    It 'reports an available update without writing in -CheckOnly mode' {
+        Mock -CommandName Invoke-WebRequest -MockWith {
+            param($Uri, $OutFile)
+            if ($Uri -like '*other*') {
+                return [PSCustomObject]@{ Content = 'latest same 1.0.0'; StatusCode = 200 }
+            }
+            return [PSCustomObject]@{ Content = 'latest demo 2.0.0'; StatusCode = 200 }
+        }
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:updManifest -CacheDirectory $script:updCache -StagingDirectory $script:updStaging -CheckOnly
+        $text = $output -join "`n"
+        $text | Should -Match 'demo-app\s+1\.0\.0 -> 2\.0\.0'
+        $text | Should -Match 'Up to date: 1'
+        Test-Path -LiteralPath $script:updCache | Should -BeFalse
+        Test-Path -LiteralPath $script:updStaging | Should -BeFalse
+    }
+
+    It 'applies a selected urlRegex update and updates the manifest and staging' {
+        Mock -CommandName Invoke-WebRequest -MockWith {
+            param($Uri, $OutFile)
+            if ($OutFile) {
+                Set-Content -LiteralPath $OutFile -Value 'new demo 2.0.0' -Encoding UTF8
+                return
+            }
+            if ($Uri -like '*other*') {
+                return [PSCustomObject]@{ Content = 'latest same 1.0.0'; StatusCode = 200 }
+            }
+            return [PSCustomObject]@{ Content = 'latest demo 2.0.0'; StatusCode = 200 }
+        }
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:updManifest -CacheDirectory $script:updCache -StagingDirectory $script:updStaging -Select 'demo-app'
+        ($output -join "`n") | Should -Match 'demo-app\s+Updated'
+        $updated = Get-Content -LiteralPath $script:updManifest -Raw | ConvertFrom-Json
+        $item = $updated.items | Where-Object { $_.id -eq 'demo-app' }
+        $item.version | Should -Be '2.0.0'
+        $item.fileName | Should -Be 'demo-2.0.0.zip'
+        $item.url | Should -Be 'https://example.invalid/demo-2.0.0.zip'
+        $item.status | Should -Be 'pinned'
+        $item.launch | Should -Be 'demo-2.0.0.zip'
+        $expectedHash = (Get-FileHash -LiteralPath (Join-Path $script:updCache 'demo-2.0.0.zip') -Algorithm SHA256).Hash.ToLowerInvariant()
+        $item.sha256 | Should -Be $expectedHash
+        Test-Path -LiteralPath (Join-Path $script:updStaging 'Apps\demo-2.0.0.zip') | Should -BeTrue
+        (Get-Content -LiteralPath (Join-Path $script:updStaging 'Apps\demo-2.0.0.zip') -Raw).Trim() | Should -Be 'new demo 2.0.0'
+        ($updated.items | Where-Object { $_.id -eq 'up-to-date' }).version | Should -Be '1.0.0'
+    }
+
+    It 'rejects an unknown -Select value' {
+        Mock -CommandName Invoke-WebRequest -MockWith {
+            param($Uri, $OutFile)
+            if ($Uri -like '*other*') {
+                return [PSCustomObject]@{ Content = 'latest same 1.0.0'; StatusCode = 200 }
+            }
+            return [PSCustomObject]@{ Content = 'latest demo 2.0.0'; StatusCode = 200 }
+        }
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:updManifest -CacheDirectory $script:updCache -StagingDirectory $script:updStaging -Select 'not-a-real-id'
+        $LASTEXITCODE | Should -Be 2
+        ($output -join "`n") | Should -Match 'Selection error'
+        Test-Path -LiteralPath $script:updStaging | Should -BeFalse
+    }
+}
+
 Describe 'Update-EmergenCPortableTools.ps1' {
     It 'reports pinned /Apps items in plan mode without writing' {
         $cache = Join-Path $TestDrive 'tools-cache'

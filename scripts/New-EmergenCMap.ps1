@@ -66,7 +66,10 @@ param(
     [string]$BBox,
 
     [Parameter()]
-    [switch]$Apply
+    [switch]$Apply,
+
+    [Parameter()]
+    [switch]$PassThru
 )
 
 $ErrorActionPreference = 'Stop'
@@ -135,7 +138,7 @@ if (-not (Test-Path -LiteralPath $outputFile -PathType Leaf)) { throw "pmtiles d
 $file = Get-Item -LiteralPath $outputFile
 $hash = (Get-FileHash -LiteralPath $outputFile -Algorithm SHA256).Hash.ToLowerInvariant()
 Write-Output ("created: {0} ({1} MB) sha256={2}" -f $file.FullName, [math]::Round($file.Length / 1MB, 1), $hash)
-[PSCustomObject]@{
+$result = [PSCustomObject]@{
     id        = 'map-' + $Name
     folder    = 'Maps'
     fileName  = ($Name + '.pmtiles')
@@ -146,4 +149,9 @@ Write-Output ("created: {0} ({1} MB) sha256={2}" -f $file.FullName, [math]::Roun
     license   = 'ODbL-1.0 (OpenStreetMap contributors) / Protomaps produced work'
     status    = 'local'
     source    = ("Protomaps Basemap $SourceUrl via pmtiles extract --maxzoom=$MaxZoom" + $(if ($BBox) { " --bbox=$BBox" } else { '' }))
-} | ConvertTo-Json -Depth 4 | Write-Output
+}
+if ($PassThru.IsPresent) {
+    $result
+} else {
+    $result | ConvertTo-Json -Depth 4 | Write-Output
+}
