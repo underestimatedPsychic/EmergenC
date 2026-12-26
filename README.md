@@ -16,7 +16,7 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 | 3 — Media acquisition | **ordered** — 1 TB Verbatim Pocket USB 3.2 Gen2 on order; 32 GB trial smoke test done — [docs/media.md](docs/media.md) |
 | 4 — Architecture specification | done — [docs/architecture.md](docs/architecture.md) |
 | 5 — Guardrail and verification harness | done — `scripts/` + 17 passing Pester tests |
-| 6 — Payload assembly | **`/Apps` portable set pinned, verified, host smoke-tested 2026-12-25**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) |
+| 6 — Payload assembly | **`/Apps` portable set expanded to 27 items — pinned, verified, host smoke-tested 2026-12-25/26**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) |
 | 7 — Rehearsal (VM, disk passthrough) | **blocked** — needs target media; 32 GB Ventoy smoke test passed 2026-12-24 — [docs/test-plan.md](docs/test-plan.md) |
 | 8 — Final target write | **blocked** — destructive gate, requires media + explicit approval |
 | 9–10 — Post-install and handover | **blocked** — follow Stage 8 |
@@ -48,13 +48,13 @@ Key rules:
 | `scripts/EmergenC.Guardrail.psm1` | No | Shared safety-evaluation module |
 | `scripts/Get-EmergenCPayload.ps1` | Staging only (`-Download`) | Download pinned payload items and verify SHA-256 |
 | `scripts/Install-EmergenCPayload.ps1` | Target drive only with `-Apply` | Copy staged payload to a validated Ventoy exFAT USB target |
-| `scripts/Update-EmergenCPortableTools.ps1` | Cache + `/Apps` only with `-Apply` | Pin, SHA-256 verify, install portable `/Apps` tools (copy/zip/paf/7z/nested7z/calibre-portable); writes `tools-manifest.json` |
+| `scripts/Update-EmergenCPortableTools.ps1` | Cache + `/Apps` only with `-Apply` | Pin, SHA-256 verify, install portable `/Apps` tools (copy/zip/paf/7z/nested7z/calibre-portable, optional launch wrappers); writes `tools-manifest.json` |
 | `scripts/New-EmergenCManifest.ps1` | Manifest file only | Generate `MANIFEST.sha256` for a drive or folder |
 | `scripts/Copy-EmergenCDocuments.ps1` | Vault only with `-Apply` | Copy personal documents into a mounted vault and verify |
 | `scripts/Test-EmergenCRepoPrivacy.ps1` | No | Blocks tracked inventory/logs/payload paths, vault material, and disk serials |
 | `scripts/EmergenC.PayloadManifest.json` | — | Approved payload list (URLs, checksums, licenses) |
 
-Tests: `Invoke-Pester -Path .\scripts\tests` (36 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
+Tests: `Invoke-Pester -Path .\scripts\tests` (37 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
 
 ## Documents
 

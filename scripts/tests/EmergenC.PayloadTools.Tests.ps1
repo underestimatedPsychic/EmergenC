@@ -220,6 +220,44 @@ Describe 'Update-EmergenCPortableTools.ps1' {
         (Get-FileHash -LiteralPath $copiedPath -Algorithm SHA256).Hash.ToLowerInvariant() | Should -Be $hash
     }
 
+    It 'creates a launch wrapper and records it in tools-manifest.json' {
+        $cache = Join-Path $TestDrive 'wrapper-cache'
+        $destination = Join-Path $TestDrive 'wrapper-dest'
+        $source = Join-Path $TestDrive 'wrapper-source'
+        $root = Join-Path $source 'wrapper-root'
+        New-Item -ItemType Directory -Path $root -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $root 'demo.exe') -Value 'demo' -Encoding UTF8
+        New-Item -ItemType Directory -Path $cache -Force | Out-Null
+        $zipPath = Join-Path $cache 'wrapper.zip'
+        Compress-Archive -Path $root -DestinationPath $zipPath
+        $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+
+        $manifestPath = Join-Path $TestDrive 'wrapper-manifest.json'
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'demo-wrapper'; folder = 'Apps'; fileName = 'wrapper.zip'; version = '1.0'
+                    url = 'https://example.invalid/wrapper.zip'; sha256 = $hash; license = 'MIT'; status = 'pinned'
+                    installType = 'zip'; stripRoot = $true; targetFolder = 'WrapperDemo'; launch = 'demo.exe'
+                    launchWrapper = 'WrapperDemo.cmd'; launchArgs = '--portable'
+                }
+            )
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
+        ($output -join "`n") | Should -Match 'demo-wrapper\s+Extracted'
+        $wrapperPath = Join-Path $destination 'WrapperDemo\WrapperDemo.cmd'
+        Test-Path -LiteralPath $wrapperPath | Should -BeTrue
+        $wrapperText = Get-Content -LiteralPath $wrapperPath -Raw
+        $wrapperText | Should -Match 'demo\.exe'
+        $wrapperText | Should -Match '--portable'
+        $toolsManifest = Get-Content -LiteralPath (Join-Path $destination 'tools-manifest.json') -Raw | ConvertFrom-Json
+        $toolsManifest.tools[0].launch | Should -Be 'WrapperDemo.cmd'
+        $toolsManifest.tools[0].launchTarget | Should -Be 'demo.exe'
+        $toolsManifest.tools[0].launchArgs | Should -Be '--portable'
+    }
+
     It 'refuses an unverified cached file when no usable source exists' {
         $cache = Join-Path $TestDrive 'bad-cache'
         $destination = Join-Path $TestDrive 'bad-dest'

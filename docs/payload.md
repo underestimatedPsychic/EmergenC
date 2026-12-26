@@ -1,6 +1,6 @@
 # Stage 6 — Offline Payload Manifest
 
-Status: **`/Apps` portable set pinned, verified, and host smoke-tested (2026-12-25); remaining payload (ISOs, ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md).
+Status: **`/Apps` portable set (27 items) pinned, verified, and host smoke-tested (2026-12-25/26); remaining payload (ISOs, ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md).
 
 The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/EmergenC.PayloadManifest.json). This page is the human summary.
 
@@ -11,7 +11,7 @@ The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/Eme
 | `scripts/EmergenC.PayloadManifest.json` | Approved payload list: folder, file name, version, URL, sha256, license, status |
 | `scripts/Get-EmergenCPayload.ps1` | Plan (default) or `-Download`: fetch pinned items to local gitignored `payload/staging/`, verify SHA-256, write `download-report.json` |
 | `scripts/Install-EmergenCPayload.ps1` | Plan (default) or `-Apply`: copy staged items to a validated Ventoy exFAT USB target, verifying hashes |
-| `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets, install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`), write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe` |
+| `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets, install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`) and optional `launchWrapper`/`launchArgs`, write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe` |
 | `scripts/New-EmergenCManifest.ps1` | Regenerate `MANIFEST.sha256` at the drive root |
 | `scripts/Copy-EmergenCDocuments.ps1` | Plan (default) or `-Apply`: copy personal documents into the mounted vault, verify hashes, write `DOCUMENTS-MANIFEST.sha256` |
 | `scripts/Test-EmergenCWriteVerification.ps1` | Verify layout, folders, and `MANIFEST.sha256` after a build |
@@ -58,6 +58,23 @@ Sources/versions checked 2026-12-23/24. Re-check at download and record checksum
 | `/Apps/PuTTY` | PuTTY | 0.85 | chiark.greenend.org.uk | 4 MB dl / 7 MB installed | MIT | **pinned** — `zip`; sha256 `e0b36e5381ec…` (computed at pin) |
 | `/Apps/WinSCP Portable` | WinSCP Portable | 6.7.2 | PortableApps.com | 9 MB dl / 86 MB installed | GPL-3.0 | **pinned** — `paf`; sha256 `75bab8ae38fb…` (publisher) |
 | `/Apps/SysinternalsSuite` | Sysinternals Suite | 2026-12-15 | download.sysinternals.com | 360 MB dl / 450 MB installed | Microsoft Sysinternals EULA | **pinned** — `zip`; sha256 `a5efcaa6bed3…` (computed at pin) |
+| `/Apps/TestDisk` | TestDisk & PhotoRec | 7.2 | cgsecurity.org | 26 MB dl / 76 MB installed | GPL-2.0 | **pinned** — `zip`; sha256 `e97e203ce77b…` (computed at pin) |
+| `/Apps/CrystalDiskInfo` | CrystalDiskInfo | 9.9.6 | crystalmark.info / SourceForge | 9 MB dl / 19 MB installed | MIT | **pinned** — `zip`; sha256 `48c4a7335d5c…` (computed at pin; browser path needed for SourceForge) |
+| `/Apps/HxDPortable` | HxD Portable | 2.5.0.0 | PortableApps dev package (XJDHDR / SourceForge) | 3 MB dl / 13 MB installed | Freeware (HxD, Maël Hörz) | **pinned** — `paf`; sha256 `9617417a4c89…` (computed at pin; official mh-nexus.de returned 502) |
+| `/Apps/Rufus` | Rufus | 4.16 | github.com/pbatard/rufus/releases | 2 MB dl / 2 MB installed | GPL-3.0 | **pinned** — `copy`; sha256 `8351a56c134a…` (computed at pin) |
+| `/Apps/Notepad++` | Notepad++ | 8.9.9.1 | github.com/notepad-plus-plus/notepad-plus-plus/releases | 8 MB dl / 26 MB installed | GPL-3.0-or-later | **pinned** — `zip`; sha256 `cbcefa34677e…` (publisher `.checksums.sha256`) |
+| `/Apps/HWiNFO` | HWiNFO | 8.70 | hwinfo.com (SAC publisher mirror) | 21 MB dl / 22 MB installed | Freeware (non-commercial; HWiNFO 64/ARM64) | **pinned** — `zip`; sha256 `e5cd0db494aa…` (computed at pin) |
+| `/Apps/Everything` | Everything | 1.4.1.1032 | voidtools.com | 2 MB dl / 3 MB installed | Freeware | **pinned** — `zip` + `EverythingPortable.cmd` wrapper; sha256 `698df475ec44…` (computed at pin) |
+| `/Apps/WiresharkPortable` | Wireshark Portable | 4.6.11 | Wireshark win64 PortableApps package | 95 MB dl / 336 MB installed | GPL-2.0-or-later | **pinned** — `paf`; sha256 `985440791c72…` (computed at pin; no Npcap bundled) |
+| `/Apps/OCCT` | OCCT | 18.0.3 | ocbase.com | 177 MB dl / 177 MB installed | Freeware (personal/non-commercial; OCCT EULA) | **pinned** — `copy`; sha256 `3ea3c720628b…` (publisher checksum) |
+| `/Apps/WizTree` | WizTree | 4.35 | diskanalyzer.com | 8 MB dl / 20 MB installed | Freeware | **pinned** — `zip`; sha256 `b3bcbc0b3027…` (computed at pin) |
+| `/Apps/SystemInformer` | System Informer | 4.0.26241.138 | github.com/winsiderss/systeminformer/releases | 21 MB dl / 51 MB installed | MIT | **pinned** — `zip`; sha256 `3e12cc4f1ffa…` (computed at pin) |
+| `/Apps/BlueScreenView` | NirSoft BlueScreenView | 1.55 | nirsoft.net | 1 MB dl / 0.2 MB installed | Freeware (NirSoft EULA) | **pinned** — `zip`; sha256 `df57d4c9418d…` (computed at pin) |
+| `/Apps/DDU` | Display Driver Uninstaller | 18.1.6.4 | download.wagnardsoft.com | 2 MB dl / 3.4 MB installed | Freeware (Wagnardsoft) | **pinned** — `7z`; sha256 `2d59f9564c9c…` (computed at pin) |
+| `/Apps/SDIO` | Snappy Driver Installer Origin | 2.0.10.898 | glenn.delahoy.com | 11 MB dl / 30 MB installed | GPL-3.0 | **pinned** — `zip`; sha256 `a1b8a52c453b…` (computed at pin; driver packs separate) |
+| `/Apps/EmsisoftEmergencyKit` | Emsisoft Emergency Kit | 2025.7.0.12683 | dl.emsisoft.com | 350 MB dl / 765 MB installed | Freeware (personal use; Emsisoft EULA) | **pinned** — `7z`; sha256 `3309d0ffd7af…` (computed at pin) |
+| `/Apps/AdwCleaner` | Malwarebytes AdwCleaner | 8.8.2.649 | downloads.malwarebytes.com | 9 MB dl / 9.3 MB installed | Freeware (Malwarebytes EULA) | **pinned** — `copy`; sha256 `899e3adf70c0…` (computed at pin) |
+| `/Apps/WindowsRepairToolbox` | Windows Repair Toolbox | 3.0.4.9 | windows-repair-toolbox.com | 3 MB dl / 4.3 MB installed | Freeware | **pinned** — `zip`; sha256 `ad4d0461bcf9…` (computed at pin; tools downloaded on demand) |
 | `/ESP32` | `esptool`, MicroPython firmware, Arduino/PlatformIO offline packages, drivers | pending | upstream | ~1–2 GB | per-project — verify | pending-pin |
 
 Fallback ZIMs if layout must shrink: `wikipedia_en_all_nopic_2026-06.zim` (49 G) or `wikipedia_en_all_mini_2026-09.zim` (13 G).
@@ -78,17 +95,17 @@ Others: record the publisher checksum at download and update the manifest.
 | ISOs (Mint + SystemRescue + Windows) | ~9–11 GB |
 | AI runtime + models | ~12–20 GB |
 | Kiwix app + other ZIMs | ~5–20 GB |
-| Apps/utilities (readers, 7-Zip, VLC, PuTTY, WinSCP, Sysinternals) | ~1.2 GB download / ~3.1 GB installed |
+| Apps/utilities (27 portable items incl. diagnostics/recovery) | ~1.9 GB download / ~4.6 GB installed |
 | VeraCrypt + ESP32 kit | ~2–3 GB |
-| **Estimated used** | **~152–177 GB** |
+| **Estimated used** | **~153–178 GB** |
 | Headroom 15–20% (~140–186 GiB) | ~140–186 GiB |
-| Remaining for documents/vault + growth | ~568–638 GiB |
+| Remaining for documents/vault + growth | ~567–637 GiB |
 
 ## Validation So Far
 
 On 2026-12-24 the staged, checksum-verified Ventoy 1.1.19 zip was copied to the 32 GB trial drive with `Install-EmergenCPayload.ps1 -DriveLetter D -Apply`; `New-EmergenCManifest.ps1 -Root D:\` regenerated the manifest (2 entries); `Test-EmergenCWriteVerification.ps1 -DriveLetter D` returned **Pass** (14 checks, 0 failed).
 
-On 2026-12-25 all ten `/Apps` items were downloaded to gitignored `payload/cache`, SHA-256 verified, installed into a test folder with `Update-EmergenCPortableTools.ps1 -Apply`, and smoke-tested on the host (CLI version checks and GUI launch). See [portable-apps.md](portable-apps.md) for results and observed traces. Windows Sandbox/Hyper-V was unavailable without elevation, so isolated offline VM confirmation remains pending before Stage 8. Pester payload-tool tests: 17 passed.
+On 2026-12-25 all ten original `/Apps` items were downloaded to gitignored `payload/cache`, SHA-256 verified, installed into a test folder with `Update-EmergenCPortableTools.ps1 -Apply`, and smoke-tested on the host (CLI version checks and GUI launch). On 2026-12-26 the 17 additional apps selected by the operator were pinned, downloaded, verified, installed into `C:\ec-apps2`, and host smoke-tested; the installed set totals ~4.6 GB. See [portable-apps.md](portable-apps.md) for results and observed traces. Windows Sandbox/Hyper-V was unavailable without elevation, so isolated offline VM confirmation remains pending before Stage 8. Pester payload-tool tests: 18 passed.
 
 ## Stage Gate
 

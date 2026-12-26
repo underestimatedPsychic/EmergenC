@@ -22,6 +22,10 @@
     - writes tools-manifest.json in -Destination (id, file name, version, sha256,
       license, source, installType, installFolder, launch).
 
+    Optional per-item launch wrapper: launchWrapper (a .cmd file name) and launchArgs
+    create a small batch launcher in the install folder with the given arguments.
+    Items with a wrapper use the wrapper as their recorded launch entry.
+
     Deliberately does NOT create a VeraCrypt container, copy personal documents,
     or write anywhere except the cache and -Destination. Never writes to a removable
     drive unless -Destination explicitly points there.
@@ -189,6 +193,8 @@ function Get-EmergenCInstallPlan {
     $installType = if ($Item.installType) { ([string]$Item.installType).ToLowerInvariant() } else { 'copy' }
     $targetFolder = if ($Item.targetFolder) { [string]$Item.targetFolder } else { '' }
     $launch = if ($Item.launch) { [string]$Item.launch } else { '' }
+    $launchWrapper = if ($Item.launchWrapper) { [string]$Item.launchWrapper } else { '' }
+    $launchArgs = if ($Item.launchArgs) { [string]$Item.launchArgs } else { '' }
     $innerArchive = if ($Item.innerArchive) { [string]$Item.innerArchive } else { '' }
     $stripRoot = [bool]$Item.stripRoot
 
@@ -209,9 +215,26 @@ function Get-EmergenCInstallPlan {
         InstallFolder = $installFolder
         InstallRoot   = $installRoot
         Launch        = $launch
+        LaunchWrapper = $launchWrapper
+        LaunchArgs    = $launchArgs
         InnerArchive  = $innerArchive
         StripRoot     = $stripRoot
     }
+}
+
+function Write-EmergenCLaunchWrapper {
+    param(
+        [Parameter(Mandatory)]$InstallPlan,
+        [Parameter(Mandatory)][string]$InstallRoot
+    )
+    if ([string]::IsNullOrWhiteSpace($InstallPlan.LaunchWrapper)) { return }
+    if ([string]::IsNullOrWhiteSpace($InstallPlan.Launch)) {
+        throw 'launch is required when launchWrapper is set.'
+    }
+    $argsText = if ($InstallPlan.LaunchArgs) { ' ' + $InstallPlan.LaunchArgs } else { '' }
+    $script = "@echo off`r`nstart `"`" `"%~dp0$($InstallPlan.Launch)`"$argsText %*`r`n"
+    $wrapperPath = Join-Path $InstallRoot $InstallPlan.LaunchWrapper
+    Set-Content -LiteralPath $wrapperPath -Value $script -Encoding ASCII
 }
 
 if ($Apply.IsPresent -and [string]::IsNullOrWhiteSpace($Destination)) {
@@ -382,6 +405,10 @@ foreach ($item in $appsItems) {
                 throw "Launcher not found after install: $($installPlan.Launch)"
             }
         }
+        Write-EmergenCLaunchWrapper -InstallPlan $installPlan -InstallRoot $installPlan.InstallRoot
+        if ($installPlan.LaunchWrapper -and -not (Test-Path -LiteralPath (Join-Path $installPlan.InstallRoot $installPlan.LaunchWrapper) -PathType Leaf)) {
+            throw "Launch wrapper not created: $($installPlan.LaunchWrapper)"
+        }
         $results.Add([PSCustomObject]@{ Id = $id; Status = 'Extracted'; Detail = "$($installPlan.InstallFolder); $fileName" })
     } catch {
         $results.Add([PSCustomObject]@{ Id = $id; Status = 'Failed'; Detail = $_.Exception.Message })
@@ -403,6 +430,9 @@ if ($Apply.IsPresent -and (Test-Path -LiteralPath $destinationRoot -PathType Con
             if ($installPlan.Launch) {
                 $isInstalled = Test-Path -LiteralPath (Join-Path $installPlan.InstallRoot $installPlan.Launch) -PathType Leaf
             }
+            if ($isInstalled -and $installPlan.LaunchWrapper) {
+                $isInstalled = Test-Path -LiteralPath (Join-Path $installPlan.InstallRoot $installPlan.LaunchWrapper) -PathType Leaf
+            }
             if ($isInstalled -and $installPlan.InstallType -eq 'copy') {
                 $copiedFile = Join-Path $installPlan.InstallRoot ([string]$item.fileName)
                 $isInstalled = (Test-Path -LiteralPath $copiedFile -PathType Leaf) -and ((Get-EmergenCToolSha256 -Path $copiedFile) -eq $expectedHash)
@@ -410,6 +440,7 @@ if ($Apply.IsPresent -and (Test-Path -LiteralPath $destinationRoot -PathType Con
         }
         if ($isInstalled) {
             $source = if ($item.url) { [string]$item.url } elseif ($item.wingetId) { 'winget:' + [string]$item.wingetId } else { '' }
+            $recordedLaunch = if ($installPlan.LaunchWrapper) { $installPlan.LaunchWrapper } else { $installPlan.Launch }
             $toolEntries.Add([PSCustomObject]@{
                 id            = [string]$item.id
                 file          = [string]$item.fileName
@@ -419,7 +450,9 @@ if ($Apply.IsPresent -and (Test-Path -LiteralPath $destinationRoot -PathType Con
                 source        = $source
                 installType   = $installPlan.InstallType
                 installFolder = $installPlan.InstallFolder
-                launch        = $installPlan.Launch
+                launch        = $recordedLaunch
+                launchTarget  = if ($installPlan.LaunchWrapper) { $installPlan.Launch } else { $null }
+                launchArgs    = if ($installPlan.LaunchWrapper) { $installPlan.LaunchArgs } else { $null }
             })
         }
     }
