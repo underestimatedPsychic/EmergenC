@@ -60,7 +60,7 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 
 ### D. Knowledge, Readers, ESP32
 
-**Pre-drive status (2026-12-25/26):** all 27 `/Apps` portable tools were installed into a test folder and smoke-tested on the host; results, launch notes, and observed host traces are in [portable-apps.md](portable-apps.md). Windows Sandbox/Hyper-V was unavailable without elevation, so the isolated offline VM confirmation for D3–D5 is still pending.
+**Pre-drive status (2026-12-25/26):** all 27 `/Apps` portable tools were installed into a test folder and smoke-tested on the host, then verified for offline launch in a clean Hyper-V VM (Windows 11 Pro 24H2, no network adapter, exFAT apps VHDX, fresh admin profile); results, launch notes, and observed traces are in [portable-apps.md](portable-apps.md). Functional testing of the diagnostic/recovery tools, Kiwix, and ESP32 remains pending.
 
 | # | Test | Expected | Result |
 |---:|---|---|---|

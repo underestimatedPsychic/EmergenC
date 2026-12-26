@@ -66,10 +66,10 @@
 [CmdletBinding()]
 param(
     [Parameter()]
-    [string]$ManifestPath = (Join-Path $PSScriptRoot 'EmergenC.PayloadManifest.json'),
+    [string]$ManifestPath,
 
     [Parameter()]
-    [string]$CacheDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'payload\cache'),
+    [string]$CacheDirectory,
 
     [Parameter()]
     [string]$Destination,
@@ -91,6 +91,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+$scriptRoot = $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'EmergenC.PayloadManifest.json' }
+if ([string]::IsNullOrWhiteSpace($CacheDirectory)) { $CacheDirectory = Join-Path (Split-Path -Parent $scriptRoot) 'payload\cache' }
 
 function Get-EmergenCToolSha256 {
     param([Parameter(Mandatory)][string]$Path)

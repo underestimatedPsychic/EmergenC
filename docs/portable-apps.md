@@ -1,6 +1,6 @@
 # Portable Apps — Inventory, Sourcing, and Smoke Tests
 
-Status: **all 27 `/Apps` items pinned and host pre-checked (2026-12-25, expanded 2026-12-26); VM/Sandbox offline confirmation pending.**
+Status: **all 27 `/Apps` items pinned, host pre-checked, and verified in a clean offline Windows VM (2026-12-25/26).**
 
 Related: [payload.md](payload.md) · [../THIRD_PARTY.md](../THIRD_PARTY.md) · [../scripts/EmergenC.PayloadManifest.json](../scripts/EmergenC.PayloadManifest.json)
 
@@ -82,7 +82,7 @@ Total: ~1.9 GB download, ~4.6 GB installed. Full SHA-256 values live in the mani
 
 ## Host Pre-check Results (2026-12-25 and 2026-12-26)
 
-**Limitation:** Windows Sandbox is not available (`Containers-DisposableClientVM` disabled) and Hyper-V management requires elevation, so this run is a **host pre-check**, not the isolated offline VM test from the plan. Before Stage 8, repeat in an offline VM/snapshot.
+**Limitation:** Windows Sandbox is not available (`Containers-DisposableClientVM` disabled) and Hyper-V management requires elevation, so this run is a **host pre-check**; it was later supplemented by the clean offline VM verification below.
 
 Method: verified packages were installed into a short test path (`C:\ec-apps` on 2026-12-25, `C:\ec-apps2` on 2026-12-26) with `Update-EmergenCPortableTools.ps1 -Apply`, launched from that folder, checked for process/window, then stopped. `%APPDATA%`/`%LOCALAPPDATA%` top-level folders were compared before/after; targeted `HKCU:\Software` keys were inspected (full registry export diff was noisy because other host software writes continuously).
 
@@ -134,6 +134,56 @@ Notes:
 - `%TEMP%` folders from 7-Zip Portable and calibre were left behind only because the test killed the apps rather than closing them; confirm cleanup with normal exit in the VM pass.
 - These traces should be cleaned on exit or accepted/documented. **VM confirmation is still required before Stage 8.**
 
+## Offline VM Verification (2026-12-26)
+
+Isolated offline confirmation was completed in a clean Hyper-V VM:
+
+- **Guest:** Windows 11 Pro 24H2 (fresh install from `Win11_24H2_English_x64.iso`, index 6), generation 2, Secure Boot off, 4 vCPU, 4 GB RAM (dynamic 2–6 GB).
+- **Network:** no virtual network adapter; guest reported `NetworkAdapters=[]` and `DefaultRoutes=[]`.
+- **Apps volume:** separate 12 GB exFAT VHDX labelled `EmergenC`, attached as the VM's second disk; all 27 `/Apps` items installed on the host with `Update-EmergenCPortableTools.ps1 -Apply` before attaching.
+- **Account:** fresh local admin `ecadmin`; UAC disabled (`EnableLUA=0`) for unattended testing, so all launches ran elevated.
+- **Method:** guest script launched every app's manifest entry point (`targetFolder` + `launch`/`launchWrapper`) from `D:\Apps`, waited 5 s, recorded running processes/window titles, measured new `%APPDATA%`/`%LOCALAPPDATA%` folders and `HKCU\Software` top-level keys against the clean baseline, then stopped the app tree.
+
+### Result: 27 / 27 launched offline on exFAT
+
+| App | Offline launch result |
+|---|---|
+| calibre Portable | process `calibre` alive; no AppData/HKCU change |
+| Thorium Reader | slow start: not visible at 5 s, `Thorium` process alive in the following check; no AppData change; `portable-data` not created within the 5 s window |
+| SumatraPDF | process alive (alongside late-starting Thorium); no AppData/HKCU change |
+| LibreOffice Portable | `LibreOfficePortable` launcher window; no AppData/HKCU change |
+| KeePassXC | `KeePassXC` alive; no AppData/HKCU change |
+| 7-Zip Portable | `7zFM`/`7-ZipPortable` with `7-Zip` window; `HKCU\Software\7-zip` |
+| VLC | `vlc` alive; no AppData/HKCU change |
+| PuTTY | `PuTTY Configuration` window; no AppData/HKCU change |
+| WinSCP Portable | `Documents – WinSCP` window; no AppData/HKCU change |
+| Sysinternals Suite | `procexp64` — `Process Explorer License Agreement` dialog first; no AppData/HKCU change |
+| TestDisk & PhotoRec | `testdisk_win` alive; no AppData/HKCU change |
+| CrystalDiskInfo | `CrystalDiskInfo 9.9.6 x64` window; no AppData/HKCU change |
+| HxD Portable | `HxD64`/`HxDPortable` with `HxD` window; no AppData/HKCU change |
+| Rufus | `Rufus update policy` window; `HKCU\Software\Akeo Consulting` |
+| Notepad++ | `new 1 - Notepad++ [Administrator]` window; no AppData/HKCU change |
+| HWiNFO | `HWiNFO® 64` window; `HKCU\Software\HWiNFO64` |
+| Everything | `Everything (EmergenC)` window via wrapper instance; `Everything.ini` not present at 5 s; no AppData/HKCU change |
+| Wireshark Portable | `The Wireshark Network Analyzer` window; no AppData/HKCU change |
+| OCCT | `OCCT18.0.3` alive; no AppData/HKCU change |
+| WizTree | `[C:] - WizTree` window; no AppData/HKCU change |
+| System Informer | `SystemInformer` alive; no AppData/HKCU change |
+| BlueScreenView | `BlueScreenView - C:\Windows\minidump` window; no AppData/HKCU change |
+| DDU | `Display Driver Uninstaller (DDU)` window; no AppData/HKCU change |
+| SDIO | `Snappy Driver Installer Origin v2.0.10` window; no AppData/HKCU change (Windows created `%LOCALAPPDATA%\PeerDistRepub` during the run — Delivery Optimization, not SDIO) |
+| Emsisoft Emergency Kit | `a2emergencykit` alive (EULA/scanner start); no AppData/HKCU change |
+| AdwCleaner | `adwcleaner` window; no AppData/HKCU change |
+| Windows Repair Toolbox | `Windows_Repair_Toolbox` — `End user licence agreement` dialog first; no AppData/HKCU change |
+
+Notes from this run:
+
+- All launches were elevated (UAC off in the test guest), so first-run UAC prompts were not exercised; behavior under standard-user UAC is not yet measured.
+- Only launch/cleanliness was tested; no scans, driver cleanup, disk writes, or stress tests were run.
+- Thorium's late start means its `--user-data-dir` behavior (`ThoriumPortable.cmd`) still needs a longer-window check; `portable-data` had not appeared at 5 s.
+- Everything's wrapper opened the `Everything (EmergenC)` instance; the config file had not been written at 5 s.
+- PortableApps launchers' `HKCU\Software\PortableApps.com` backup state was not present in this run's HKCU diff (the launchers may not have shut down cleanly in 700 ms).
+
 ## Shortlist Additions Pinned (2026-12-26)
 
 The operator selected the recommended recovery/triage set plus extra diagnostics and malware tools. All are pinned above: TestDisk & PhotoRec, CrystalDiskInfo, HxD, Rufus, Notepad++, HWiNFO, Everything, Wireshark Portable, OCCT, WizTree, System Informer, NirSoft BlueScreenView, DDU, SDIO, Emsisoft Emergency Kit, AdwCleaner, and Windows Repair Toolbox. The previously pinned Sysinternals Suite already covers Process Explorer/Autoruns, so no duplicate entry was added.
@@ -142,9 +192,8 @@ Freeware distribution terms are recorded per item in [THIRD_PARTY.md](../THIRD_P
 
 ## Pending Decisions / Next Steps
 
-1. Run the isolated offline VM/Sandbox pass (network disabled) to confirm launch, basic function, admin behavior, and host cleanliness; needs elevation to enable Windows Sandbox or Hyper-V access.
-2. Validate the admin/elevated tools in the VM: Rufus, DDU, SDIO, System Informer, HWiNFO sensors, WizTree, AdwCleaner, Emsisoft EULA acceptance and scan, Windows Repair Toolbox tool downloads.
+1. Follow-up in the offline VM with a longer observation window: Thorium `portable-data`, Everything `Everything.ini`/DB creation, clean shutdown traces, `%TEMP%` cleanup for 7-Zip/calibre, and behavior under normal UAC prompts (test guest had UAC off).
+2. Exercise functional paths separately in a disposable VM: Emsisoft EULA acceptance and scan, Windows Repair Toolbox tool downloads, DDU/SDIO dry behaviour, WizTree/System Informer/Rufus elevated dialogs, HWiNFO sensors.
 3. Decide Wireshark/Npcap handling: document read-only capture-file use on hosts without Npcap, or add a separate Npcap install note.
 4. Decide whether to pre-download Windows Repair Toolbox's tools and SDIO's driver packs while online for true offline use (large, separate downloads; verify size and licenses).
-5. Confirm `%TEMP%`/AppData cleanup and the Everything/HWiNFO/Notepad++ traces on a clean VM.
-6. Pin the remaining non-app payload (SystemRescue ISO, runtime checksums, Kiwix zip, medicine ZIM, GGUF model choices, ESP32 tools).
+5. Pin the remaining non-app payload (SystemRescue ISO, runtime checksums, Kiwix zip, medicine ZIM, GGUF model choices, ESP32 tools).
