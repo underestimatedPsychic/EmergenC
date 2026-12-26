@@ -69,6 +69,10 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 | D3 | Calibre/Thorium/SumatraPDF open a sample EPUB/PDF | Works offline | |
 | D4 | 7-Zip/VLC/LibreOffice launch | Works offline | |
 | D5 | `/ESP32` drivers + `esptool` run from exFAT | Launch/execute without install | |
+| D6 | `/Maps/Start-Maps.cmd` serves `/Maps` offline; MapLibre viewer renders `world_z5.pmtiles`; pan/zoom/cursor works with network disconnected | Map renders; controls/coordinates work; only localhost requests | |
+| D7 | Regional map extract (`New-EmergenCMap.ps1`) opens in `/Maps` viewer | Region renders at expected zoom; local checksum verifies | |
+| D8 | `/Docs/FirstAidCards.html`, `PlanningAids.html`, `EmergencyPhrases.html` open offline and print | Content readable; print layout fits | |
+| D9 | `/Radio/CHIRP-Guide.html` and CSV channel files | CHIRP opens CSVs and accepts columns; radio upload tested separately if a Baofeng is available | |
 
 ### E. VeraCrypt Vault
 

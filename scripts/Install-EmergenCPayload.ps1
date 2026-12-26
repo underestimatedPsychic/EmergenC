@@ -43,13 +43,13 @@
 [CmdletBinding()]
 param(
     [Parameter()]
-    [string]$Source = (Join-Path (Split-Path -Parent $PSScriptRoot) 'payload\staging'),
+    [string]$Source,
 
     [Parameter(Mandatory)]
     [string]$DriveLetter,
 
     [Parameter()]
-    [string]$ManifestPath = (Join-Path $PSScriptRoot 'EmergenC.PayloadManifest.json'),
+    [string]$ManifestPath,
 
     [Parameter()]
     [switch]$Apply,
@@ -59,7 +59,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot 'EmergenC.Guardrail.psm1') -Force
+$scriptRoot = $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
+if ([string]::IsNullOrWhiteSpace($Source)) { $Source = Join-Path (Split-Path -Parent $scriptRoot) 'payload\staging' }
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'EmergenC.PayloadManifest.json' }
+Import-Module (Join-Path $scriptRoot 'EmergenC.Guardrail.psm1') -Force
 
 function Get-EmergenCSha256 {
     param([Parameter(Mandatory)][string]$Path)
@@ -96,7 +100,7 @@ foreach ($item in @($manifest.items)) {
         continue
     }
 
-    if ($status -notin @('pinned', 'pinned-no-checksum')) {
+    if ($status -notin @('pinned', 'pinned-no-checksum', 'repo', 'local')) {
         $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'PendingPin'; Source = $sourcePath; Target = $targetPath })
         continue
     }

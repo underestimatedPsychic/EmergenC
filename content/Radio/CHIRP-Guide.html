@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC — Baofeng / CHIRP Radio Programming Guide</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1000px; color: #1b1b1b; background: #fff; line-height: 1.45; }
+    h1 { margin: 0 0 4px; }
+    h2 { border-bottom: 2px solid #333; padding-bottom: 4px; margin-top: 22px; }
+    h3 { margin-top: 16px; }
+    .note { border: 1px solid #555; border-radius: 6px; padding: 8px 10px; margin: 10px 0; background: #f7f7f7; }
+    .warn { border: 2px solid #a00; border-radius: 6px; padding: 8px 10px; margin: 10px 0; background: #fff6f6; }
+    code, pre { background: #f2f2f2; border-radius: 4px; padding: 1px 4px; font-family: Consolas, monospace; }
+    pre { padding: 8px; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+    th, td { border: 1px solid #777; padding: 5px 6px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>Baofeng / CHIRP Radio Programming Guide</h1>
+  <p>This folder contains CHIRP-compatible channel load files for Baofeng UV-5R-family radios (and other CHIRP-supported radios). It explains how to install and use CHIRP and how to load the CSV files.</p>
+
+  <div class="warn">
+    <strong>Radio law notice:</strong> Radio regulations vary by country and change over time. Transmitting on frequencies you are not licensed or authorised to use can be illegal and can interfere with emergency services. NOAA/NWS weather channels are receive-only. In the United States, FRS and MURS are licence-free with power/antenna rules; GMRS requires an FCC licence; amateur radio requires an amateur licence. Do not transmit on public-safety, weather, or business frequencies you are not authorised to use. Verify the rules with your national regulator before transmitting.
+  </div>
+
+  <div class="note">
+    <strong>Files in this folder:</strong>
+    <ul>
+      <li><code>chirp-channels-monitor.csv</code> — receive-only memory list (Duplex set to <code>off</code>): NOAA/Weatheradio channels 1–7, MURS 1–5, FRS/GMRS frequency list, and 2 m / 70 cm amateur calling frequencies. Safe starting point: the radio cannot transmit on these memories.</li>
+      <li><code>chirp-channels-frs-murs.csv</code> — simplex transmit memories for FRS and MURS (licence-free in the US with the applicable power/antenna rules; check your local law).</li>
+      <li><code>CHIRP-Guide.html</code> — this guide.</li>
+    </ul>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>A CHIRP-supported radio (for example Baofeng UV-5R, UV-82, GT-3 variants).</li>
+    <li>The programming cable for your radio (usually USB-to-2-pin or USB-to-3.5/2.5 mm; many cables use a CH340 or CP210x USB-serial chip).</li>
+    <li>USB-serial driver for the cable chip if Windows does not recognise it. Check <strong>Device Manager &gt; Ports (COM &amp; LPT)</strong>. Drivers may be in <code>/ESP32/drivers</code> on this drive; otherwise get the official driver from the cable vendor. Note the COM port number.</li>
+    <li>CHIRP (free, GPL-3.0). Official download: <a href="https://www.chirpmyradio.com/projects/chirp/wiki/Download">chirpmyradio.com</a>. Use the CHIRP-next Windows standalone <code>chirp-YYYYMMDD-win64.zip</code> (unzip and run <code>chirp.exe</code>) or the installer. CHIRP is also pinned in the drive payload manifest as <code>/Radio/CHIRP/chirp-20261225-win64.zip</code>; if that file is not present, download it on an online machine and copy it here before an emergency.</li>
+    <li>A Windows PC with a USB port. Do not connect the radio until CHIRP is running.</li>
+  </ul>
+
+  <h2>Step by step: program a Baofeng (CHIRP-next)</h2>
+  <ol>
+    <li><strong>Unzip CHIRP</strong> (if using the standalone zip) to <code>/Radio/CHIRP</code> or a local folder, and run <code>chirp.exe</code>. No installation is required for the zip build. If Windows reports a missing DLL, install the Microsoft Visual C++ Redistributable (x64) from Microsoft while online.</li>
+    <li><strong>Plug in the programming cable</strong> (do not connect it to the radio yet). Confirm the COM port in Device Manager.</li>
+    <li><strong>Connect the cable to the radio</strong>, then turn the radio on and set it to a normal VFO/memory frequency (not an active transmit). Keep the radio on for the whole transfer.</li>
+    <li><strong>Select your radio model</strong> in CHIRP (<em>Radio &gt; Download From Radio</em>). Pick the vendor (usually <em>Baofeng</em>), model (e.g. <em>UV-5R</em>), and the COM port. Click OK. If it fails: check the cable seating, COM port, radio model, and driver; try the other cable type settings.</li>
+    <li><strong>Save a backup</strong> of the radio's current contents: <em>File &gt; Save As</em> and keep the <code>.img</code> file.</li>
+    <li><strong>Open a channel file:</strong> <em>File &gt; Open</em> and choose <code>chirp-channels-monitor.csv</code> or <code>chirp-channels-frs-murs.csv</code>. CHIRP shows the CSV as a separate tab. Check the frequencies and comments.</li>
+    <li><strong>Copy memories into the radio image:</strong> In the CSV tab, select the rows you want (click, Shift-click or Ctrl-click), then <em>Edit &gt; Copy</em>. Switch to your radio's tab, select the first destination memory row, and <em>Edit &gt; Paste</em>.</li>
+    <li><strong>Check settings:</strong> memory names are limited on many Baofengs (often 6–7 characters). Confirm the desired power, bandwidth (NFM), and any skip/scan settings in the radio tab; use <em>Properties</em> on selected rows to bulk-edit.</li>
+    <li><strong>Upload:</strong> <em>Radio &gt; Upload To Radio</em>. Wait for completion; do not unplug during the transfer.</li>
+    <li><strong>Verify on the radio:</strong> disconnect, step through the memories, and confirm the display/frequency for several channels. Keep the backup <code>.img</code> and the CSV files together.</li>
+  </ol>
+
+  <h2>Using the monitor list safely</h2>
+  <ul>
+    <li>All channels in <code>chirp-channels-monitor.csv</code> use <code>Duplex=off</code>, which disables transmit on the radio. Use it for listening to weather, MURS, FRS/GMRS activity and amateur calling frequencies.</li>
+    <li>If you are licensed/authorised and want to transmit on a channel, change the Duplex field from <code>off</code> to blank (simplex) in CHIRP for that memory — or use <code>chirp-channels-frs-murs.csv</code> where licence-free rules apply.</li>
+    <li>Add local frequencies (for example your local emergency-management or repeater frequencies) only if you are authorised to transmit there, or keep them receive-only with <code>Duplex=off</code>.</li>
+  </ul>
+
+  <h2>Notes for specific radios and cables</h2>
+  <ul>
+    <li><strong>Baofeng UV-5R:</strong> usually 128 memories, 2-character/6-character display; use <em>Baofeng / UV-5R</em> in CHIRP. Some newer variants use different firmware; if the download fails, try the other UV-5R model entries or ask on the CHIRP mailing list.</li>
+    <li><strong>USB cable chips:</strong> CH340 and CP2102/CP210x are common. A cable that charges only (no data) will not work; use a data cable.</li>
+    <li><strong>Windows 11 driver signing:</strong> use vendor-signed drivers; if the cable is not recognised, try another USB port or a known-good cable.</li>
+    <li><strong>Emergency use:</strong> do not rely on a radio you have not tested. Test receive and (if licensed) transmit before an emergency, and keep the battery charged.</li>
+  </ul>
+
+  <h2>Offline copies and updates</h2>
+  <ul>
+    <li>Save the CHIRP zip, the CSV files, this guide, and your radio <code>.img</code> backups in <code>/Radio</code> on the drive.</li>
+    <li>CHIRP is updated frequently; re-download CHIRP-next and check the CSV format in CHIRP before relying on it. The official CHIRP download page is <a href="https://www.chirpmyradio.com/projects/chirp/wiki/Download">chirpmyradio.com</a>.</li>
+    <li>The CSV header is compatible with CHIRP's documented format (<code>Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,RxDtcsCode,CrossMode,Mode,TStep,Skip,Power,Comment,URCALL,RPT1CALL,RPT2CALL,DVCODE</code>). CHIRP can omit columns with defaults, but keep this header for the supplied files.</li>
+  </ul>
+
+  <p class="note">Original EmergenC content (CC0-1.0). CHIRP is GPL-3.0 by its authors; see the CHIRP package for license text. Frequency allocations and licence rules are set by your national regulator; this guide is not legal advice.</p>
+</body>
+</html>

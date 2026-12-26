@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Offline Map</title>
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" />
+  <style>
+    html, body { margin: 0; height: 100%; font-family: Segoe UI, Arial, sans-serif; }
+    #map { position: absolute; inset: 0; background: #f4f1ec; }
+    #info {
+      position: absolute; z-index: 2; top: 10px; left: 10px; max-width: 360px;
+      background: rgba(255,255,255,.93); border-radius: 6px; padding: 8px 10px;
+      font-size: 12px; line-height: 1.4; box-shadow: 0 1px 4px rgba(0,0,0,.25);
+    }
+    #info h1 { margin: 0 0 4px; font-size: 15px; }
+    #info .row { white-space: nowrap; }
+    #info .hint { color: #555; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="info">
+    <h1>EmergenC Offline Map</h1>
+    <div class="row">Cursor: <span id="cursor">-</span></div>
+    <div class="row">Zoom: <span id="zoom">-</span></div>
+    <div class="row">Map: <span id="maptitle">world_z5.pmtiles</span></div>
+    <div class="hint">Drag to pan, scroll to zoom. Map data: OpenStreetMap contributors (ODbL); tiles: Protomaps; viewer: MapLibre GL JS.</div>
+  </div>
+  <script src="vendor/pmtiles/pmtiles.js"></script>
+  <script src="vendor/basemaps/basemaps.js"></script>
+  <script type="module">
+    import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
+
+    if (!window.pmtiles || !window.basemaps) {
+      document.getElementById('info').insertAdjacentHTML('beforeend',
+        '<div class="row" style="color:#b00">Map libraries failed to load.</div>');
+      throw new Error('Map libraries failed to load');
+    }
+
+    const protocol = new pmtiles.Protocol();
+    maplibregl.addProtocol('pmtiles', protocol.tile);
+
+    const flavor = basemaps.namedFlavor('light');
+    const style = {
+      version: 8,
+      sources: {
+        protomaps: {
+          type: 'vector',
+          url: 'pmtiles://world_z5.pmtiles',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &middot; Protomaps'
+        }
+      },
+      layers: basemaps.layers('protomaps', flavor)
+    };
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style,
+      center: [0, 20],
+      zoom: 1.4,
+      minZoom: 0,
+      maxZoom: 6,
+      attributionControl: true
+    });
+    map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+
+    const cursorEl = document.getElementById('cursor');
+    const zoomEl = document.getElementById('zoom');
+    map.on('mousemove', (e) => {
+      cursorEl.textContent = `${e.lngLat.lat.toFixed(4)}, ${e.lngLat.lng.toFixed(4)}`;
+    });
+    map.on('zoom', () => {
+      zoomEl.textContent = map.getZoom().toFixed(2);
+    });
+    map.on('error', (e) => {
+      console.error('Map error:', e && e.error ? e.error : e);
+    });
+  </script>
+</body>
+</html>

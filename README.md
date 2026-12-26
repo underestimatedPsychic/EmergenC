@@ -16,7 +16,7 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 | 3 — Media acquisition | **ordered** — 1 TB Verbatim Pocket USB 3.2 Gen2 on order; 32 GB trial smoke test done — [docs/media.md](docs/media.md) |
 | 4 — Architecture specification | done — [docs/architecture.md](docs/architecture.md) |
 | 5 — Guardrail and verification harness | done — `scripts/` + 17 passing Pester tests |
-| 6 — Payload assembly | **`/Apps` portable set expanded to 27 items — pinned, verified, host pre-checked and offline-VM confirmed 2026-12-25/26**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) |
+| 6 — Payload assembly | **`/Apps` portable set expanded to 27 items — pinned, verified, host pre-checked and offline-VM confirmed 2026-12-25/26; `/Maps`, `/Radio`, and `/Docs` content added 2026-12-26**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) · [docs/offline-content.md](docs/offline-content.md) |
 | 7 — Rehearsal (VM, disk passthrough) | **blocked** — needs target media; 32 GB Ventoy smoke test passed 2026-12-24 — [docs/test-plan.md](docs/test-plan.md) |
 | 8 — Final target write | **blocked** — destructive gate, requires media + explicit approval |
 | 9–10 — Post-install and handover | **blocked** — follow Stage 8 |
@@ -46,7 +46,8 @@ Key rules:
 | `scripts/Test-EmergenCTarget.ps1` | No | Allow/refuse verdict for the approved target serial |
 | `scripts/Test-EmergenCWriteVerification.ps1` | No | Post-write layout, folder, and `MANIFEST.sha256` verification |
 | `scripts/EmergenC.Guardrail.psm1` | No | Shared safety-evaluation module |
-| `scripts/Get-EmergenCPayload.ps1` | Staging only (`-Download`) | Download pinned payload items and verify SHA-256 |
+| `scripts/Get-EmergenCPayload.ps1` | Staging only (`-Download`) | Download pinned payload items, stage repo content, verify local assets, and verify SHA-256 |
+| `scripts/New-EmergenCMap.ps1` | Staging only (`-Apply`) | Extract a regional/world `.pmtiles` basemap from a Protomaps daily build using `pmtiles` |
 | `scripts/Install-EmergenCPayload.ps1` | Target drive only with `-Apply` | Copy staged payload to a validated Ventoy exFAT USB target |
 | `scripts/Update-EmergenCPortableTools.ps1` | Cache + `/Apps` only with `-Apply` | Pin, SHA-256 verify, install portable `/Apps` tools (copy/zip/paf/7z/nested7z/calibre-portable, optional launch wrappers); writes `tools-manifest.json` |
 | `scripts/New-EmergenCManifest.ps1` | Manifest file only | Generate `MANIFEST.sha256` for a drive or folder |
@@ -54,7 +55,7 @@ Key rules:
 | `scripts/Test-EmergenCRepoPrivacy.ps1` | No | Blocks tracked inventory/logs/payload paths, vault material, and disk serials |
 | `scripts/EmergenC.PayloadManifest.json` | — | Approved payload list (URLs, checksums, licenses) |
 
-Tests: `Invoke-Pester -Path .\scripts\tests` (37 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
+Tests: `Invoke-Pester -Path .\scripts\tests` (41 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
 
 ## Documents
 
@@ -66,6 +67,7 @@ Tests: `Invoke-Pester -Path .\scripts\tests` (37 passing). Privacy guard runs vi
 - [docs/media.md](docs/media.md) — Stage 3 media register and labeling procedure.
 - [docs/architecture.md](docs/architecture.md) — Stage 4 boot, layout, AI, content, ESP32 spec.
 - [docs/payload.md](docs/payload.md) — Stage 6 payload manifest and checksums.
+- [docs/offline-content.md](docs/offline-content.md) — offline maps (MapLibre + PMTiles), Baofeng/CHIRP radio files, first aid cards, planning aids, emergency phrases.
 - [docs/portable-apps.md](docs/portable-apps.md) — `/Apps` inventory, sourcing policy, proposed shortlist, smoke-test results.
 - [docs/test-plan.md](docs/test-plan.md) — Stage 7 rehearsal checklist.
 - [THIRD_PARTY.md](THIRD_PARTY.md) — third-party component/license register.

@@ -30,9 +30,12 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 | `/ISO` | Bootable ISOs (plus any approved vendor EFI tools) |
 | `/AI` | Unsloth Studio installer, models (GGUF/safetensors), `llama.cpp` builds |
 | `/Kiwix` | Kiwix Desktop + ZIM files |
-| `/Apps` | Portable utilities and readers: Calibre, Thorium, SumatraPDF, LibreOffice, KeePassXC, 7-Zip, VLC, PuTTY, WinSCP, Sysinternals (as approved) |
+| `/Apps` | 27 portable utilities, readers, diagnostics and recovery tools (see [portable-apps.md](portable-apps.md)) |
 | `/Recovery` | Ventoy installer, VeraCrypt portable, checksum/recovery helpers, off-drive backup instructions |
 | `/ESP32` | ESP32 software/firmware + hardware BoM |
+| `/Maps` | Offline map viewer (MapLibre GL JS + PMTiles), world/regional `.pmtiles` basemaps, optional Organic Maps Android APK |
+| `/Radio` | CHIRP radio programmer, Baofeng/CHIRP channel CSV load files, programming guide |
+| `/Docs` | First aid cards, planning aids, emergency phrasebook/translation document |
 | `/Vault` | VeraCrypt container (default unmounted/locked) |
 | root | `MANIFEST.sha256` |
 
@@ -73,7 +76,9 @@ Exact files confirmed in Stage 6 from the Kiwix index (sizes observed 2026-12-23
 | Wiktionary / Wikivoyage / Wikibooks / Stack Exchange / Gutenberg | from Kiwix library index | varies | per-ZIM, preserve notices |
 
 - **First aid / survival:** Kiwix medical content plus public-domain/open-licensed government reference documents (e.g. FEMA/CDC). Do not assume Red Cross or commercial publisher material is redistributable — verify each item and record source/license.
-- **Offline maps:** optional region maps for a phone/tablet app; not required for the bootable drive.
+- **Repo-authored quick-reference docs (`/Docs`, CC0-1.0):** `FirstAidCards.html` (printable first aid cards), `PlanningAids.html` (household emergency plan, 72-hour kit, evacuation/shelter checklists), `EmergencyPhrases.html` (English-Spanish-Portuguese-French-German phrasebook with a local-language write-in column). Details and caveats: [offline-content.md](offline-content.md).
+- **Offline maps (`/Maps`):** **MapLibre GL JS + PMTiles** local web viewer (`Start-Maps.cmd` starts a 127.0.0.1 static server with Range support). Basemap is a Protomaps Basemap (OpenStreetMap-derived, ODbL) `.pmtiles` archive; the staged world overview is `world_z5.pmtiles` (zoom 0–5, ~14 MB). Add regional detail with `scripts/New-EmergenCMap.ps1 -BBox ... -MaxZoom ... -Apply`. Optional phone app: Organic Maps APK in `/Maps/Android` (download regions in-app before an emergency). MapLibre was chosen because it is open-source (BSD-3), offline-first and renders vector tiles from a single PMTiles file without a database; PMTiles + Protomaps is the modern replacement for tile servers and database-backed stacks.
+- **Radio (`/Radio`):** CHIRP-next Windows standalone zip (GPL-3.0) as the Baofeng programmer, a programming guide, and CHIRP-compatible CSV load files (`chirp-channels-monitor.csv` receive-only, `chirp-channels-frs-murs.csv` simplex FRS/MURS). Regulatory note: transmit only where licensed/authorised; weather and monitored frequencies are receive-only. See [offline-content.md](offline-content.md).
 
 ## 6. Portable Apps and Recovery Utilities (Windows-first)
 
@@ -125,6 +130,9 @@ Scope confirmed: **hardware BoM + software/firmware**.
 | 7 | Zero-network cold start — Unsloth Studio | Local model loads and answers with network disconnected |
 | 8 | Zero-network cold start — llama.cpp | CPU build answers with network disconnected |
 | 9 | Kiwix + readers | ZIM opens and searches; EPUB/PDF opens offline |
+| 9a | Offline map viewer | `Start-Maps.cmd` serves `/Maps` locally; MapLibre renders the PMTiles basemap and pan/zoom/cursor coordinates work offline |
+| 9b | CHIRP and radio load files | `CHIRP-Guide.html` opens; channel CSV files are valid in CHIRP on a Windows test machine (upload tested on radio if available) |
+| 9c | First aid, planning, phrases docs | `FirstAidCards.html`, `PlanningAids.html`, `EmergencyPhrases.html` open offline and print legibly |
 | 10 | VeraCrypt default state | Container is locked until mounted |
 | 11 | Scratch-container header corruption + restore | Corrupted header restored from off-drive backup; data readable |
 | 12 | Target gate refusal cases | Internal/RAID/Storage Spaces/dynamic/multiple-USB refused |

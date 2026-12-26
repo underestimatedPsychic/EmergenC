@@ -52,6 +52,14 @@ License column notes:
 | Windows Repair Toolbox | 3.0.4.9 | windows-repair-toolbox.com | Freeware | No — payload only | Portable launcher; downloads its tools on demand; offline use needs pre-download preparation |
 | esptool / MicroPython / Arduino or PlatformIO packages | latest at download | upstream projects | verify (esptool GPL, MicroPython MIT expected) | No — payload only | Include upstream licenses |
 | CP210x / CH340 drivers | vendor releases | vendor sites | vendor terms — verify | No — payload only | Redistribute only if vendor allows; otherwise link only |
+| MapLibre GL JS | 6.23.1 | github.com/maplibre/maplibre-gl-js | BSD-3-Clause | Yes — license retained in `content/Maps/vendor/maplibre/LICENSE.txt` | Offline map viewer renderer; vendored files tracked in repo |
+| PMTiles JS | 4.5.0 | npmjs.com/package/pmtiles | BSD-3-Clause | Yes — license retained in `content/Maps/vendor/pmtiles/LICENSE.txt` | PMTiles browser protocol for MapLibre |
+| @protomaps/basemaps | 5.7.2 | github.com/protomaps/basemaps | BSD-3-Clause | Yes — license retained in `content/Maps/vendor/basemaps/LICENSE.md` | Map style layers (unlabelled style used) |
+| Protomaps Basemap (`world_z5.pmtiles` + regional extracts) | build 20261223, maxzoom 5 | build.protomaps.com | ODbL-1.0 Produced Work (OpenStreetMap attribution) | No — payload only | Keep OpenStreetMap/Protomaps attribution; map data from OSM contributors |
+| go-pmtiles CLI | 1.31.2 | github.com/protomaps/go-pmtiles/releases | BSD-3-Clause | No — payload only | Used to create regional `.pmtiles` extracts; include license |
+| Organic Maps (Android APK) | 2026.12.26-2-android | github.com/organicmaps/organicmaps/releases | Apache-2.0 (verify at download; map data ODbL) | No — payload only | Optional phone offline maps; install before emergency, download regions in-app |
+| CHIRP-next | 20261225 | chirpmyradio.com / archive.chirpmyradio.com | GPL-3.0 | No — payload only | Baofeng/radio programmer; official archive blocked automated download (pinned-no-checksum) |
+| EmergenC docs (`FirstAidCards.html`, `PlanningAids.html`, `EmergencyPhrases.html`, `CHIRP-Guide.html`, radio CSVs) | 1.0 | this repository (`content/`) | CC0-1.0 | Yes — original content | Quick-reference summaries/phrasebook/checklists; medical review recommended |
 
 ## Rules
 

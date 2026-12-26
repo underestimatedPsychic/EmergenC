@@ -9,6 +9,11 @@
     verifying SHA-256 when the manifest provides one and discarding any download
     whose hash does not match.
 
+    Repo-authored content (status 'repo', field sourcePath) is copied from the
+    repository content/ tree into staging. Pre-generated local assets (status
+    'local', for example a PMTiles map extract) are verified in place when present
+    and reported as missing when absent; they are never downloaded.
+
     Never downloads operator-supplied or pending-pin items, and never writes to a
     removable drive.
 
@@ -42,10 +47,10 @@
 [CmdletBinding()]
 param(
     [Parameter()]
-    [string]$ManifestPath = (Join-Path $PSScriptRoot 'EmergenC.PayloadManifest.json'),
+    [string]$ManifestPath,
 
     [Parameter()]
-    [string]$Destination = (Join-Path (Split-Path -Parent $PSScriptRoot) 'payload\staging'),
+    [string]$Destination,
 
     [Parameter()]
     [string[]]$ItemId,
@@ -61,6 +66,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$scriptRoot = $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
+$repoRoot = Split-Path -Parent $scriptRoot
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'EmergenC.PayloadManifest.json' }
+if ([string]::IsNullOrWhiteSpace($Destination)) { $Destination = Join-Path $repoRoot 'payload\staging' }
 
 function Get-EmergenCFileSha256 {
     param([Parameter(Mandatory)][string]$Path)
@@ -87,6 +97,55 @@ foreach ($item in $items) {
 
     if ($status -eq 'operator-supplied') {
         $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'OperatorSupplied'; Action = 'skip'; Path = $targetPath; Detail = 'Operator must supply this file; never downloaded.' })
+        continue
+    }
+
+    if ($status -eq 'repo') {
+        $repoRelative = ([string]$item.sourcePath) -replace '/', '\'
+        $sourcePath = if ($repoRelative) { Join-Path $repoRoot $repoRelative } else { '' }
+        if ([string]::IsNullOrWhiteSpace($repoRelative) -or -not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
+            $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'RepoSourceMissing'; Action = 'failed'; Path = $targetPath; Detail = ("Repo source not found: " + $repoRelative) })
+            continue
+        }
+        $sourceHash = Get-EmergenCFileSha256 -Path $sourcePath
+        if ($expectedHash -and $sourceHash -ne $expectedHash) {
+            $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'RepoHashMismatch'; Action = 'failed'; Path = $targetPath; Detail = ("repo source hash $sourceHash does not match manifest $expectedHash") })
+            continue
+        }
+        if (-not $Download.IsPresent) {
+            $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'WouldStageRepo'; Action = 'plan'; Path = $targetPath; Detail = ("source=" + $item.sourcePath) })
+            continue
+        }
+        try {
+            if (-not (Test-Path -LiteralPath $targetDir)) { New-Item -ItemType Directory -Path $targetDir -Force | Out-Null }
+            Copy-Item -LiteralPath $sourcePath -Destination $targetPath -Force
+            $stagedHash = Get-EmergenCFileSha256 -Path $targetPath
+            if ($expectedHash -and $stagedHash -ne $expectedHash) {
+                $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'RepoCopyHashMismatch'; Action = 'failed'; Path = $targetPath; Detail = ("staged hash $stagedHash does not match manifest $expectedHash") })
+            } else {
+                $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'StagedRepo'; Action = 'staged'; Path = $targetPath; Detail = ("source=" + $item.sourcePath) })
+            }
+        } catch {
+            $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'RepoCopyFailed'; Action = 'failed'; Path = $targetPath; Detail = $_.Exception.Message })
+        }
+        continue
+    }
+
+    if ($status -eq 'local') {
+        if (-not $fileExists) {
+            $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'MissingLocal'; Action = 'skip'; Path = $targetPath; Detail = 'Pre-generated local asset not in staging; create it before copying to the drive.' })
+            continue
+        }
+        if ($expectedHash) {
+            $actualHash = Get-EmergenCFileSha256 -Path $targetPath
+            if ($actualHash -eq $expectedHash) {
+                $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'Verified'; Action = 'skip'; Path = $targetPath; Detail = 'SHA-256 matches manifest.' })
+            } else {
+                $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'HashMismatch'; Action = 'failed'; Path = $targetPath; Detail = 'Staged local asset does not match manifest SHA-256.' })
+            }
+        } else {
+            $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'Present'; Action = 'skip'; Path = $targetPath; Detail = 'Staged local asset exists; manifest has no SHA-256 to verify it.' })
+        }
         continue
     }
 

@@ -30,17 +30,34 @@ Describe 'EmergenC.PayloadManifest.json' {
     }
 
     It 'uses only known statuses' {
-        $allowed = @('pinned', 'pinned-no-checksum', 'pending-pin', 'pending-selection', 'operator-supplied')
+        $allowed = @('pinned', 'pinned-no-checksum', 'pending-pin', 'pending-selection', 'operator-supplied', 'repo', 'local')
         foreach ($item in $script:Manifest.items) {
             $allowed | Should -Contain $item.status
         }
     }
 
     It 'targets only approved top-level folders' {
-        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32')
+        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio')
         foreach ($item in $script:Manifest.items) {
             $top = ($item.folder -split '/')[0]
             $allowedTop | Should -Contain $top
+        }
+    }
+
+    It 'repo items define a sourcePath that exists and matches the manifest hash' {
+        foreach ($item in @($script:Manifest.items | Where-Object { $_.status -eq 'repo' })) {
+            $item.sourcePath | Should -Match '^content/'
+            $source = Join-Path (Split-Path -Parent $script:ScriptsDir) $item.sourcePath
+            Test-Path -LiteralPath $source -PathType Leaf | Should -BeTrue
+            (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant() | Should -Be $item.sha256
+        }
+    }
+
+    It 'local items have a fileName and sha256 and no download URL' {
+        foreach ($item in @($script:Manifest.items | Where-Object { $_.status -eq 'local' })) {
+            $item.fileName | Should -Not -BeNullOrEmpty
+            $item.sha256 | Should -Match '^[0-9a-f]{64}$'
+            $item.url | Should -BeNullOrEmpty
         }
     }
 
@@ -129,7 +146,29 @@ Describe 'Get-EmergenCPayload.ps1 (plan mode)' {
         $staging = Join-Path $TestDrive 'staging'
         $output = & (Join-Path $script:ScriptsDir 'Get-EmergenCPayload.ps1') -Destination $staging
         ($output -join "`n") | Should -Match 'WouldDownload'
+        ($output -join "`n") | Should -Match 'WouldStageRepo'
+        ($output -join "`n") | Should -Match 'MissingLocal'
         Test-Path -LiteralPath $staging | Should -BeFalse
+    }
+
+    It 'stages repo content into the destination without network access' {
+        $staging = Join-Path $TestDrive 'staging-repo'
+        & (Join-Path $script:ScriptsDir 'Get-EmergenCPayload.ps1') -Destination $staging -ItemId docs-first-aid-cards -Download | Out-Null
+        $stagedFile = Join-Path $staging 'Docs\FirstAidCards.html'
+        Test-Path -LiteralPath $stagedFile | Should -BeTrue
+        $sourceHash = (Get-FileHash -LiteralPath (Join-Path (Split-Path -Parent $script:ScriptsDir) 'content\Docs\FirstAidCards.html') -Algorithm SHA256).Hash.ToLowerInvariant()
+        (Get-FileHash -LiteralPath $stagedFile -Algorithm SHA256).Hash.ToLowerInvariant() | Should -Be $sourceHash
+    }
+}
+
+Describe 'New-EmergenCMap.ps1 (plan mode)' {
+    It 'prints a plan and creates no map file without -Apply' {
+        $exe = Join-Path $TestDrive 'pmtiles.exe'
+        Set-Content -LiteralPath $exe -Value 'stub' -Encoding UTF8
+        $outDir = Join-Path $TestDrive 'maps-out'
+        $output = & (Join-Path $script:ScriptsDir 'New-EmergenCMap.ps1') -PmtilesExe $exe -OutputDirectory $outDir -Name demo -MaxZoom 6
+        ($output -join "`n") | Should -Match 'Dry run only'
+        Test-Path -LiteralPath (Join-Path $outDir 'demo.pmtiles') | Should -BeFalse
     }
 }
 

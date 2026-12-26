@@ -1,6 +1,6 @@
 # Stage 6 — Offline Payload Manifest
 
-Status: **`/Apps` portable set (27 items) pinned, verified, and host smoke-tested (2026-12-25/26); remaining payload (ISOs, ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md).
+Status: **`/Apps` portable set (27 items) pinned, verified, and host smoke-tested (2026-12-25/26); `/Maps`, `/Radio`, and `/Docs` content pinned/built (2026-12-26); remaining payload (ISOs, ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md) and [offline-content.md](offline-content.md).
 
 The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/EmergenC.PayloadManifest.json). This page is the human summary.
 
@@ -9,7 +9,8 @@ The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/Eme
 | Script | Purpose |
 |---|---|
 | `scripts/EmergenC.PayloadManifest.json` | Approved payload list: folder, file name, version, URL, sha256, license, status |
-| `scripts/Get-EmergenCPayload.ps1` | Plan (default) or `-Download`: fetch pinned items to local gitignored `payload/staging/`, verify SHA-256, write `download-report.json` |
+| `scripts/Get-EmergenCPayload.ps1` | Plan (default) or `-Download`: fetch pinned items to local gitignored `payload/staging/`, verify SHA-256, stage repo content (`status: repo`) from `content/`, verify local assets (`status: local`), write `download-report.json` |
+| `scripts/New-EmergenCMap.ps1` | Plan (default) or `-Apply`: run `pmtiles extract` against a Protomaps Basemap daily build to create a regional/world `.pmtiles` in staging; prints SHA-256 and a manifest JSON snippet |
 | `scripts/Install-EmergenCPayload.ps1` | Plan (default) or `-Apply`: copy staged items to a validated Ventoy exFAT USB target, verifying hashes |
 | `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets, install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`) and optional `launchWrapper`/`launchArgs`, write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe` |
 | `scripts/New-EmergenCManifest.ps1` | Regenerate `MANIFEST.sha256` at the drive root |
@@ -27,7 +28,7 @@ Typical sequence:
 .\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E
 ```
 
-Manifest status values: `pinned` (URL + sha256), `pinned-no-checksum` (URL known, publisher checksum not recorded yet), `pending-pin` (source/version unresolved), `pending-selection` (model choice pending), `operator-supplied` (never downloaded).
+Manifest status values: `pinned` (URL + sha256), `pinned-no-checksum` (URL known, publisher checksum not recorded yet), `pending-pin` (source/version unresolved), `pending-selection` (model choice pending), `operator-supplied` (never downloaded), `repo` (repo-authored content staged from `content/<sourcePath>`), `local` (pre-generated local asset already in staging, e.g. a map `.pmtiles`).
 
 ## Payload Register
 
@@ -76,6 +77,13 @@ Sources/versions checked 2026-12-23/24. Re-check at download and record checksum
 | `/Apps/AdwCleaner` | Malwarebytes AdwCleaner | 8.8.2.649 | downloads.malwarebytes.com | 9 MB dl / 9.3 MB installed | Freeware (Malwarebytes EULA) | **pinned** — `copy`; sha256 `899e3adf70c0…` (computed at pin) |
 | `/Apps/WindowsRepairToolbox` | Windows Repair Toolbox | 3.0.4.9 | windows-repair-toolbox.com | 3 MB dl / 4.3 MB installed | Freeware | **pinned** — `zip`; sha256 `ad4d0461bcf9…` (computed at pin; tools downloaded on demand) |
 | `/ESP32` | `esptool`, MicroPython firmware, Arduino/PlatformIO offline packages, drivers | pending | upstream | ~1–2 GB | per-project — verify | pending-pin |
+| `/Docs` | First aid cards, planning aids, emergency phrasebook | 1.0 | repo-authored HTML (`content/Docs`) | ~32 KB | CC0-1.0 | **repo** — staged from `content/Docs`, SHA-256 in manifest |
+| `/Maps` | Map viewer (`index.html`, `Start-Maps.ps1/.cmd`, README) + MapLibre 6.23.1, PMTiles JS 4.5.0, Protomaps basemaps 5.7.2 vendor files | 1.0 / libs above | repo-authored viewer + vendored BSD-3 libraries (`content/Maps`) | ~2.8 MB | CC0-1.0 / BSD-3-Clause | **repo** — staged from `content/Maps`, SHA-256 in manifest |
+| `/Maps` | World overview basemap `world_z5.pmtiles` | Protomaps build 20261223, maxzoom 5 | build.protomaps.com via `pmtiles extract` | 14.4 MB | ODbL-1.0 (OSM) / Protomaps produced work | **local** — in staging; sha256 `f8cec9581d6f…` |
+| `/Maps/tools` | go-pmtiles Windows CLI | 1.31.2 | github.com/protomaps/go-pmtiles/releases | 17 MB | BSD-3-Clause | **pinned** — sha256 `a658baa4d7e5…` (computed at pin) |
+| `/Maps/Android` | Organic Maps Android APK | 2026.12.26-2-android | github.com/organicmaps/organicmaps/releases | 63 MB | Apache-2.0 | **pinned** — sha256 `716060e2e0b3…` (computed at pin) |
+| `/Radio` | CHIRP programming guide + `chirp-channels-monitor.csv` + `chirp-channels-frs-murs.csv` | 1.0 | repo-authored (`content/Radio`) | ~17 KB | CC0-1.0 | **repo** — staged from `content/Radio`, SHA-256 in manifest |
+| `/Radio/CHIRP` | CHIRP-next Windows standalone zip | 20261225 | archive.chirpmyradio.com (official download page) | 29 MB | GPL-3.0 | pinned-no-checksum — Cloudflare blocked automated download; fetch via browser and record SHA-256 |
 
 Fallback ZIMs if layout must shrink: `wikipedia_en_all_nopic_2026-06.zim` (49 G) or `wikipedia_en_all_mini_2026-09.zim` (13 G).
 
@@ -96,8 +104,10 @@ Others: record the publisher checksum at download and update the manifest.
 | AI runtime + models | ~12–20 GB |
 | Kiwix app + other ZIMs | ~5–20 GB |
 | Apps/utilities (27 portable items incl. diagnostics/recovery) | ~1.9 GB download / ~4.6 GB installed |
+| Maps (viewer + world z5 + tools + Organic Maps APK; before regional extracts) | ~95 MB |
+| Docs + Radio (cards/planning/phrases, CHIRP guide/CSVs, CHIRP zip when downloaded) | ~30 MB |
 | VeraCrypt + ESP32 kit | ~2–3 GB |
-| **Estimated used** | **~153–178 GB** |
+| **Estimated used** | **~153–178 GB** (plus regional map extracts) |
 | Headroom 15–20% (~140–186 GiB) | ~140–186 GiB |
 | Remaining for documents/vault + growth | ~567–637 GiB |
 
@@ -105,7 +115,9 @@ Others: record the publisher checksum at download and update the manifest.
 
 On 2026-12-24 the staged, checksum-verified Ventoy 1.1.19 zip was copied to the 32 GB trial drive with `Install-EmergenCPayload.ps1 -DriveLetter D -Apply`; `New-EmergenCManifest.ps1 -Root D:\` regenerated the manifest (2 entries); `Test-EmergenCWriteVerification.ps1 -DriveLetter D` returned **Pass** (14 checks, 0 failed).
 
-On 2026-12-25 all ten original `/Apps` items were downloaded to gitignored `payload/cache`, SHA-256 verified, installed into a test folder with `Update-EmergenCPortableTools.ps1 -Apply`, and smoke-tested on the host (CLI version checks and GUI launch). On 2026-12-26 the 17 additional apps selected by the operator were pinned, downloaded, verified, installed into `C:\ec-apps2`, and host smoke-tested; the installed set totals ~4.6 GB. See [portable-apps.md](portable-apps.md) for results and observed traces. On 2026-12-26 all 27 apps were then verified for offline launch inside a clean Hyper-V Windows 11 Pro 24H2 VM with no network adapter, the exFAT apps volume attached, and a fresh admin profile: 27/27 launched with no AppData/LocalAppData creation. Pester payload-tool tests: 18 passed.
+On 2026-12-25 all ten original `/Apps` items were downloaded to gitignored `payload/cache`, SHA-256 verified, installed into a test folder with `Update-EmergenCPortableTools.ps1 -Apply`, and smoke-tested on the host (CLI version checks and GUI launch). On 2026-12-26 the 17 additional apps selected by the operator were pinned, downloaded, verified, installed into `C:\ec-apps2`, and host smoke-tested; the installed set totals ~4.6 GB. See [portable-apps.md](portable-apps.md) for results and observed traces. On 2026-12-26 all 27 apps were then verified for offline launch inside a clean Hyper-V Windows 11 Pro 24H2 VM with no network adapter, the exFAT apps volume attached, and a fresh admin profile: 27/27 launched with no AppData/LocalAppData creation.
+
+On 2026-12-26 the `/Maps` viewer was built (MapLibre GL JS 6.23.1 + PMTiles JS 4.5.0 + Protomaps Basemap style 5.7.2) and tested in a Chromium browser against `world_z5.pmtiles` over the bundled `Start-Maps.ps1` local server: the world basemap rendered offline with controls, scale, cursor coordinates and zoom display. Content staging for repo-authored `/Docs`, `/Radio`, and `/Maps` files was verified via `Get-EmergenCPayload.ps1` (18 repo items); go-pmtiles and Organic Maps APK were downloaded to staging; CHIRP-next remains pinned-no-checksum pending browser download. Pester payload-tool tests: 22 passed (41 total across both suites).
 
 ## Stage Gate
 
