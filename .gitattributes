@@ -1,0 +1,3 @@
+# Vendored third-party assets: keep the bytes exactly as published so their
+# recorded SHA-256 values stay valid regardless of core.autocrlf settings.
+content/Maps/vendor/** -text
