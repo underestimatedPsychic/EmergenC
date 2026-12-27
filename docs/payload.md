@@ -1,6 +1,6 @@
 # Stage 6 — Offline Payload Manifest
 
-Status: **`/Apps` portable set (27 items) pinned, verified, and host smoke-tested (2026-12-25/26); `/Maps`, `/Radio`, and `/Docs` content pinned/built (2026-12-26); `/Dev` development platform pinned, extracted, and host smoke-tested (2026-12-26); remaining payload (ISOs, ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md), [offline-content.md](offline-content.md), and [dev-platform.md](dev-platform.md).
+Status: **`/Apps` portable set (27 items) pinned, verified, and host smoke-tested (2026-12-25/26); `/Maps`, `/Radio`, and `/Docs` content pinned/built (2026-12-26); `/Dev` development platform pinned, extracted, and host smoke-tested (2026-12-26); `/Printing` 3D printing slice pinned, extracted, and host smoke-tested (2026-12-27); remaining payload (ISOs, ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md), [offline-content.md](offline-content.md), [dev-platform.md](dev-platform.md), and [offline-3d-printing.md](offline-3d-printing.md).
 
 The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/EmergenC.PayloadManifest.json). This page is the human summary.
 
@@ -13,7 +13,7 @@ The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/Eme
 | `scripts/Update-EmergenCAll.ps1` | Plan/check (default) or `-Select ...` apply: check upstream versions for items with an `updateCheck` recipe, let the operator select updates, then download/verify/re-pin/stage the selected items (see [updating.md](updating.md)) |
 | `scripts/New-EmergenCMap.ps1` | Plan (default) or `-Apply`: run `pmtiles extract` against a Protomaps Basemap daily build to create a regional/world `.pmtiles` in staging; prints SHA-256 and a manifest JSON snippet |
 | `scripts/Install-EmergenCPayload.ps1` | Plan (default) or `-Apply`: copy staged items to a validated Ventoy exFAT USB target, verifying hashes |
-| `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets (`-Folder Dev` for the development platform), install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`, `tar`, `tgz`) and optional `launchWrapper`/`launchArgs`/`preserve`/`flattenHashRoot`/`sharedTarget`/`include`/`stripComponents`, write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe`, `tar`/`tgz` extraction needs `tar.exe` (bsdtar) |
+| `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets (`-Folder Dev` or `-Folder Printing` for the development / 3D printing platforms), install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`, `tar`, `tgz`) and optional `launchWrapper`/`launchArgs`/`preserve`/`flattenHashRoot`/`sharedTarget`/`include`/`stripComponents`, write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe`, `tar`/`tgz` extraction needs `tar.exe` (bsdtar) |
 | `scripts/New-EmergenCManifest.ps1` | Regenerate `MANIFEST.sha256` at the drive root |
 | `scripts/Copy-EmergenCDocuments.ps1` | Plan (default) or `-Apply`: copy personal documents into the mounted vault, verify hashes, write `DOCUMENTS-MANIFEST.sha256` |
 | `scripts/Test-EmergenCWriteVerification.ps1` | Verify layout, folders, and `MANIFEST.sha256` after a build |
@@ -29,6 +29,7 @@ Typical sequence:
 .\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
 .\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Apps -Apply
 .\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
+.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Printing -Folder Printing -Apply
 .\scripts\New-EmergenCManifest.ps1 -Root E:\
 .\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E
 ```
@@ -104,6 +105,14 @@ Sources/versions checked 2026-12-23/24. Re-check at download and record checksum
 | `/Dev/Reference` | PowerShell 7.7 docs (markdown) | commit `7fc681d` (2026-12-17) | github.com/MicrosoftDocs/PowerShell-Docs | 28 MB dl / 5 MB extracted | CC-BY-4.0 | **pinned** — `tar` include `reference/7.7` + `reference/includes`; 483 files |
 | `/Dev/Extensions` | VSIX bundle: Copilot Chat 0.48.1; Python 2026.15.2026121701 + Pylance 2026.4.103 + Debugger 2026.7.13511011 + Python Environments 1.47.2026121601; PowerShell 2026.1.2; C/C++ 1.36.0; C# 11.17.17 + .NET Install Tool 3.2.0; llama-vscode 0.0.82 | as listed | marketplace.visualstudio.com (`vspackage`, gzip-encoded) | ~396 MB | MIT / Microsoft Software License Terms / GitHub extension terms | **pinned** — `encoding: gzip`; installed offline by `Install-VSCodeExtensions.cmd` |
 | `/Dev` | Dev helper content: `README.html`, `Start-DevShell.ps1/.cmd`, VS Code portable settings (`settings.json`, `chatLanguageModels.json`), extension installer, RAG MCP server + configs | 1.0 | repo-authored (`content/Dev`) | ~35 KB | CC0-1.0 | **repo** — staged from `content/Dev`, SHA-256 in manifest |
+| `/Printing` | OpenSCAD (parametric CAD; GUI + `openscad.com` console) | 2026.11-RC1 | files.openscad.org/rc (signed official RC) | 67 MB dl / 231 MB installed | GPL-2.0 | **pinned** — `zip` (strip root, preserves `libraries`, `data`, launcher); publisher `.sha256` matched; sha256 `539ef876…5f39ac1` |
+| `/Printing/OpenSCAD/libraries` | BOSL2 OpenSCAD library (threads, gears, shapes) | 2.0.794 | codeload.github.com/BelfrySCAD/BOSL2 tag archive | 7 MB dl | BSD-2-Clause | **pinned** — `tar` (strip 1) into `OpenSCAD/libraries/BOSL2`; sha256 `419d1115…9c6b1550` |
+| `/Printing` | FreeCAD (parametric CAD, mesh workbench, TechDraw) | 26.3 | github.com/FreeCAD/FreeCAD/releases | 345 MB dl / 1.79 GB installed | LGPL-2.1-or-later | **pinned** — `7z` (strip root, preserves `data`, launcher); GitHub digest matched; sha256 `097f7bb0…413a5a` |
+| `/Printing` | OrcaSlicer portable (slicer + profiles) | 2.5.5 | github.com/OrcaSlicer/OrcaSlicer/releases | 195 MB dl / 541 MB installed | AGPL-3.0 | **pinned** — `zip` (preserves `data_dir`, launcher); GitHub digest matched; sha256 `19c4abb7…e58a4a3e` |
+| `/Printing` | MeshLab (mesh inspection/repair) | 2025.07d | github.com/cnr-isti-vclab/meshlab/releases | 76 MB dl / 163 MB installed | GPL-3.0 | **pinned** — `zip`; GitHub digest matched; sha256 `c577e405…f5bd21` |
+| `/Printing` | Blender LTS (mesh modeling/sculpting) | 4.5.18 | download.blender.org/release/Blender4.5 | 380 MB dl / 880 MB installed | GPL-3.0-or-later | **pinned** — `zip` (strip root, preserves `data`, launcher); publisher `.sha256` matched; sha256 `a3071355…572a6c34` |
+| `/Printing` | Blender (current release line) | 5.3.1 | download.blender.org/release/Blender5.3 | 406 MB dl / 947 MB installed | GPL-3.0-or-later | **pinned** — `zip` (strip root, preserves `data`, launcher); publisher `.sha256` matched; sha256 `7545c1e6…34b8005` |
+| `/Printing` | Printing helper content: `README.html`, `Printing-Guide.html`, `Start-Here.cmd`, 5 OpenSCAD models, `Models/README.md`, 6 per-app `Start-*.cmd` launchers | 1.0 | repo-authored (`content/Printing`) | ~35 KB | CC0-1.0 | **repo** — staged from `content/Printing`, SHA-256 in manifest |
 
 Fallback ZIMs if layout must shrink: `wikipedia_en_all_nopic_2026-06.zim` (49 G) or `wikipedia_en_all_mini_2026-09.zim` (13 G).
 
@@ -125,10 +134,11 @@ Others: record the publisher checksum at download and update the manifest.
 | Kiwix app + other ZIMs | ~5–20 GB |
 | Apps/utilities (27 portable items incl. diagnostics/recovery) | ~1.9 GB download / ~4.6 GB installed |
 | Dev platform (9 toolchains + 5 docsets + 3 reference sets + 10 VSIX) | ~1.6 GB download / ~4.0 GB installed |
+| 3D printing (OpenSCAD + BOSL2, FreeCAD, OrcaSlicer, MeshLab, Blender 4.5 + 5.3) | ~1.5 GB download / ~4.6 GB installed |
 | Maps (viewer + world z5 + tools + Organic Maps APK; before regional extracts) | ~95 MB |
 | Docs + Radio (cards/planning/phrases, CHIRP guide/CSVs, CHIRP zip when downloaded) | ~30 MB |
 | VeraCrypt + ESP32 kit | ~2–3 GB |
-| **Estimated used** | **~159–185 GB** (plus regional map extracts) |
+| **Estimated used** | **~165–191 GB** (plus regional map extracts) |
 | Headroom 15–20% (~140–186 GiB) | ~140–186 GiB |
 | Remaining for documents/vault + growth | ~567–637 GiB |
 
@@ -141,6 +151,8 @@ On 2026-12-25 all ten original `/Apps` items were downloaded to gitignored `payl
 On 2026-12-26 the `/Maps` viewer was built (MapLibre GL JS 6.23.1 + PMTiles JS 4.5.0 + Protomaps Basemap style 5.7.2) and tested in a Chromium browser against `world_z5.pmtiles` over the bundled `Start-Maps.ps1` local server: the world basemap rendered offline with controls, scale, cursor coordinates and zoom display. Content staging for repo-authored `/Docs`, `/Radio`, and `/Maps` files was verified via `Get-EmergenCPayload.ps1` (18 repo items); go-pmtiles and Organic Maps APK were downloaded to staging; CHIRP-next remains pinned-no-checksum pending browser download. Pester payload-tool tests: 22 passed (41 total across both suites).
 
 On 2026-12-26 the `/Dev` development platform (39 manifest items: 9 toolchains, 5 Zeal docsets, 3 reference sets, 10 VSIX, 12 repo-authored helpers) was pinned with SHA-256, staged with `Get-EmergenCPayload.ps1 -Download`, extracted with `Update-EmergenCPortableTools.ps1 -Destination C:\ec-dev-test -Folder Dev -Apply` (17 tool/reference items extracted, `tools-manifest.json` written), and host smoke-tested. See [dev-platform.md](dev-platform.md).
+
+On 2026-12-27 the `/Printing` 3D printing slice (7 archives: OpenSCAD 2026.11-RC1, BOSL2 2.0.794, FreeCAD 26.3, OrcaSlicer 2.5.5, MeshLab 2025.07d, Blender 4.5.18 and 5.3.1; plus 15 repo-authored guide/model/launcher files) was pinned with SHA-256 (publisher/GitHub digests matched for the six downloadable archives), staged with `Get-EmergenCPayload.ps1 -ItemId printing-* -Download`, extracted with `Update-EmergenCPortableTools.ps1 -Destination C:\ec-print-test -Folder Printing -Apply`, and host smoke-tested (OpenSCAD rendered all five models plus a BOSL2 include; FreeCAD/Blender CLI versions verified with user dirs redirected to the drive; OrcaSlicer and MeshLab launched with no app config in AppData; launchers and data dirs survived re-extraction). See [offline-3d-printing.md](offline-3d-printing.md).
 
 ## Stage Gate
 

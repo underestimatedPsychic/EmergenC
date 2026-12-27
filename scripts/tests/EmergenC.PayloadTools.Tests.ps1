@@ -37,7 +37,7 @@ Describe 'EmergenC.PayloadManifest.json' {
     }
 
     It 'targets only approved top-level folders' {
-        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev')
+        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing')
         foreach ($item in $script:Manifest.items) {
             $top = ($item.folder -split '/')[0]
             $allowedTop | Should -Contain $top
@@ -736,5 +736,75 @@ Describe 'Update-EmergenCAll.ps1 dev update sources' {
         $item.sha256 | Should -Be $script:devDocsHash
         Test-Path -LiteralPath (Join-Path $script:devUpdStaging 'Dev\Reference\demo-docs-2026-12-20.tar.gz') | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $script:devUpdStaging 'Dev\Reference\demo-docs-2026-01-01.tar.gz') | Should -BeFalse
+    }
+}
+
+Describe 'Printing slice manifest rules' {
+    BeforeAll {
+        $script:PrintManifest = Get-Content -LiteralPath $script:ManifestPath -Raw | ConvertFrom-Json
+    }
+
+    It 'pinned Printing items define an install plan' {
+        $allowedTypes = @('zip', '7z', 'tar', 'tgz')
+        $items = @($script:PrintManifest.items | Where-Object { $_.status -eq 'pinned' -and $_.folder -like 'Printing*' })
+        $items.Count | Should -BeGreaterThan 0
+        foreach ($item in $items) {
+            $item.folder | Should -Be 'Printing'
+            $item.installType | Should -BeIn $allowedTypes
+            $item.targetFolder | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    It 'launcher repo items exist next to the preserved app folders' {
+        $launchers = @($script:PrintManifest.items | Where-Object { $_.id -like 'printing-launcher-*' })
+        $launchers.Count | Should -Be 6
+        foreach ($launcher in $launchers) {
+            $launcher.status | Should -Be 'repo'
+            $folder = ($launcher.folder -split '/')[1]
+            $app = @($script:PrintManifest.items | Where-Object { $_.status -eq 'pinned' -and $_.targetFolder -eq $folder })
+            $app.Count | Should -Be 1
+            $app[0].preserve | Should -Contain $launcher.fileName
+        }
+    }
+
+    It 'OpenSCAD keeps its libraries (BOSL2) across re-extraction' {
+        $openscad = $script:PrintManifest.items | Where-Object { $_.id -eq 'printing-openscad' }
+        $openscad.preserve | Should -Contain 'libraries'
+        $bosl2 = $script:PrintManifest.items | Where-Object { $_.id -eq 'printing-bosl2' }
+        $bosl2.targetFolder | Should -Be 'OpenSCAD/libraries/BOSL2'
+        $bosl2.stripComponents | Should -Be 1
+    }
+}
+
+Describe 'Update-EmergenCAll.ps1 tag-archive update source' {
+    It 'checks a GitHub release tag that has no release assets' {
+        $manifestPath = Join-Path $TestDrive 'tagarchive-manifest.json'
+        $cache = Join-Path $TestDrive 'tagarchive-cache'
+        $staging = Join-Path $TestDrive 'tagarchive-staging'
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'demo-lib'; folder = 'Printing'; fileName = 'demo-lib-1.0.0.tar.gz'; version = '1.0.0'
+                    url = 'https://codeload.github.com/org/lib/tar.gz/refs/tags/v1.0.0'; sha256 = ('0' * 64); sizeMb = 1; license = 'BSD-2-Clause'; status = 'pinned'
+                    updateCheck = [PSCustomObject]@{
+                        type = 'github'; repo = 'org/lib'; tagArchive = $true; versionStrip = '^v'
+                        urlTemplate = 'https://codeload.github.com/org/lib/tar.gz/refs/tags/v{v}'
+                        fileNameTemplate = 'demo-lib-{v}.tar.gz'
+                    }
+                }
+            )
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        Mock -CommandName Invoke-RestMethod -MockWith {
+            param($Uri)
+            [PSCustomObject]@{ tag_name = 'v1.1.0'; assets = @() }
+        }
+
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -StagingDirectory $staging -CheckOnly
+        $text = $output -join "`n"
+        $text | Should -Match 'demo-lib\s+1\.0\.0 -> 1\.1\.0'
+        $text | Should -Match 'GitHub org/lib tag v1\.1\.0 \(source archive\)'
+        Test-Path -LiteralPath $staging | Should -BeFalse
     }
 }

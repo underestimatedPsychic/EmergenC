@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Offline 3D Printing Guide</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 14px 0 4px; font-size: 15px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #444; border-radius: 6px; padding: 10px 12px; page-break-inside: avoid; break-inside: avoid; }
+    .card h3 { margin-top: 0; }
+    .warn { color: #a00; font-weight: 700; }
+    @media print { body { margin: 0; font-size: 10.5pt; } .grid { grid-template-columns: 1fr 1fr; } a { color: inherit; text-decoration: none; } }
+  </style>
+</head>
+<body>
+  <h1>EmergenC Offline 3D Printing Guide</h1>
+  <p class="sub">How to go from a broken part to a printed replacement using only this drive: measure, model (OpenSCAD / FreeCAD / Blender), check the mesh (MeshLab), slice (OrcaSlicer), print from an SD card. No internet needed.</p>
+
+  <div class="notice">
+    <strong>Safety first.</strong> Printers have a hot end (200-300 C) and a heated bed (60-110 C) and draw 200-400 W for hours. Keep them off flammable surfaces, never leave a print unattended overnight, keep children and pets away, and keep the printer dry. ABS/ASA/PC/Nylon need ventilation and produce fumes - do not print those in a sealed room. FDM prints are <em>not</em> food-safe and are not certified for potable-water plumbing. This guide is a field reference, not a substitute for your printer's manual.
+  </div>
+
+  <h2>1. The drive in one picture</h2>
+  <table>
+    <tr><th>Step</th><th>Tool</th><th>Start with</th></tr>
+    <tr><td>Model (parametric, scriptable)</td><td><strong>OpenSCAD</strong> + BOSL2 library</td><td><code>OpenSCAD\Start-OpenSCAD.cmd</code></td></tr>
+    <tr><td>Model (CAD / assemblies / drawings)</td><td><strong>FreeCAD</strong> 26.3</td><td><code>FreeCAD\Start-FreeCAD.cmd</code></td></tr>
+    <tr><td>Model (organic meshes, sculpting)</td><td><strong>Blender</strong> 4.5 LTS / 5.3</td><td><code>Blender-4.5\Start-Blender-4.5.cmd</code> or <code>Blender-5.3\Start-Blender-5.3.cmd</code></td></tr>
+    <tr><td>Inspect / repair a mesh (STL)</td><td><strong>MeshLab</strong> 2025.07d</td><td><code>MeshLab\Start-MeshLab.cmd</code></td></tr>
+    <tr><td>Slice and export G-code</td><td><strong>OrcaSlicer</strong> 2.5.5</td><td><code>OrcaSlicer\Start-OrcaSlicer.cmd</code></td></tr>
+    <tr><td>Ready-made parametric parts</td><td>5 OpenSCAD models</td><td><code>Models\</code> (see <code>Models\README.md</code>)</td></tr>
+  </table>
+  <p>Every <code>Start-*.cmd</code> keeps that app's settings and caches on this drive. Skipping the launcher still works but writes preferences to the Windows user profile (details in section 9).</p>
+
+  <h2>2. Before the day you need it</h2>
+  <ol>
+    <li><strong>Print spares and calibration now:</strong> a tolerance gauge, a temperature tower, a spare nozzle, a spare SD card (FAT32, 8-32 GB is plenty).</li>
+    <li><strong>Slice one test model with your printer profiles</strong> on this drive while online so OrcaSlicer has your printer, filament and process presets saved under <code>OrcaSlicer\data_dir</code>.</li>
+    <li><strong>Store filament dry:</strong> PLA and PETG absorb water from air; keep opened spools in a sealed bag with desiccant. Wet filament prints stringy and foamy.</li>
+    <li><strong>Note your printer's power draw</strong> (usually printed on the power supply, e.g. 24 V 15 A = 360 W). Size your inverter/battery for continuous printing, not just startup.</li>
+    <li><strong>Nozzle kit:</strong> 0.4 mm (default) plus 0.6 mm for faster, stronger large parts. A 0.6 mm nozzle roughly halves print time for brackets and spacers.</li>
+    <li><strong>Bed adhesion:</strong> a glue stick, painter's tape or hairspray handles most situations if a clean bed is not enough.</li>
+  </ol>
+
+  <h2>3. The workflow (offline)</h2>
+  <ol>
+    <li><strong>Measure the broken part</strong> with calipers or a ruler. Write down shaft diameters, hole spacing, wall thickness. Add clearance: 0.2-0.3 mm for a snug fit, 0.4-0.5 mm for free movement.</li>
+    <li><strong>Model or adapt:</strong> start with a model in <code>Models\</code> if one fits (edit parameters in the Customizer), otherwise build it in OpenSCAD (script), FreeCAD (sketches) or Blender (sculpting).</li>
+    <li><strong>Export STL or 3MF</strong> from the modeler. Units are millimetres.</li>
+    <li><strong>Check the mesh in MeshLab</strong> if the STL came from a scan or was edited: look for holes, non-manifold edges, flipped normals. Use <em>Filters &gt; Cleaning and Repairing</em>.</li>
+    <li><strong>Slice in OrcaSlicer:</strong> import the STL, pick the printer + filament preset, orient the part (flat face on the bed, minimal supports), set layer height, walls, infill, check the preview layer by layer.</li>
+    <li><strong>Export G-code</strong> to the SD card (<em>File &gt; Export &gt; Export G-code</em>), insert in the printer, print from the printer's screen.</li>
+    <li><strong>Post-process:</strong> remove supports, file edges, test the fit. If it is tight, re-print with +0.1 mm clearance; if loose, -0.1 mm.</li>
+  </ol>
+
+  <h2>4. Modeling: which tool for which job</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>OpenSCAD (parametric, text)</h3>
+      <ul>
+        <li>Best for dimension-driven mechanical parts (spacers, brackets, adapters, knobs).</li>
+        <li>Every dimension is a named variable - change it and re-render. Perfect for "same part, different size".</li>
+        <li>Console build: <code>openscad.com -o out.stl model.scad -D param=value</code> for batch renders.</li>
+        <li><strong>BOSL2</strong> is installed under <code>OpenSCAD\libraries\BOSL2</code>: <code>include &lt;BOSL2/std.scad&gt;</code> gives threads, gears, rounding, attachments, screws.</li>
+        <li>Use Manifold (default) backend: fast, watertight output.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>FreeCAD 26.3</h3>
+      <ul>
+        <li>Full parametric CAD: Sketcher + Part Design, assemblies, TechDraw drawings.</li>
+        <li>Mesh workbench: repair/convert STL, check solid validity.</li>
+        <li>Scriptable: <code>bin\freecadcmd.exe</code> runs Python macros headless.</li>
+        <li>Use when a part needs real constraints, multiple bodies, or a drawing to measure from.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Blender 4.5 LTS / 5.3</h3>
+      <ul>
+        <li>Mesh modeling, sculpting, retopology, mesh cleanup - not parametric.</li>
+        <li>4.5 LTS is the conservative choice; 5.3 is the current line. Both are on the drive.</li>
+        <li>Units: set Scene &gt; Units to Millimetres before modeling for print.</li>
+        <li>Export STL/3MF per-object with <em>File &gt; Export &gt; STL</em>; check scale (1 unit = 1 mm after export).</li>
+        <li>Good for organic shapes (handles, covers, splints) and for fixing bad meshes.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>MeshLab 2025.07d</h3>
+      <ul>
+        <li>Inspect and repair STL/OBJ/PLY: holes, non-manifold edges, duplicated vertices, normals.</li>
+        <li><em>Filters &gt; Cleaning and Repairing</em> - remove duplicates, close holes, re-orient faces.</li>
+        <li><em>Filters &gt; Remeshing</em> - simplify a too-heavy scan before slicing.</li>
+        <li>Measure distances and section planes to check a part against the original.</li>
+        <li>No command-line server since 2020.12; use the GUI (or Python pymeshlab if you have it).</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2>5. Materials</h2>
+  <table>
+    <tr><th>Material</th><th>Nozzle / bed (C)</th><th>Enclosure</th><th>Strength / heat</th><th>Use for</th><th>Cautions</th></tr>
+    <tr><td>PLA</td><td>195-215 / 55-60</td><td>No</td><td>Stiff, brittle; softens ~55 C</td><td>Most indoor parts, models, jigs</td><td>Creeps under load or heat; not for cars, hot water, direct sun</td></tr>
+    <tr><td>PETG</td><td>230-245 / 75-85</td><td>No (draft-free)</td><td>Tough, some flex; ~70 C</td><td>Brackets, water parts (hoses, funnels), outdoor</td><td>Stringy; dry it; prints slower than PLA</td></tr>
+    <tr><td>ABS / ASA</td><td>240-260 / 95-110</td><td>Yes (draft-free, warm)</td><td>Strong, UV-stable (ASA); ~95 C</td><td>Outdoor brackets, automotive, enclosures</td><td><span class="warn">Fumes</span>: ventilate, never in a sealed room; warps without enclosure</td></tr>
+    <tr><td>TPU (95A)</td><td>220-240 / 40-50</td><td>No</td><td>Flexible, abrasion-resistant</td><td>Gaskets, feet, straps, vibration mounts</td><td>Print slow (20-30 mm/s); direct-drive extruder recommended</td></tr>
+    <tr><td>Nylon (PA)</td><td>250-270 / 70-90</td><td>Warm</td><td>Very tough, wear-resistant; absorbs water</td><td>Gears, hinges, tool parts</td><td>Must be dried; hygroscopic; fumes - ventilate</td></tr>
+    <tr><td>PC</td><td>270-300 / 100-120</td><td>Yes (warm)</td><td>Very strong, high heat (~120 C+)</td><td>High-load mechanical parts</td><td>High temps, fumes - ventilate; enclosed printer helpful</td></tr>
+  </table>
+  <p>If you do not know what filament you have, PLA is the safe assumption for indoor parts. When stiffness matters more than looks, add walls instead of infill.</p>
+
+  <h2>6. Slicer settings cheat sheet (0.4 mm nozzle)</h2>
+  <table>
+    <tr><th>Setting</th><th>Draft / fit check</th><th>Standard</th><th>Strong / load-bearing</th></tr>
+    <tr><td>Layer height</td><td>0.28 mm</td><td>0.20 mm</td><td>0.16-0.20 mm</td></tr>
+    <tr><td>Perimeters (walls)</td><td>2</td><td>3</td><td>4-6 (think "a wall of plastic", not infill)</td></tr>
+    <tr><td>Top / bottom layers</td><td>3 / 3</td><td>4 / 4</td><td>6 / 5</td></tr>
+    <tr><td>Infill</td><td>10-15 % grid</td><td>20 % gyroid</td><td>30-40 % gyroid/cubic, or 100 % with higher walls</td></tr>
+    <tr><td>Print speed</td><td>60-100 mm/s</td><td>40-60 mm/s</td><td>30-50 mm/s</td></tr>
+    <tr><td>First layer</td><td colspan="3">0.2-0.25 mm height, 50 % slower, 0.4-0.5 mm line width; brim 5 mm for tall/narrow parts</td></tr>
+    <tr><td>Retraction</td><td colspan="3">Direct drive: 0.5-1 mm at 30-40 mm/s. Bowden: 4-6 mm at 40-60 mm/s. Tune with a retraction test.</td></tr>
+    <tr><td>Supports</td><td colspan="3">Tree/organic for most parts; avoid supports on visible surfaces; angle threshold 45-50 degrees</td></tr>
+  </table>
+
+  <h2>7. Troubleshooting</h2>
+  <table>
+    <tr><th>Problem</th><th>Likely cause</th><th>Fix</th></tr>
+    <tr><td>Part came off the bed mid-print</td><td>Dirty bed, low first layer, too much cooling</td><td>Wash bed (hot water + dish soap), re-level/mesh, raise first-layer temp +5 C, add brim, use glue stick</td></tr>
+    <tr><td>Corners lift (warping)</td><td>Draft, bed too cold, ABS shrinkage</td><td>Enclosure/draft shield, bed +5-10 C, brim, lower part cooling on the first layers</td></tr>
+    <tr><td>Elephant foot (first layers bulge)</td><td>First layer squashed too hard / bed too hot</td><td>Raise Z offset slightly, lower bed 5 C, enable first-layer compensation in OrcaSlicer</td></tr>
+    <tr><td>Stringing / oozing</td><td>Wet filament, too high temp, too little retraction</td><td>Dry filament, lower nozzle 5-10 C, increase retraction distance/speed, enable wipe-on-retract</td></tr>
+    <tr><td>Under-extrusion (gaps in top layer)</td><td>Partial clog, low temp, low flow</td><td>Cold pull / clean nozzle, raise temp, calibrate flow, check filament diameter</td></tr>
+    <tr><td>Over-extrusion (rough top, blobs)</td><td>Flow too high, filament oversize</td><td>Reduce flow 5 %, measure filament with calipers, check nozzle temp</td></tr>
+    <tr><td>Layer shift</td><td>Mechanical binding, loose belt, collision</td><td>Check belt tension, lubricate axes, slow down, reduce supports/brim collisions, check space under the print head</td></tr>
+    <tr><td>Ghosting / ringing</td><td>Vibration, high acceleration</td><td>Slow outer walls, lower acceleration, tighten belts, place printer on a solid surface</td></tr>
+    <tr><td>Holes too small / parts don't fit</td><td>Hole shrinkage, wrong clearance</td><td>Use the tolerance gauge, add 0.2-0.4 mm to holes, print holes vertical, use 0.5 mm clearance for bolts</td></tr>
+    <tr><td>Gaps at seams / ugly seam</td><td>Seam placement</td><td>OrcaSlicer: seam position "aligned" or "back", enable scarf joint if available</td></tr>
+    <tr><td>Nozzle clogged</td><td>Burnt filament, heat creep, debris</td><td>Heat to 240 C, push/pull ("atomic pull"), needle at temperature, replace nozzle; keep lid closed on enclosure printers with PLA</td></tr>
+    <tr><td>Underextrusion only at print start</td><td>Nozzle not primed</td><td>Add skirt 2 loops at 10 mm, purge line in start G-code</td></tr>
+  </table>
+
+  <h2>8. Calibration in 20 minutes</h2>
+  <ol>
+    <li><strong>Bed level / mesh:</strong> run the printer's own bed leveling; check the first layer is a smooth squashed line, not round noodles (too high) or transparent squish (too low).</li>
+    <li><strong>Temperature tower:</strong> find the lowest temperature with good layer bonding (PLA usually 200-210 C, PETG 235-240 C).</li>
+    <li><strong>Flow:</strong> print a single 0.4 mm wall and measure it with calipers; flow % = 0.4 / measured x 100.</li>
+    <li><strong>Retraction:</strong> a small stringing test; increase distance 0.2 mm at a time until strings vanish.</li>
+    <li><strong>Clearance:</strong> print <code>Models\tolerance_gauge.scad</code>. The first hole the pin slides into is your printer's clearance - write it on the card that lives with the printer.</li>
+    <li><strong>E-steps:</strong> only if prints are consistently 5-10 % under/over across many models. Mark filament, extrude 100 mm, measure, adjust.</li>
+  </ol>
+
+  <h2>9. Portable settings (what each launcher does)</h2>
+  <table>
+    <tr><th>App</th><th>Launcher</th><th>What it redirects</th><th>Host writes that remain</th></tr>
+    <tr><td>OpenSCAD</td><td><code>OpenSCAD\Start-OpenSCAD.cmd</code></td><td>Sets <code>LOCALAPPDATA</code> to <code>OpenSCAD\data\localappdata</code> (Qt caches)</td><td>Preferences are stored in the registry: <code>HKCU\Software\OpenSCAD\OpenSCAD</code> (OpenSCAD has no portable config option)</td></tr>
+    <tr><td>OrcaSlicer</td><td><code>OrcaSlicer\Start-OrcaSlicer.cmd</code></td><td><code>--datadir data_dir</code> and <code>WEBVIEW2_USER_DATA_FOLDER=data_dir\EBWebView</code></td><td>None observed</td></tr>
+    <tr><td>FreeCAD</td><td><code>FreeCAD\Start-FreeCAD.cmd</code></td><td><code>FREECAD_USER_HOME=data</code> (user.cfg, system.cfg, addons, cache)</td><td>None observed</td></tr>
+    <tr><td>Blender</td><td><code>Blender-4.5\Start-Blender-4.5.cmd</code> / <code>Blender-5.3\Start-Blender-5.3.cmd</code></td><td><code>BLENDER_USER_CONFIG</code>, <code>BLENDER_USER_SCRIPTS</code>, <code>BLENDER_USER_DATAFILES</code>, <code>BLENDER_USER_EXTENSIONS</code> under <code>data\</code></td><td>None observed</td></tr>
+    <tr><td>MeshLab</td><td><code>MeshLab\Start-MeshLab.cmd</code></td><td>Nothing to redirect (no data files next to the exe)</td><td>Preferences in <code>HKCU\Software\VCG</code></td></tr>
+  </table>
+  <p>If you start an app by double-clicking its <code>.exe</code>, it still works but uses the Windows profile defaults instead - OrcaSlicer is the exception: a <code>data_dir</code> folder next to <code>orca-slicer.exe</code> is picked up automatically.</p>
+
+  <h2>10. What is not here</h2>
+  <ul>
+    <li>Resin (SLA/MSLA) printing: needs UV, resins and IPA - out of scope for an emergency drive.</li>
+    <li>Printer firmware flashing, mainboard repair, linear-rail tuning - see the printer vendor and <code>/Apps</code> diagnostics.</li>
+    <li>Other slicers (Cura, PrusaSlicer): Cura is installer-only on Windows. OrcaSlicer is a PrusaSlicer-derived slicer with profiles for Prusa, Bambu Lab, Creality, Voron and many other printers, so one slicer covers the drive. PrusaSlicer itself was left out to save space (it is the same codebase family); its portable zip is ~100 MB if you want to add it later with <code>Update-EmergenCAll.ps1</code>.</li>
+    <li>Pre-made STL model libraries: licensing varies per model; copy your own curated STL folder onto the drive before you need it.</li>
+  </ul>
+
+  <h2>11. Licenses and provenance</h2>
+  <ul>
+    <li>OpenSCAD 2026.11-RC1 - GPL-2.0. PrusaSlicer/OrcaSlicer 2.5.5 - AGPL-3.0. FreeCAD 26.3 - LGPL-2.1-or-later. Blender 4.5.18 / 5.3.1 - GPL-3.0-or-later. MeshLab 2025.07d - GPL-3.0. BOSL2 2.0.794 - BSD-2-Clause.</li>
+    <li>Licenses and notices ship inside each tool's folder; the full register is <code>THIRD_PARTY.md</code> in the EmergenC repository.</li>
+    <li>This guide, the five OpenSCAD models and the launchers are original EmergenC content (CC0-1.0).</li>
+  </ul>
+</body>
+</html>

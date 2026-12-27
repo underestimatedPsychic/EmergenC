@@ -2,7 +2,7 @@
 
 > **Declaration:** This repository is the product of **agentic engineering / vibe coding** — an AI coding agent planned, wrote, and tested these files under little human direction and less review. Review the scripts yourself before running anything that touches a disk.
 
-**EmergenC** is the emergency offline drive project: a Windows-first, bootable **Ventoy + exFAT** USB drive with a small **VeraCrypt** file container for personal documents, offline AI, encyclopedia/reference content, readers, a portable development platform, and an ESP32 side kit.
+**EmergenC** is the emergency offline drive project: a Windows-first, bootable **Ventoy + exFAT** USB drive with a small **VeraCrypt** file container for personal documents, offline AI, encyclopedia/reference content, readers, a portable development platform, offline 3D printing tools, and an ESP32 side kit.
 
 The repository name is `EmergenC` because GitHub repository names and Windows folder names cannot contain a colon. The title keeps the intended **EmergenC:** wordplay: the drive becomes your `C:` in an emergency.
 
@@ -16,7 +16,7 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 | 3 — Media acquisition | **ordered** — 1 TB Verbatim Pocket USB 3.2 Gen2 on order; 32 GB trial smoke test done — [docs/media.md](docs/media.md) |
 | 4 — Architecture specification | done — [docs/architecture.md](docs/architecture.md) |
 | 5 — Guardrail and verification harness | done — `scripts/` + 17 passing Pester tests |
-| 6 — Payload assembly | **`/Apps` portable set expanded to 27 items — pinned, verified, host pre-checked and offline-VM confirmed 2026-12-25/26; `/Maps`, `/Radio`, `/Docs`, and `/Dev` (VS Code + toolchains + offline reference) content added 2026-12-26**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) · [docs/offline-content.md](docs/offline-content.md) · [docs/dev-platform.md](docs/dev-platform.md) |
+| 6 — Payload assembly | **`/Apps` portable set expanded to 27 items — pinned, verified, host pre-checked and offline-VM confirmed 2026-12-25/26; `/Maps`, `/Radio`, `/Docs`, and `/Dev` (VS Code + toolchains + offline reference) content added 2026-12-26; `/Printing` 3D printing tools and models added 2026-12-27**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) · [docs/offline-content.md](docs/offline-content.md) · [docs/dev-platform.md](docs/dev-platform.md) · [docs/offline-3d-printing.md](docs/offline-3d-printing.md) |
 | 7 — Rehearsal (VM, disk passthrough) | **blocked** — needs target media; 32 GB Ventoy smoke test passed 2026-12-24 — [docs/test-plan.md](docs/test-plan.md) |
 | 8 — Final target write | **blocked** — destructive gate, requires media + explicit approval |
 | 9–10 — Post-install and handover | **blocked** — follow Stage 8 |
@@ -50,13 +50,13 @@ Key rules:
 | `scripts/Update-EmergenCAll.ps1` | Cache + staging + manifest only (`-Select`) | Check upstream versions, let the operator select updates, then download/verify/re-pin/stage selected items (dry-run check by default) |
 | `scripts/New-EmergenCMap.ps1` | Staging only (`-Apply`) | Extract a regional/world `.pmtiles` basemap from a Protomaps daily build using `pmtiles` |
 | `scripts/Install-EmergenCPayload.ps1` | Target drive only with `-Apply` | Copy staged payload to a validated Ventoy exFAT USB target |
-| `scripts/Update-EmergenCPortableTools.ps1` | Cache + `/Apps` or `/Dev` only with `-Apply` | Pin, SHA-256 verify, install portable tools (`-Folder Apps` default, `-Folder Dev` for the development platform; install types copy/zip/paf/7z/nested7z/calibre-portable/tar/tgz, optional launch wrappers, `preserve`, `sharedTarget`); writes `tools-manifest.json` |
+| `scripts/Update-EmergenCPortableTools.ps1` | Cache + `/Apps`, `/Dev` or `/Printing` only with `-Apply` | Pin, SHA-256 verify, install portable tools (`-Folder Apps` default; `-Folder Dev` / `-Folder Printing` for the development and 3D printing platforms; install types copy/zip/paf/7z/nested7z/calibre-portable/tar/tgz, optional launch wrappers, `preserve`, `sharedTarget`, `include`/`stripComponents`); writes `tools-manifest.json` |
 | `scripts/New-EmergenCManifest.ps1` | Manifest file only | Generate `MANIFEST.sha256` for a drive or folder |
 | `scripts/Copy-EmergenCDocuments.ps1` | Vault only with `-Apply` | Copy personal documents into a mounted vault and verify |
 | `scripts/Test-EmergenCRepoPrivacy.ps1` | No | Blocks tracked inventory/logs/payload paths, vault material, and disk serials |
 | `scripts/EmergenC.PayloadManifest.json` | — | Approved payload list (URLs, checksums, licenses) |
 
-Tests: `Invoke-Pester -Path .\scripts\tests` (54 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
+Tests: `Invoke-Pester -Path .\scripts\tests` (58 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
 
 ## Documents
 
@@ -70,6 +70,7 @@ Tests: `Invoke-Pester -Path .\scripts\tests` (54 passing). Privacy guard runs vi
 - [docs/payload.md](docs/payload.md) — Stage 6 payload manifest and checksums.
 - [docs/offline-content.md](docs/offline-content.md) — offline maps (MapLibre + PMTiles), Baofeng/CHIRP radio files, first aid cards, planning aids, emergency phrases.
 - [docs/dev-platform.md](docs/dev-platform.md) — `/Dev` development platform: portable VS Code, PowerShell, Python, Git, Node.js, .NET SDK, w64devkit + CMake, Zeal docsets, offline docs, offline VSIX bundle, and the local docs-search MCP server.
+- [docs/offline-3d-printing.md](docs/offline-3d-printing.md) — `/Printing` 3D printing slice: OpenSCAD + BOSL2, FreeCAD, OrcaSlicer, MeshLab, Blender 4.5 LTS + 5.3, parametric OpenSCAD models, printing field guide, portable launchers.
 - [docs/updating.md](docs/updating.md) — update orchestrator: check upstream versions, select updates, re-pin and stage.
 - [docs/portable-apps.md](docs/portable-apps.md) — `/Apps` inventory, sourcing policy, proposed shortlist, smoke-test results.
 - [docs/test-plan.md](docs/test-plan.md) — Stage 7 rehearsal checklist.

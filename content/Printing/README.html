@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC 3D Printing</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    .warn { color: #a00; font-weight: 700; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>EmergenC 3D Printing</h1>
+  <p class="sub">Offline 3D modeling and slicing for this drive: measure a broken part, model or adapt it, check the mesh, slice it with OrcaSlicer, print it from an SD card. Everything runs from this folder without installing anything.</p>
+
+  <div class="notice">
+    <strong>Start here</strong><br />
+    1. Read the <a href="Printing-Guide.html">offline printing guide</a> (materials, settings, troubleshooting, calibration, safety).<br />
+    2. Pick a tool below and use its <code>Start-*.cmd</code> launcher - launchers keep settings and caches on this drive.<br />
+    3. Need a part now? Open <code>Models\</code> and pick a parametric model: spacer/washer, funnel, replacement knob, hose adapter, tolerance gauge. See <code>Models\README.md</code>.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>Folder</th><th>Tool</th><th>Version</th><th>Size</th><th>License</th><th>Launcher / notes</th></tr>
+    <tr><td><code>OpenSCAD\</code></td><td>OpenSCAD (parametric, script-based CAD)</td><td>2026.11-RC1</td><td>67 MB dl / 231 MB installed</td><td>GPL-2.0</td><td><code>Start-OpenSCAD.cmd</code>. Console build <code>openscad.com</code> for batch renders and STL export. Includes the signed official release candidate (the last GitHub stable is 2021.01).</td></tr>
+    <tr><td><code>OpenSCAD\libraries\BOSL2\</code></td><td>BOSL2 OpenSCAD library</td><td>2.0.794</td><td>7 MB dl</td><td>BSD-2-Clause</td><td><code>include &lt;BOSL2/std.scad&gt;</code> works without setting <code>OPENSCADPATH</code>; adds threads, gears, rounding, attachments, screws.</td></tr>
+    <tr><td><code>FreeCAD\</code></td><td>FreeCAD (parametric CAD, assemblies, drawings, Mesh workbench)</td><td>26.3</td><td>345 MB dl / 1.79 GB installed</td><td>LGPL-2.1-or-later</td><td><code>Start-FreeCAD.cmd</code>. Console build <code>bin\freecadcmd.exe</code> for scripts.</td></tr>
+    <tr><td><code>OrcaSlicer\</code></td><td>OrcaSlicer (slicer, G-code preview, printer profiles)</td><td>2.5.5</td><td>195 MB dl / 541 MB installed</td><td>AGPL-3.0</td><td><code>Start-OrcaSlicer.cmd</code>. Profile data lives in <code>data_dir\</code>; supports Prusa, Bambu Lab, Creality, Voron and many other printers.</td></tr>
+    <tr><td><code>MeshLab\</code></td><td>MeshLab (mesh inspection and repair)</td><td>2025.07d</td><td>76 MB dl / 163 MB installed</td><td>GPL-3.0</td><td><code>Start-MeshLab.cmd</code>. Fix holes, non-manifold edges, normals; simplify scans.</td></tr>
+    <tr><td><code>Blender-4.5\</code></td><td>Blender LTS (mesh modeling, sculpting, mesh cleanup)</td><td>4.5.18</td><td>380 MB dl / 880 MB installed</td><td>GPL-3.0-or-later</td><td><code>Start-Blender-4.5.cmd</code>. Conservative LTS line.</td></tr>
+    <tr><td><code>Blender-5.3\</code></td><td>Blender (current release line)</td><td>5.3.1</td><td>406 MB dl / 947 MB installed</td><td>GPL-3.0-or-later</td><td><code>Start-Blender-5.3.cmd</code>. Same workflow; use whichever version you know.</td></tr>
+    <tr><td><code>Models\</code></td><td>Authored parametric OpenSCAD models</td><td>1.0</td><td>~20 KB</td><td>CC0-1.0</td><td>Spacer/washer, funnel, replacement knob, hose adapter, tolerance gauge; see <code>Models\README.md</code>.</td></tr>
+    <tr><td><code>Printing-Guide.html</code></td><td>Offline printing guide</td><td>1.0</td><td>~18 KB</td><td>CC0-1.0</td><td>Materials, slicer settings, troubleshooting, calibration, portable settings, safety.</td></tr>
+    <tr><td><code>Start-Here.cmd</code></td><td>Opens this page</td><td>-</td><td>-</td><td>CC0-1.0</td><td>Double-click to open the 3D printing folder index.</td></tr>
+  </table>
+  <p>Total: about 1.5 GB of archives on the drive, about 4.6 GB extracted. The archives are kept so the tools can be re-extracted or re-verified (SHA-256 is in the payload manifest).</p>
+
+  <h2>Quick tasks</h2>
+  <ol>
+    <li><strong>Make a replacement knob:</strong> open <code>Models\replacement_knob.scad</code> in OpenSCAD, set <code>shaft_type</code> and <code>shaft_diameter</code> (measure the old shaft; add 0.2 mm), F6, export STL, slice in OrcaSlicer.</li>
+    <li><strong>Find your clearance:</strong> print <code>Models\tolerance_gauge.scad</code>, try the pin in the holes, write the fit number on the printer card.</li>
+    <li><strong>Repair a downloaded STL:</strong> MeshLab &gt; File &gt; Import Mesh &gt; Filters &gt; Cleaning and Repairing &gt; Close Holes / Remove Duplicate Faces / Re-Orient All Faces; export STL for OrcaSlicer.</li>
+    <li><strong>Batch render OpenSCAD models:</strong>
+      <pre>cd OpenSCAD
+.\openscad.com -o ..\out\spacer.stl ..\Models\spacer_washer.scad -D outer_diameter=22 -D inner_diameter=10.3</pre></li>
+    <li><strong>Slice and move to the printer:</strong> OrcaSlicer &gt; import STL &gt; pick printer/filament/process &gt; Preview &gt; File &gt; Export &gt; Export G-code &gt; save to the SD card.</li>
+  </ol>
+
+  <h2>Portable settings</h2>
+  <p>Each <code>Start-*.cmd</code> keeps that app's data on the drive:</p>
+  <table>
+    <tr><th>App</th><th>Launcher sets</th><th>Host writes that remain</th></tr>
+    <tr><td>OpenSCAD</td><td><code>LOCALAPPDATA=OpenSCAD\data\localappdata</code> (Qt caches)</td><td>Preferences in registry <code>HKCU\Software\OpenSCAD\OpenSCAD</code> (no portable mode upstream)</td></tr>
+    <tr><td>OrcaSlicer</td><td><code>--datadir OrcaSlicer\data_dir</code> + <code>WEBVIEW2_USER_DATA_FOLDER=OrcaSlicer\data_dir\EBWebView</code></td><td>None observed</td></tr>
+    <tr><td>FreeCAD</td><td><code>FREECAD_USER_HOME=FreeCAD\data</code></td><td>None observed</td></tr>
+    <tr><td>Blender</td><td><code>BLENDER_USER_CONFIG</code>, <code>BLENDER_USER_SCRIPTS</code>, <code>BLENDER_USER_DATAFILES</code>, <code>BLENDER_USER_EXTENSIONS</code> under <code>data\</code></td><td>None observed</td></tr>
+    <tr><td>MeshLab</td><td>-</td><td>Preferences in registry <code>HKCU\Software\VCG</code></td></tr>
+  </table>
+  <p>Starting an app by double-clicking its <code>.exe</code> also works, but preferences then go to the Windows user profile. OrcaSlicer still keeps its data portable in that case because <code>data_dir</code> sits next to <code>orca-slicer.exe</code>.</p>
+
+  <h2>Notes and caveats</h2>
+  <ul>
+    <li><strong>Networking:</strong> all tools are used offline. OrcaSlicer's online model/print services and update checks, and OpenSCAD/Blender's extension browsing, simply fail gracefully without internet; disable update checks in OrcaSlicer settings if the prompts annoy you.</li>
+    <li><strong>Printer profiles:</strong> OrcaSlicer ships with many printer and filament presets. Before relying on it offline, slice one model for your printer (or import a profile) so your settings exist in <code>data_dir</code>.</li>
+    <li><strong>3D Print Toolbox in Blender 4.2+</strong> is an extension rather than a bundled add-on; the MeshLab repair tools and Blender's own mesh checks cover the same ground offline.</li>
+    <li><strong>OpenSCAD settings</strong> cannot be redirected; the registry key is tiny and holds window size, recent files and editor prefs.</li>
+    <li><strong>BOSL2</strong> is extracted whole, including its examples, tutorials and tests (useful offline reference). <code>OpenSCAD\libraries</code> is preserved when OpenSCAD is re-extracted.</li>
+    <li><strong>Not included:</strong> resin/SLA printing, Cura (installer-only), PrusaSlicer (same slicer family as OrcaSlicer; add later if wanted), curated STL model libraries (license varies per model; copy your own).</li>
+    <li><strong>Filament and hardware</strong> are not on the drive - store dry filament, a spare nozzle and an SD card with the printer.</li>
+  </ul>
+
+  <h2>Keeping it up to date (on a connected host)</h2>
+  <pre>.\scripts\Update-EmergenCAll.ps1                    # check, select, re-pin (includes printing-* items)
+.\scripts\Get-EmergenCPayload.ps1 -Download
+.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
+.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Printing -Folder Printing -Apply</pre>
+  <p>Re-extraction preserves <code>data</code>, <code>data_dir</code>, OpenSCAD's <code>libraries</code> and each <code>Start-*.cmd</code> launcher, so settings survive tool updates. The OpenSCAD update check follows the release-candidate directory; the current stable (2026.11) will need a manual version bump when it replaces RC1.</p>
+
+  <p class="sub">Original EmergenC content (this page, the guide, the OpenSCAD models and the launchers) is CC0-1.0. Bundled tools keep their upstream licenses (GPL, LGPL, AGPL, BSD, and their bundled notices in each folder).</p>
+</body>
+</html>

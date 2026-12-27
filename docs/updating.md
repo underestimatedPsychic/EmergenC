@@ -9,8 +9,10 @@ Related: [payload.md](payload.md) · [offline-content.md](offline-content.md) ·
 `Update-EmergenCAll.ps1` reads the payload manifest and uses each item's `updateCheck` recipe to find newer versions:
 
 1. **Check** — queries the latest upstream version for every item that has an `updateCheck`:
-   - `github` — latest GitHub release (or first release in the list with a matching asset, for example llama.cpp), picking the asset that matches `assetPattern`;
-   - `urlRegex` — a version regex on a directory index or vendor page, then builds the new URL from `urlTemplate`;
+   - `github` — latest GitHub release (or first release in the list with a matching asset, for example llama.cpp), picking the asset that matches `assetPattern`; with `tagArchive: true`, releases that ship no assets use the tag's source tarball instead (optional `urlTemplate`/`fileNameTemplate`);
+   - `githubCommit` — latest commit on a GitHub branch (version = commit date); used for docs pinned to a commit, e.g. PowerShell-Docs;
+   - `urlRegex` — a version regex on a directory index or vendor page, then builds the new URL from `urlTemplate` (optional `fileNameTemplate`);
+   - `vscodeMarketplace` — latest version of a VS Code Marketplace extension (downloads the gzip-encoded VSIX);
    - `npm` — latest registry version for vendored JS libraries (`pmtiles`, `@protomaps/basemaps`);
    - `protomaps` — latest dated Protomaps Basemap daily build for the map extract.
 2. **Select** — shows the numbered candidates (`Current -> Latest`) and asks which to apply. Interactive prompt by default; non-interactive via `-Select`.
@@ -52,6 +54,10 @@ The orchestrator updates the manifest and staging only. Deploy to the drive with
 # /Apps folders (extract/reinstall portable apps from cache)
 .\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Apps -Apply
 
+# /Dev and /Printing tool platforms (extract/reinstall from cache; data dirs and launchers are preserved)
+.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
+.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Printing -Folder Printing -Apply
+
 # Other payload folders (ISO, AI, Kiwix, Recovery, ESP32, Maps, Radio, Docs)
 .\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
 
@@ -79,6 +85,7 @@ Items with no `updateCheck` recipe are listed under `Manual/no update check` wit
 - `hxd` — the official `mh-nexus.de` site returned 502; the pinned package is the PortableApps-format dev build.
 - `occt` — version is rendered client-side on the OCCT site.
 - `emsisoft-emergency-kit`, `adwcleaner`, `sysinternals-suite` — evergreen URLs with no version string to compare; check the page or file metadata manually.
+- `dev-docset-python`, `dev-docset-nodejs`, `dev-docset-bash`, `dev-docset-cmake`, `dev-docset-sqlite` — rolling Dash/Zeal docset feeds without a versioned URL; re-pin the snapshot when a download fails its SHA-256 check.
 - `pending-pin` / `pending-selection` / `operator-supplied` items (SystemRescue, ESP32 tools/firmware, AI models, Windows ISO) are skipped until pinned/selected.
 
 ## Adding an updateCheck recipe
@@ -87,12 +94,15 @@ Add an `updateCheck` object to a manifest item:
 
 ```json
 "updateCheck": { "type": "github", "repo": "owner/repo", "assetPattern": "^name-[\\d.]+\\.exe$", "versionStrip": "^v" }
-"updateCheck": { "type": "urlRegex", "url": "https://vendor/page", "pattern": "Version (?<v>\\d+\\.\\d+)", "urlTemplate": "https://vendor/file-{v}.zip" }
+"updateCheck": { "type": "github", "repo": "BelfrySCAD/BOSL2", "tagArchive": true, "versionStrip": "^v", "urlTemplate": "https://codeload.github.com/BelfrySCAD/BOSL2/tar.gz/refs/tags/v{v}", "fileNameTemplate": "BOSL2-{v}.tar.gz" }
+"updateCheck": { "type": "githubCommit", "repo": "MicrosoftDocs/PowerShell-Docs", "ref": "main", "fileNameTemplate": "PowerShell-Docs-{v}.tar.gz" }
+"updateCheck": { "type": "urlRegex", "url": "https://vendor/page", "pattern": "Version (?<v>\\d+\\.\\d+)", "urlTemplate": "https://vendor/file-{v}.zip", "fileNameTemplate": "vendor-{v}.zip" }
+"updateCheck": { "type": "vscodeMarketplace", "extensionId": "ms-python.python" }
 "updateCheck": { "type": "npm", "package": "package-name", "entry": "dist/file.js" }
 "updateCheck": { "type": "protomaps", "maxZoom": 5 }
 ```
 
-Optional `urlRegex` fields: `versionFilter` (regex to reject unwanted branches, e.g. betas), `versionTransform` (`underscoreToDot`), and `{v_us}` in `urlTemplate` (version dots replaced with underscores). `github` supports `releaseList` (scan recent releases for a matching asset, needed for llama.cpp's build tags) and `zipEntry` (extract a single file from the release zip into a `repo` content file).
+Optional `urlRegex` fields: `versionFilter` (regex to reject unwanted branches, e.g. betas), `versionTransform` (`underscoreToDot`), and `{v_us}` in `urlTemplate` (version dots replaced with underscores). `github` supports `releaseList` (scan recent releases for a matching asset, needed for llama.cpp's build tags), `zipEntry` (extract a single file from the release zip into a `repo` content file) and `tagArchive` (source tarball for tags without release assets). Items decoded after download (Marketplace VSIX) carry `"encoding": "gzip"` on the manifest item, which `Get-EmergenCPayload.ps1` and the orchestrator both honour.
 
 ## Tests
 

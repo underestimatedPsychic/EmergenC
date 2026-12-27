@@ -80,6 +80,13 @@ License column notes:
 | C/C++ extension (VSIX) | 1.36.0 | marketplace.visualstudio.com | Microsoft Software License Terms (proprietary); VS Marketplace Terms of Use | No — payload only | Use with w64devkit on `/Dev` |
 | C# extension (VSIX) + .NET Install Tool (VSIX) | 11.17.17 / 3.2.0 | marketplace.visualstudio.com | MIT (.NET Foundation) | No — payload only | Needs a local .NET runtime; point at `/Dev/dotnet` |
 | llama-vscode (VSIX) | 0.0.82 | marketplace.visualstudio.com | MIT | No — payload only | Local fill-in-the-middle autocomplete client for llama.cpp |
+| OpenSCAD | 2026.11-RC1 | files.openscad.org/rc | GPL-2.0 | No — payload only | Official signed release candidate (last GitHub stable is 2021.01); includes `openscad.com`; prefers the registry key `HKCU\Software\OpenSCAD` (no portable mode) |
+| BOSL2 (OpenSCAD library) | 2.0.794 | github.com/BelfrySCAD/BOSL2 | BSD-2-Clause | No — payload only | Extracted under `OpenSCAD\libraries\BOSL2`; includes examples/tutorials/tests |
+| FreeCAD | 26.3 | github.com/FreeCAD/FreeCAD | LGPL-2.1-or-later | No — payload only | Windows x64 `.7z`; includes `bin\freecadcmd.exe`; `FREECAD_USER_HOME` keeps user data on the drive |
+| OrcaSlicer | 2.5.5 | github.com/OrcaSlicer/OrcaSlicer | AGPL-3.0 | No — payload only | Windows x64 portable zip; `data_dir` next to the exe or `--datadir` keeps profiles/config portable; repo moved from SoftFever/OrcaSlicer |
+| MeshLab | 2025.07d | github.com/cnr-isti-vclab/meshlab | GPL-3.0 | No — payload only | Windows x64 zip; preferences in `HKCU\Software\VCG`; no `meshlabserver` since 2020.12 |
+| Blender | 4.5.18 LTS / 5.3.1 | download.blender.org/release | GPL-3.0-or-later | No — payload only | Windows x64 portable zip; `BLENDER_USER_*` env vars keep config/scripts/extensions on the drive; 3D Print Toolbox is an extension in 4.2+ (not bundled) |
+| EmergenC printing content (`content/Printing`: README, guide, 5 OpenSCAD models, launchers) | 1.0 | this repository (`content/Printing/`) | CC0-1.0 | Yes — original content | Parametric washer/funnel/knob/hose-adapter/tolerance gauge models; launchers keep app data on the drive |
 
 ## Rules
 

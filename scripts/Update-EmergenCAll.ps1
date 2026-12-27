@@ -6,7 +6,9 @@
     Stage 6 update orchestrator. Default flow:
 
     1. Check every manifest item that declares an updateCheck recipe:
-       - github        : latest GitHub release asset (or first release in the list with a matching asset)
+       - github        : latest GitHub release asset (or first release in the list with a matching
+                         asset); with tagArchive true, the tag's source tarball is used instead of a
+                         release asset (optional urlTemplate/fileNameTemplate)
        - githubCommit  : latest commit on a GitHub branch (for docs pinned to a commit)
        - urlRegex      : version regex on a directory index or landing page (optional fileNameTemplate)
        - vscodeMarketplace : latest Visual Studio Marketplace extension version (VSIX)
@@ -200,20 +202,33 @@ function Get-EmergenCLatestFromGitHub {
     $releases = @($gitHubResponseCache[$apiPath])
     foreach ($release in $releases) {
         if ($Check.tagPattern -and ([string]$release.tag_name) -notmatch $Check.tagPattern) { continue }
+        $tag = [string]$release.tag_name
+        $isTagArchive = [bool]$Check.tagArchive
         $asset = @($release.assets | Where-Object { ([string]$_.name) -match $Check.assetPattern } | Select-Object -First 1)
-        if ($asset.Count -eq 0) { continue }
-        $version = [string]$release.tag_name
+        if (-not $isTagArchive -and $asset.Count -eq 0) { continue }
+        $version = $tag
         if ($Check.versionStrip) { $version = $version -replace ([string]$Check.versionStrip), '' }
         if ($Check.versionRegex) {
-            $match = [regex]::Match([string]$release.tag_name, [string]$Check.versionRegex)
+            $match = [regex]::Match($tag, [string]$Check.versionRegex)
             if ($match.Success -and $match.Groups['v'].Success) { $version = $match.Groups['v'].Value }
+        }
+        if ($isTagArchive) {
+            $url = if ($Check.urlTemplate) { Format-EmergenCUrlTemplate -Template ([string]$Check.urlTemplate) -Version $version } else { "https://codeload.github.com/$($Check.repo)/tar.gz/refs/tags/$tag" }
+            $fileName = if ($Check.fileNameTemplate) { Format-EmergenCUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $version } else { "{0}-{1}.tar.gz" -f $Check.repo.Split('/')[-1], $version }
+            return [PSCustomObject]@{
+                Version  = $version
+                Url      = $url
+                FileName = $fileName
+                Size     = $null
+                Detail   = ("GitHub {0} tag {1} (source archive)" -f $Check.repo, $tag)
+            }
         }
         return [PSCustomObject]@{
             Version  = $version
             Url      = [string]$asset[0].browser_download_url
             FileName = [string]$asset[0].name
             Size     = [long]$asset[0].size
-            Detail   = ("GitHub {0} release {1}" -f $Check.repo, $release.tag_name)
+            Detail   = ("GitHub {0} release {1}" -f $Check.repo, $tag)
         }
     }
     throw "No matching asset for pattern '$($Check.assetPattern)' in the checked releases."

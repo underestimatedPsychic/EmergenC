@@ -1775,6 +1775,374 @@
       "sizeMb": 0.0,
       "license": "CC0-1.0",
       "status": "repo"
+    },
+    {
+      "id": "printing-openscad",
+      "folder": "Printing",
+      "fileName": "OpenSCAD-2026.11-RC1-x86-64.zip",
+      "version": "2026.11-RC1",
+      "url": "https://files.openscad.org/rc/OpenSCAD-2026.11-RC1-x86-64.zip",
+      "sha256": "539ef876d7f6fc3cda3b831938be33b31c6750defa5cdfd49a22df1dd5f39ac1",
+      "sizeMb": 67,
+      "license": "GPL-2.0",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "installType": "zip",
+      "targetFolder": "OpenSCAD",
+      "stripRoot": true,
+      "preserve": [
+        "libraries",
+        "data",
+        "Start-OpenSCAD.cmd"
+      ],
+      "launch": "openscad.exe",
+      "notes": "Official 2026.11 release candidate (signed; the last GitHub stable release is 2021.01). Includes openscad.com for CLI rendering. Start-OpenSCAD.cmd (repo item) redirects LOCALAPPDATA to data\\ so Qt caches stay on the drive; preferences remain in HKCU\\Software\\OpenSCAD (no portable mode upstream).",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://files.openscad.org/rc/",
+        "pattern": "OpenSCAD-(?<v>[\\d.]+(?:-RC\\d+)?)-x86-64\\.zip",
+        "urlTemplate": "https://files.openscad.org/rc/OpenSCAD-{v}-x86-64.zip",
+        "fileNameTemplate": "OpenSCAD-{v}-x86-64.zip"
+      }
+    },
+    {
+      "id": "printing-orcaslicer",
+      "folder": "Printing",
+      "fileName": "OrcaSlicer_Windows_V2.5.5_x64_portable.zip",
+      "version": "2.5.5",
+      "url": "https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v2.5.5/OrcaSlicer_Windows_V2.5.5_x64_portable.zip",
+      "sha256": "19c4abb7d29fc779bdd40c5cd3c2e2ec4b9f02dec4ca3f14325f6677e58a4a3e",
+      "sizeMb": 195,
+      "license": "AGPL-3.0",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "installType": "zip",
+      "targetFolder": "OrcaSlicer",
+      "preserve": [
+        "data_dir",
+        "Start-OrcaSlicer.cmd"
+      ],
+      "launch": "orca-slicer.exe",
+      "notes": "Portable zip. A folder named data_dir next to orca-slicer.exe makes OrcaSlicer keep profiles and preferences on the drive. Start-OrcaSlicer.cmd (repo item) also passes --datadir and redirects the WebView2 cache into data_dir. Ships printer profiles for Prusa, Bambu Lab, Creality, Voron and many others.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "OrcaSlicer/OrcaSlicer",
+        "tagPattern": "^v[\\d.]+$",
+        "assetPattern": "^OrcaSlicer_Windows_[Vv]?[\\d.]+_x64_portable\\.zip$",
+        "versionStrip": "^v"
+      }
+    },
+    {
+      "id": "printing-freecad",
+      "folder": "Printing",
+      "fileName": "FreeCAD_26.3-Windows-x86_64.7z",
+      "version": "26.3",
+      "url": "https://github.com/FreeCAD/FreeCAD/releases/download/26.3/FreeCAD_26.3-Windows-x86_64.7z",
+      "sha256": "097f7bb05e43770583599ed9f079ae3a70649be23a776fa7c426cb33c3413a5a",
+      "sizeMb": 345,
+      "license": "LGPL-2.1-or-later",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "installType": "7z",
+      "targetFolder": "FreeCAD",
+      "stripRoot": true,
+      "preserve": [
+        "data",
+        "Start-FreeCAD.cmd"
+      ],
+      "launch": "bin\\freecad.exe",
+      "notes": "Parametric CAD (Part Design, Sketcher, Mesh workbench, TechDraw). bin\\freecadcmd.exe is the console build for scripting. Start-FreeCAD.cmd (repo item) sets FREECAD_USER_HOME so user.cfg, addons and cache stay under FreeCAD\\data.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "FreeCAD/FreeCAD",
+        "tagPattern": "^[\\d.]+$",
+        "assetPattern": "^FreeCAD_[\\d.]+-Windows-x86_64\\.7z$"
+      }
+    },
+    {
+      "id": "printing-meshlab",
+      "folder": "Printing",
+      "fileName": "MeshLab2025.07d-windows_x86_64.zip",
+      "version": "2025.07d",
+      "url": "https://github.com/cnr-isti-vclab/meshlab/releases/download/MeshLab-2025.07/MeshLab2025.07d-windows_x86_64.zip",
+      "sha256": "c577e40510944f83471d07314ff8f6d27b207ca9781abf7c81763697dfc5bd21",
+      "sizeMb": 76,
+      "license": "GPL-3.0",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "installType": "zip",
+      "targetFolder": "MeshLab",
+      "preserve": [
+        "Start-MeshLab.cmd"
+      ],
+      "launch": "meshlab.exe",
+      "notes": "GUI mesh inspection and repair (holes, non-manifold edges, normals, decimation). No meshlabserver since 2020.12; use the GUI filters or the Python pymeshlab module. Preferences live in HKCU\\Software\\VCG.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "cnr-isti-vclab/meshlab",
+        "versionRegex": "MeshLab-(?<v>[\\d.]+)",
+        "assetPattern": "^MeshLab[\\d.]+d?-windows_x86_64\\.zip$"
+      }
+    },
+    {
+      "id": "printing-blender-4-5",
+      "folder": "Printing",
+      "fileName": "blender-4.5.18-windows-x64.zip",
+      "version": "4.5.18",
+      "url": "https://download.blender.org/release/Blender4.5/blender-4.5.18-windows-x64.zip",
+      "sha256": "a30713554b8fe83e92114d7792a75cbc5204333b6edd886852c82195572a6c34",
+      "sizeMb": 380,
+      "license": "GPL-3.0-or-later",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "installType": "zip",
+      "targetFolder": "Blender-4.5",
+      "stripRoot": true,
+      "preserve": [
+        "data",
+        "Start-Blender-4.5.cmd"
+      ],
+      "launch": "blender.exe",
+      "notes": "LTS line. Start-Blender-4.5.cmd (repo item) sets BLENDER_USER_CONFIG/SCRIPTS/DATAFILES/EXTENSIONS under Blender-4.5\\data so no AppData is written.",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://download.blender.org/release/Blender4.5/",
+        "pattern": "blender-(?<v>4\\.5\\.\\d+)-windows-x64\\.zip",
+        "urlTemplate": "https://download.blender.org/release/Blender4.5/blender-{v}-windows-x64.zip",
+        "fileNameTemplate": "blender-{v}-windows-x64.zip"
+      }
+    },
+    {
+      "id": "printing-blender-5-3",
+      "folder": "Printing",
+      "fileName": "blender-5.3.1-windows-x64.zip",
+      "version": "5.3.1",
+      "url": "https://download.blender.org/release/Blender5.3/blender-5.3.1-windows-x64.zip",
+      "sha256": "7545c1e6e505297e8ba63d2cd6939daeba6c90c91946a8f6b7ef741e334b8005",
+      "sizeMb": 406,
+      "license": "GPL-3.0-or-later",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "installType": "zip",
+      "targetFolder": "Blender-5.3",
+      "stripRoot": true,
+      "preserve": [
+        "data",
+        "Start-Blender-5.3.cmd"
+      ],
+      "launch": "blender.exe",
+      "notes": "Current release line. Start-Blender-5.3.cmd (repo item) sets BLENDER_USER_CONFIG/SCRIPTS/DATAFILES/EXTENSIONS under Blender-5.3\\data so no AppData is written.",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://download.blender.org/release/Blender5.3/",
+        "pattern": "blender-(?<v>5\\.3\\.\\d+)-windows-x64\\.zip",
+        "urlTemplate": "https://download.blender.org/release/Blender5.3/blender-{v}-windows-x64.zip",
+        "fileNameTemplate": "blender-{v}-windows-x64.zip"
+      }
+    },
+    {
+      "id": "printing-bosl2",
+      "folder": "Printing",
+      "fileName": "BOSL2-2.0.794.tar.gz",
+      "version": "2.0.794",
+      "url": "https://codeload.github.com/BelfrySCAD/BOSL2/tar.gz/refs/tags/v2.0.794",
+      "sha256": "419d1115f0f2444d3046e44cec139d70870c5380e5e0d36790129c119c6b1550",
+      "sizeMb": 7,
+      "license": "BSD-2-Clause",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "installType": "tar",
+      "targetFolder": "OpenSCAD/libraries/BOSL2",
+      "stripComponents": 1,
+      "notes": "BOSL2 OpenSCAD library (threads, gears, shapes, rounding). Extracted under OpenSCAD\\libraries so include <BOSL2/std.scad> resolves without OPENSCADPATH.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "BelfrySCAD/BOSL2",
+        "tagArchive": true,
+        "versionStrip": "^v",
+        "urlTemplate": "https://codeload.github.com/BelfrySCAD/BOSL2/tar.gz/refs/tags/v{v}",
+        "fileNameTemplate": "BOSL2-{v}.tar.gz"
+      }
+    },
+    {
+      "id": "printing-start-here",
+      "folder": "Printing",
+      "fileName": "Start-Here.cmd",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/Start-Here.cmd",
+      "sha256": "75a970ebab2c6b9e6e281e9e7b0d59f0de8f448e61aaebb65817d0e57136fefb",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-readme",
+      "folder": "Printing",
+      "fileName": "README.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/README.html",
+      "sha256": "2ddf35b223105ad203dfb8f4a5188429f8c1d2178ebe622eeb5326ce889b20ee",
+      "sizeMb": 0.01,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-guide",
+      "folder": "Printing",
+      "fileName": "Printing-Guide.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/Printing-Guide.html",
+      "sha256": "547d0d1d6932abb30eb25e3285fcb5ba1f1b362291b07f43cccbdeddd33978a4",
+      "sizeMb": 0.02,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-models-readme",
+      "folder": "Printing/Models",
+      "fileName": "README.md",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/Models/README.md",
+      "sha256": "17727cc8b4ce3bf402aaeb094fa76678e31a303709b31ee9cfb2f059f0a58d10",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-model-spacer",
+      "folder": "Printing/Models",
+      "fileName": "spacer_washer.scad",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/Models/spacer_washer.scad",
+      "sha256": "dd86c2f5054ffc6685eb650180e40432fba9f418ab5d828566d6556a2d0211a5",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-model-funnel",
+      "folder": "Printing/Models",
+      "fileName": "funnel.scad",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/Models/funnel.scad",
+      "sha256": "d32746d69afbab43394c2027078e2557e08bee99f5a487a25d0b95a18515972b",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-model-knob",
+      "folder": "Printing/Models",
+      "fileName": "replacement_knob.scad",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/Models/replacement_knob.scad",
+      "sha256": "2ce211f05d931ff34e5862328d71663602863306d4eb067a14cf0b870925e5f9",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-model-hose-adapter",
+      "folder": "Printing/Models",
+      "fileName": "hose_bottle_adapter.scad",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/Models/hose_bottle_adapter.scad",
+      "sha256": "6ca6f14b4a4542ea06a3e768da55430edb7b46d614acf0390cf7c6418be1e236",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-model-tolerance-gauge",
+      "folder": "Printing/Models",
+      "fileName": "tolerance_gauge.scad",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/Models/tolerance_gauge.scad",
+      "sha256": "002315fe14db6e130ff8b1d6f207983c37fb8c8e8a2ba414f2425c2d81530a7c",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-launcher-openscad",
+      "folder": "Printing/OpenSCAD",
+      "fileName": "Start-OpenSCAD.cmd",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/OpenSCAD/Start-OpenSCAD.cmd",
+      "sha256": "7a17cca473133718546ee88bcc53cccfa9d8951141f0f7df285214ddf5233d03",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-launcher-orcaslicer",
+      "folder": "Printing/OrcaSlicer",
+      "fileName": "Start-OrcaSlicer.cmd",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/OrcaSlicer/Start-OrcaSlicer.cmd",
+      "sha256": "92c376857f8f3495a0f7a494bfdcf4a81c2b5fd48b44a78f48beb1e0580c0274",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-launcher-freecad",
+      "folder": "Printing/FreeCAD",
+      "fileName": "Start-FreeCAD.cmd",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/FreeCAD/Start-FreeCAD.cmd",
+      "sha256": "a8a66740d2c04b7869af094e616d8ff12338f120c3148d7b40b81c52d76e181c",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-launcher-blender-4-5",
+      "folder": "Printing/Blender-4.5",
+      "fileName": "Start-Blender-4.5.cmd",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/Blender-4.5/Start-Blender-4.5.cmd",
+      "sha256": "8353d661d78b96145a7f535906c1d801de552213f2d0e1d85211d41a34cccec2",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-launcher-blender-5-3",
+      "folder": "Printing/Blender-5.3",
+      "fileName": "Start-Blender-5.3.cmd",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/Blender-5.3/Start-Blender-5.3.cmd",
+      "sha256": "8353d661d78b96145a7f535906c1d801de552213f2d0e1d85211d41a34cccec2",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "printing-launcher-meshlab",
+      "folder": "Printing/MeshLab",
+      "fileName": "Start-MeshLab.cmd",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Printing/MeshLab/Start-MeshLab.cmd",
+      "sha256": "2bba7fbf4e516aa033d415ade81049e610a86c0bc751af492f5ba48b8d0d703d",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
     }
   ]
 }
