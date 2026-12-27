@@ -6,10 +6,12 @@
     Stage 6 update orchestrator. Default flow:
 
     1. Check every manifest item that declares an updateCheck recipe:
-       - github    : latest GitHub release asset (or first release in the list with a matching asset)
-       - urlRegex  : version regex on a directory index or landing page
-       - npm       : latest npm package version
-       - protomaps : latest Protomaps Basemap daily build
+       - github        : latest GitHub release asset (or first release in the list with a matching asset)
+       - githubCommit  : latest commit on a GitHub branch (for docs pinned to a commit)
+       - urlRegex      : version regex on a directory index or landing page (optional fileNameTemplate)
+       - vscodeMarketplace : latest Visual Studio Marketplace extension version (VSIX)
+       - npm           : latest npm package version
+       - protomaps     : latest Protomaps Basemap daily build
     2. Print the update candidates (Current -> Latest).
     3. Let the operator select which updates to apply: interactive prompt by default,
        or non-interactive with -Select (numbers, ranges, ids, all, none).
@@ -231,12 +233,71 @@ function Get-EmergenCLatestFromUrlRegex {
     $latest = Get-EmergenCMaxVersion -Versions $versions
     if ([string]::IsNullOrWhiteSpace($latest)) { throw "Pattern did not match a version at $($Check.url)" }
     $url = Format-EmergenCUrlTemplate -Template ([string]$Check.urlTemplate) -Version $latest
+    $fileName = if ($Check.fileNameTemplate) { Format-EmergenCUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $latest } else { Get-EmergenCFileNameFromUrl -Url $url }
     return [PSCustomObject]@{
         Version  = $latest
         Url      = $url
-        FileName = Get-EmergenCFileNameFromUrl -Url $url
+        FileName = $fileName
         Size     = $null
         Detail   = ("page {0}" -f $Check.url)
+    }
+}
+
+function Get-EmergenCLatestFromGitHubCommit {
+    param([Parameter(Mandatory)]$Check)
+    $headers = @{ 'User-Agent' = 'EmergenC-update-check'; 'Accept' = 'application/vnd.github+json' }
+    if (-not [string]::IsNullOrWhiteSpace($GitHubToken)) { $headers['Authorization'] = "Bearer $GitHubToken" }
+    $ref = if ($Check.ref) { [string]$Check.ref } else { 'main' }
+    $apiPath = "/repos/{0}/commits/{1}" -f $Check.repo, $ref
+    if (-not $gitHubResponseCache.ContainsKey($apiPath)) {
+        $gitHubResponseCache[$apiPath] = Invoke-RestMethod -Uri ("https://api.github.com" + $apiPath) -Headers $headers -TimeoutSec $TimeoutSec
+    }
+    $commit = $gitHubResponseCache[$apiPath]
+    $sha = [string]$commit.sha
+    if ([string]::IsNullOrWhiteSpace($sha)) { throw "No commit returned for $($Check.repo)@$ref" }
+    $version = ([datetime]$commit.commit.committer.date).ToUniversalTime().ToString('yyyy-MM-dd')
+    $url = "https://codeload.github.com/$($Check.repo)/tar.gz/$sha"
+    $fileName = if ($Check.fileNameTemplate) { Format-EmergenCUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $version } else { "{0}-{1}.tar.gz" -f $Check.repo.Split('/')[-1], $sha.Substring(0, 8) }
+    return [PSCustomObject]@{
+        Version  = $version
+        Url      = $url
+        FileName = $fileName
+        Size     = $null
+        Detail   = ("GitHub {0}@{1} commit {2}" -f $Check.repo, $ref, $sha.Substring(0, 8))
+    }
+}
+
+function Get-EmergenCLatestFromVSCodeMarketplace {
+    param([Parameter(Mandatory)]$Check)
+    $extensionId = [string]$Check.extensionId
+    if ([string]::IsNullOrWhiteSpace($extensionId) -or $extensionId -notmatch '^[^.]+\.') { throw "vscodeMarketplace requires extensionId like 'publisher.name'." }
+    $body = @{
+        filters     = @(@{ criteria = @(@{ filterType = 7; value = $extensionId }); pageSize = 1; pageNumber = 1 })
+        assetTypes  = @()
+        flags       = 914
+    } | ConvertTo-Json -Depth 6
+    $headers = @{ 'User-Agent' = 'EmergenC-update-check'; 'Accept' = 'application/json;api-version=7.2-preview.1' }
+    $response = Invoke-RestMethod -Uri 'https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery' -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec $TimeoutSec
+    $results = @($response.results)
+    if ($results.Count -eq 0) { throw "Marketplace returned no results for $extensionId." }
+    $extensions = @($results[0].extensions)
+    if ($extensions.Count -eq 0) { throw "Extension $extensionId was not found on the Marketplace." }
+    $versions = @($extensions[0].versions)
+    if ($versions.Count -eq 0) { throw "Extension $extensionId has no published versions." }
+    $version = [string]$versions[0].version
+    $publisher = [string]$extensions[0].publisher.publisherName
+    $name = [string]$extensions[0].extensionName
+    if ([string]::IsNullOrWhiteSpace($publisher) -or [string]::IsNullOrWhiteSpace($name)) {
+        $publisher = ($extensionId -split '\.')[0]
+        $name = $extensionId.Substring($publisher.Length + 1)
+    }
+    $url = "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/$publisher/vsextensions/$name/$version/vspackage"
+    return [PSCustomObject]@{
+        Version  = $version
+        Url      = $url
+        FileName = "$publisher.$name-$version.vsix"
+        Size     = $null
+        Detail   = ("Marketplace {0}" -f $extensionId)
     }
 }
 
@@ -284,11 +345,13 @@ function Get-EmergenCUpdateInfo {
     $current = [string]$Item.version
     try {
         switch ([string]$check.type) {
-            'github'    { $latest = Get-EmergenCLatestFromGitHub -Check $check }
-            'urlRegex'  { $latest = Get-EmergenCLatestFromUrlRegex -Check $check }
-            'npm'       { $latest = Get-EmergenCLatestFromNpm -Check $check }
-            'protomaps' { $latest = Get-EmergenCLatestFromProtomaps -Check $check }
-            default     { throw "Unknown updateCheck type '$($check.type)'." }
+            'github'            { $latest = Get-EmergenCLatestFromGitHub -Check $check }
+            'githubCommit'      { $latest = Get-EmergenCLatestFromGitHubCommit -Check $check }
+            'urlRegex'          { $latest = Get-EmergenCLatestFromUrlRegex -Check $check }
+            'vscodeMarketplace' { $latest = Get-EmergenCLatestFromVSCodeMarketplace -Check $check }
+            'npm'               { $latest = Get-EmergenCLatestFromNpm -Check $check }
+            'protomaps'         { $latest = Get-EmergenCLatestFromProtomaps -Check $check }
+            default             { throw "Unknown updateCheck type '$($check.type)'." }
         }
         $status = if ((Compare-EmergenCVersion -Left $latest.Version -Right $current) -gt 0) { 'UpdateAvailable' } else { 'UpToDate' }
         return [PSCustomObject]@{ Id = [string]$Item.id; Current = $current; Latest = [string]$latest.Version; Status = $status; Detail = [string]$latest.Detail; Type = [string]$check.type; Url = [string]$latest.Url; FileName = [string]$latest.FileName; Size = $latest.Size }
@@ -305,6 +368,52 @@ function Save-EmergenCDownload {
     if (Test-Path -LiteralPath $part) { Remove-Item -LiteralPath $part -Force }
     Invoke-WebRequest -Uri $Url -OutFile $part -UseBasicParsing -TimeoutSec 7200
     Move-Item -LiteralPath $part -Destination $Destination -Force
+}
+
+function Expand-EmergenCGzipFile {
+    param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination)
+    $input = [System.IO.File]::OpenRead($Source)
+    try {
+        $gzip = New-Object System.IO.Compression.GZipStream($input, [System.IO.Compression.CompressionMode]::Decompress)
+        try {
+            $output = [System.IO.File]::Create($Destination)
+            try { $gzip.CopyTo($output) } finally { $output.Close() }
+        } finally { $gzip.Close() }
+    } finally { $input.Close() }
+}
+
+function Get-EmergenCDecodedDownload {
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$FileName, [switch]$Gzip)
+    $cached = Join-Path $resolvedCache $FileName
+    Save-EmergenCDownload -Url $Url -Destination $cached
+    if ($Gzip.IsPresent) {
+        $unpacked = "$cached.unpacked"
+        Expand-EmergenCGzipFile -Source $cached -Destination $unpacked
+        Move-Item -LiteralPath $unpacked -Destination $cached -Force
+    }
+    $fileInfo = Get-Item -LiteralPath $cached
+    $hash = (Get-FileHash -LiteralPath $cached -Algorithm SHA256).Hash.ToLowerInvariant()
+    return [PSCustomObject]@{ Path = $cached; SizeMb = [math]::Round($fileInfo.Length / 1MB, 1); Hash = $hash }
+}
+
+function Invoke-EmergenCFilePinUpdate {
+    param([Parameter(Mandatory)]$Update, [Parameter(Mandatory)]$Item, [switch]$Gzip)
+    $oldFileName = [string]$Item.fileName
+    $download = Get-EmergenCDecodedDownload -Url $Update.Url -FileName $Update.FileName -Gzip:$Gzip
+    Set-EmergenCManifestValue -Item $Item -Name 'fileName' -Value $Update.FileName
+    Set-EmergenCManifestValue -Item $Item -Name 'version' -Value $Update.Latest
+    Set-EmergenCManifestValue -Item $Item -Name 'url' -Value $Update.Url
+    Set-EmergenCManifestValue -Item $Item -Name 'sha256' -Value $download.Hash
+    Set-EmergenCManifestValue -Item $Item -Name 'sizeMb' -Value $download.SizeMb
+    Set-EmergenCManifestValue -Item $Item -Name 'status' -Value 'pinned'
+    Set-EmergenCManifestValue -Item $Item -Name 'checksumSource' -Value 'computed-at-pin'
+    if ($Item.launch -and ([string]$Item.launch -eq $oldFileName)) { Set-EmergenCManifestValue -Item $Item -Name 'launch' -Value $Update.FileName }
+    Copy-EmergenCStagedFile -Item $Item -SourceFile $download.Path | Out-Null
+    if ($oldFileName -and $oldFileName -ne $Update.FileName) {
+        $stale = Join-Path (Join-Path $resolvedStaging (([string]$Item.folder) -replace '/', '\')) $oldFileName
+        if (Test-Path -LiteralPath $stale -PathType Leaf) { Remove-Item -LiteralPath $stale -Force -ErrorAction SilentlyContinue }
+    }
+    return ("downloaded {0} ({1} MB)" -f $Update.FileName, $download.SizeMb)
 }
 
 function Get-EmergenC7zPath {
@@ -385,20 +494,7 @@ function Invoke-EmergenCUpdateItem {
                 Copy-EmergenCStagedFile -Item $Item -SourceFile $contentPath | Out-Null
                 $detail = "updated content $($Item.sourcePath) from $(Split-Path -Leaf $zipPath)"
             } else {
-                $cached = Join-Path $resolvedCache $Update.FileName
-                Save-EmergenCDownload -Url $Update.Url -Destination $cached
-                $fileInfo = Get-Item -LiteralPath $cached
-                $hash = (Get-FileHash -LiteralPath $cached -Algorithm SHA256).Hash.ToLowerInvariant()
-                Set-EmergenCManifestValue -Item $Item -Name 'fileName' -Value $Update.FileName
-                Set-EmergenCManifestValue -Item $Item -Name 'version' -Value $Update.Latest
-                Set-EmergenCManifestValue -Item $Item -Name 'url' -Value $Update.Url
-                Set-EmergenCManifestValue -Item $Item -Name 'sha256' -Value $hash
-                Set-EmergenCManifestValue -Item $Item -Name 'sizeMb' -Value ([math]::Round($fileInfo.Length / 1MB, 1))
-                Set-EmergenCManifestValue -Item $Item -Name 'status' -Value 'pinned'
-                Set-EmergenCManifestValue -Item $Item -Name 'checksumSource' -Value 'computed-at-pin'
-                if ($Item.launch -and ([string]$Item.launch -eq $oldFileName)) { Set-EmergenCManifestValue -Item $Item -Name 'launch' -Value $Update.FileName }
-                Copy-EmergenCStagedFile -Item $Item -SourceFile $cached | Out-Null
-                $detail = "downloaded $($Update.FileName) ($([math]::Round($fileInfo.Length / 1MB, 1)) MB)"
+                $detail = Invoke-EmergenCFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
             }
         }
         'npm' {
@@ -425,20 +521,13 @@ function Invoke-EmergenCUpdateItem {
             $detail = "updated content $($Item.sourcePath) from npm $($check.package)"
         }
         'urlRegex' {
-            $cached = Join-Path $resolvedCache $Update.FileName
-            Save-EmergenCDownload -Url $Update.Url -Destination $cached
-            $fileInfo = Get-Item -LiteralPath $cached
-            $hash = (Get-FileHash -LiteralPath $cached -Algorithm SHA256).Hash.ToLowerInvariant()
-            Set-EmergenCManifestValue -Item $Item -Name 'fileName' -Value $Update.FileName
-            Set-EmergenCManifestValue -Item $Item -Name 'version' -Value $Update.Latest
-            Set-EmergenCManifestValue -Item $Item -Name 'url' -Value $Update.Url
-            Set-EmergenCManifestValue -Item $Item -Name 'sha256' -Value $hash
-            Set-EmergenCManifestValue -Item $Item -Name 'sizeMb' -Value ([math]::Round($fileInfo.Length / 1MB, 1))
-            Set-EmergenCManifestValue -Item $Item -Name 'status' -Value 'pinned'
-            Set-EmergenCManifestValue -Item $Item -Name 'checksumSource' -Value 'computed-at-pin'
-            if ($Item.launch -and ([string]$Item.launch -eq $oldFileName)) { Set-EmergenCManifestValue -Item $Item -Name 'launch' -Value $Update.FileName }
-            Copy-EmergenCStagedFile -Item $Item -SourceFile $cached | Out-Null
-            $detail = "downloaded $($Update.FileName) ($([math]::Round($fileInfo.Length / 1MB, 1)) MB)"
+            $detail = Invoke-EmergenCFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
+        }
+        'githubCommit' {
+            $detail = Invoke-EmergenCFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
+        }
+        'vscodeMarketplace' {
+            $detail = Invoke-EmergenCFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
         }
         'protomaps' {
             $mapName = [System.IO.Path]::GetFileNameWithoutExtension([string]$Item.fileName)

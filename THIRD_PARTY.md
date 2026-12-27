@@ -60,6 +60,26 @@ License column notes:
 | Organic Maps (Android APK) | 2026.12.26-2-android | github.com/organicmaps/organicmaps/releases | Apache-2.0 (verify at download; map data ODbL) | No — payload only | Optional phone offline maps; install before emergency, download regions in-app |
 | CHIRP-next | 20261225 | chirpmyradio.com / archive.chirpmyradio.com | GPL-3.0 | No — payload only | Baofeng/radio programmer; official archive blocked automated download (pinned-no-checksum) |
 | EmergenC docs (`FirstAidCards.html`, `PlanningAids.html`, `EmergencyPhrases.html`, `CHIRP-Guide.html`, radio CSVs) | 1.0 | this repository (`content/`) | CC0-1.0 | Yes — original content | Quick-reference summaries/phrasebook/checklists; medical review recommended |
+| EmergenC dev helpers (`content/Dev`: `README.html`, `Start-DevShell.ps1/.cmd`, VS Code settings/model config, `Install-VSCodeExtensions.ps1`, RAG MCP server + configs) | 1.0 | this repository (`content/Dev/`) | CC0-1.0 | Yes — original content | Dev shell launcher, portable VS Code seed config, offline VSIX installer, offline docs search/MCP server |
+| VS Code (Windows x64 archive) | 1.151.1 | update.code.visualstudio.com | MIT (source) / Microsoft Software License Terms (binaries) | No — payload only | Portable zip, `data/` mode; seeded settings disable telemetry, update checks and extension auto-update; Copilot Chat is built in |
+| PowerShell | 7.7.1 | github.com/PowerShell/PowerShell/releases | MIT | No — payload only | Portable `win-x64` zip |
+| CPython (relocatable amd64 zip) | 3.15.3 | python.org | PSF-2.0 | No — payload only | Includes pip (ensurepip), tkinter and bundled Doc; no installer |
+| Git for Windows PortableGit | 2.56.1.2 | github.com/git-for-windows/git/releases | GPL-2.0 | No — payload only | `.7z.exe` self-extracting archive; Git Bash included |
+| Node.js | 26.15.1 LTS | nodejs.org/dist | MIT | No — payload only | Official `win-x64` zip |
+| .NET SDK | 10.0.405 | builds.dotnet.microsoft.com | MIT | No — payload only | Relocatable SDK zip (LTS). .NET 8 support ended Nov 2026 |
+| w64devkit | 2.12.1 | github.com/skeeto/w64devkit/releases | Unlicense (bundled GCC/GNU make/BusyBox keep their own licenses) | No — payload only | MinGW-w64 GCC/G++, GNU Make, BusyBox |
+| CMake | 4.5.2 | github.com/Kitware/CMake/releases | BSD-3-Clause | No — payload only | Official `windows-x86_64` zip |
+| Zeal | 0.9.2 | github.com/zealdocs/zeal/releases | GPL-3.0 | No — payload only | Portable build: `zeal.ini`/`session.toml`/`docsets` next to the exe; Qt WebEngine cache goes to `%LOCALAPPDATA%\Zeal` |
+| Dash/Zeal docsets (Python, NodeJS, Bash, CMake, SQLite) | feeds pinned 2026-12-26 | kapeli.com/feeds | upstream doc licenses (PSF-2.0, MIT, GPL-3.0, BSD-3-Clause, public domain) | No — payload only | Rolling feeds; SHA-256 re-pin needed after upstream rebuilds |
+| tldr-pages (English) | 2.3 | github.com/tldr-pages/tldr/releases | CC-BY-4.0 | No — payload only | Markdown command cheat sheets (7788 pages) |
+| MicrosoftDocs PowerShell-Docs | commit `7fc681d` (2026-12-17) | github.com/MicrosoftDocs/PowerShell-Docs | CC-BY-4.0 | No — payload only | Markdown subset: `reference/7.7` + `reference/includes` |
+| CPython Doc sources | 3.15.3 | github.com/python/cpython (tag archive) | PSF-2.0 | No — payload only | `Doc/**/*.rst` only, extracted from the v3.15.3 tag tarball |
+| Python extension (VSIX) + Python Debugger + Python Environments | 2026.15.2026121701 / 2026.7.13511011 / 1.47.2026121601 | marketplace.visualstudio.com | MIT | No — payload only | Installed offline from bundled VSIX into `VSCode\data\extensions` |
+| Pylance (VSIX) | 2026.4.103 | marketplace.visualstudio.com | Microsoft Software License Terms (proprietary) | No — payload only | Language server for Python; license separate from the Python extension |
+| PowerShell extension (VSIX) | 2026.1.2 | marketplace.visualstudio.com | MIT | No — payload only | Declares legacy dependency id `vscode.powershell` |
+| C/C++ extension (VSIX) | 1.36.0 | marketplace.visualstudio.com | Microsoft Software License Terms (proprietary); VS Marketplace Terms of Use | No — payload only | Use with w64devkit on `/Dev` |
+| C# extension (VSIX) + .NET Install Tool (VSIX) | 11.17.17 / 3.2.0 | marketplace.visualstudio.com | MIT (.NET Foundation) | No — payload only | Needs a local .NET runtime; point at `/Dev/dotnet` |
+| llama-vscode (VSIX) | 0.0.82 | marketplace.visualstudio.com | MIT | No — payload only | Local fill-in-the-middle autocomplete client for llama.cpp |
 
 ## Rules
 

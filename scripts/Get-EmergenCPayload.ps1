@@ -14,6 +14,9 @@
     'local', for example a PMTiles map extract) are verified in place when present
     and reported as missing when absent; they are never downloaded.
 
+    Items with the manifest field encoding = 'gzip' (VS Code Marketplace VSIX
+    downloads) are decompressed after download and before SHA-256 verification.
+
     Never downloads operator-supplied or pending-pin items, and never writes to a
     removable drive.
 
@@ -75,6 +78,18 @@ if ([string]::IsNullOrWhiteSpace($Destination)) { $Destination = Join-Path $repo
 function Get-EmergenCFileSha256 {
     param([Parameter(Mandatory)][string]$Path)
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function Expand-EmergenCGzipFile {
+    param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination)
+    $input = [System.IO.File]::OpenRead($Source)
+    try {
+        $gzip = New-Object System.IO.Compression.GZipStream($input, [System.IO.Compression.CompressionMode]::Decompress)
+        try {
+            $output = [System.IO.File]::Create($Destination)
+            try { $gzip.CopyTo($output) } finally { $output.Close() }
+        } finally { $gzip.Close() }
+    } finally { $input.Close() }
 }
 
 $resolvedManifest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ManifestPath)
@@ -185,6 +200,12 @@ foreach ($item in $items) {
             Remove-Item -LiteralPath $partPath -Force
         }
         Invoke-WebRequest -Uri ([string]$item.url) -OutFile $partPath -UseBasicParsing -TimeoutSec 7200
+        if ([string]$item.encoding -eq 'gzip') {
+            $unpackedPath = "$partPath.unpacked"
+            Expand-EmergenCGzipFile -Source $partPath -Destination $unpackedPath
+            Remove-Item -LiteralPath $partPath -Force
+            Move-Item -LiteralPath $unpackedPath -Destination $partPath -Force
+        }
         if ($expectedHash) {
             $actualHash = Get-EmergenCFileSha256 -Path $partPath
             if ($actualHash -ne $expectedHash) {

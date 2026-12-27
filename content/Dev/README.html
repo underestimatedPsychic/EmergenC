@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Development Platform</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    .warn { color: #a00; font-weight: 700; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>EmergenC Development Platform</h1>
+  <p class="sub">Portable toolchains, offline VS Code and offline reference material for this drive. Nothing installs to the host: every toolchain extracts into this folder, and the shell launcher keeps caches and HOME on the drive.</p>
+
+  <div class="notice">
+    <strong>Start here</strong><br />
+    1. Double-click <code>Start-DevShell.cmd</code> to open PowerShell with every toolchain on <code>PATH</code> (<code>pwsh</code>, <code>python</code>, <code>git</code>, <code>node</code>, <code>dotnet</code>, <code>gcc</code>/<code>make</code>, <code>cmake</code>, <code>code</code>). Type <code>exit</code> to close it.<br />
+    2. Open VS Code with <code>VSCode\Start-VSCode.cmd</code> (or <code>code</code> inside the dev shell). Settings, extensions and state live in <code>VSCode\data</code> on this drive.<br />
+    3. Once per drive (or after a VSIX update) run <code>Extensions\Install-VSCodeExtensions.cmd</code> to install the offline extensions from the bundled <code>.vsix</code> files.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>Path</th><th>Version</th><th>Notes</th></tr>
+    <tr><td><code>VSCode\</code></td><td>1.151.1</td><td>Portable VS Code (zip build, <code>data\</code> mode). Seeded settings: telemetry off, update checks off, extension auto-update off, BYOK enabled. Network features (Marketplace, auto update, sign-in) will not work offline by design.</td></tr>
+    <tr><td><code>PowerShell\</code></td><td>7.7.1</td><td><code>pwsh.exe</code> portable. The dev shell runs this portable PowerShell instead of the host copy when present.</td></tr>
+    <tr><td><code>Python\</code></td><td>3.15.3</td><td>Relocatable CPython zip: standard library, pip (<code>python -m pip</code>), tkinter and the bundled <code>Doc</code> folder. <code>PYTHONDONTWRITEBYTECODE</code> and a drive-local pip cache are set by the dev shell.</td></tr>
+    <tr><td><code>Git\</code></td><td>2.56.1.2</td><td>PortableGit (<code>git-bash.exe</code>, <code>cmd\git.exe</code>). <code>HOME</code> points at <code>Home\</code>, so <code>git config --global</code> writes there.</td></tr>
+    <tr><td><code>Node\</code></td><td>26.15.1 LTS</td><td><code>node.exe</code> and <code>npm</code>; npm cache kept in <code>Home\npm-cache</code>.</td></tr>
+    <tr><td><code>dotnet\</code></td><td>10.0.405 SDK</td><td>Relocatable .NET 10 LTS SDK. The dev shell sets <code>DOTNET_ROOT</code>, <code>DOTNET_CLI_HOME</code> and <code>NUGET_PACKAGES</code> so first-run files and packages stay in <code>Home\</code>.</td></tr>
+    <tr><td><code>w64devkit\</code></td><td>2.12.1</td><td>MinGW-w64 GCC/G++, GNU make and BusyBox (<code>bin\</code>). C/C++ toolchain for the C/C++ extension and CMake.</td></tr>
+    <tr><td><code>CMake\</code></td><td>4.5.2</td><td><code>bin\cmake.exe</code> (and ctest/cpack).</td></tr>
+    <tr><td><code>Zeal\</code></td><td>0.9.2</td><td>Offline documentation browser. Portable build: config, cache and <code>docsets\</code> live next to <code>zeal.exe</code>. Pre-seeded docsets: Python, Node.js, Bash, CMake, SQLite.</td></tr>
+    <tr><td><code>Extensions\</code></td><td>9 VSIX</td><td>Offline extension bundle: Python (+ Pylance, Debugger, Python Environments), PowerShell, C/C++, C# (+ .NET Install Tool), llama-vscode. Installed by <code>Install-VSCodeExtensions.cmd</code>. Copilot Chat is a built-in extension in VS Code 1.151, so no VSIX is needed for it.</td></tr>
+    <tr><td><code>Reference\tldr\</code></td><td>tldr 2.3</td><td>Plain-markdown command cheat sheets for common tools (search with VS Code or the RAG helper below).</td></tr>
+    <tr><td><code>Reference\PowerShell-docs\</code></td><td>7.7</td><td><code>reference\7.7</code> cmdlet documentation and <code>reference\includes</code> from MicrosoftDocs/PowerShell-Docs (markdown, pinned commit).</td></tr>
+    <tr><td><code>Reference\Python-Doc\</code></td><td>3.15.3</td><td>CPython <code>Doc\**\*.rst</code> sources (language, library, tutorials).</td></tr>
+    <tr><td><code>Reference\rag\</code></td><td>1.0.0</td><td>Offline docs search (SQLite FTS5) and MCP stdio server, plus MCP config samples and <code>Enable-RagMcp.ps1</code>.</td></tr>
+    <tr><td><code>Docsets\</code></td><td>2026-12-26</td><td>Original <code>.tgz</code> docset archives (extracted into <code>Zeal\docsets</code>).</td></tr>
+    <tr><td><code>Home\</code></td><td>-</td><td>Created by <code>Start-DevShell.cmd</code>: HOME, dotnet/NuGet, pip and npm caches, shell history. Delete it to reset.</td></tr>
+  </table>
+
+  <h2>Offline AI in VS Code (no GitHub account needed)</h2>
+  <p>Chat works offline through <em>bring your own key</em> (BYOK) with a local model, as long as you use the Local harness or enable the pre-seeded <code>chat.agentHost.byokModels.enabled</code> setting. Two pieces are pre-configured:</p>
+  <ol>
+    <li><strong>Chat model:</strong> <code>VSCode\data\user-data\User\chatLanguageModels.json</code> defines a Custom Endpoint group named <em>Local llama.cpp</em> pointing at <code>http://127.0.0.1:8080/v1/chat/completions</code> with model id <code>local-model</code>. Start the llama.cpp server (see <code>/AI</code>) so the model name matches, for example:
+      <pre>llama-server.exe -m model.gguf --alias local-model --port 8080</pre>
+      then pick <em>Local llama.cpp</em> in the chat model picker. Adjust <code>maxInputTokens</code>/<code>maxOutputTokens</code> to the context size you launch the server with.</li>
+    <li><strong>Inline autocomplete:</strong> the <code>ggml-org.llama-vscode</code> extension uses a llama.cpp server for fill-in-the-middle completions. Start a server with the FIM endpoint enabled and point the extension at it.</li>
+  </ol>
+  <p class="warn">Features that depend on the GitHub Copilot service (semantic search, Copilot inline suggestions, embeddings) are not available offline. Copilot Chat is built into VS Code 1.151, but without a network connection only the local BYOK model can answer.</p>
+
+  <h2>Offline reference lookup</h2>
+  <ul>
+    <li><strong>Zeal:</strong> run <code>Zeal\zeal.exe</code> and search Python, Node.js, Bash, CMake or SQLite docsets.</li>
+    <li><strong>Command-line search across the reference set:</strong>
+      <pre>python Reference\rag\mcp-docs-server.py --search "git commit amend"
+python Reference\rag\mcp-docs-server.py --read Reference\PowerShell-docs\reference\7.7\...</pre></li>
+    <li><strong>MCP tools for VS Code agents:</strong> run <code>Reference\rag\Enable-RagMcp.ps1</code> (optionally <code>-Workspace &lt;project folder&gt;</code>) to write <code>mcp.json</code> with real drive-letter paths. Restart VS Code and check that the <code>emergencDocs</code> server is running.</li>
+    <li><strong>Plain browsing:</strong> open the folders in VS Code or Zeal; <code>Reference\tldr\common</code> has one markdown file per command.</li>
+  </ul>
+
+  <h2>Keeping the dev platform up to date</h2>
+  <p>On the connected host, from the EmergenC repository:</p>
+  <pre>.\scripts\Update-EmergenCAll.ps1                    # check, select, re-pin (includes the dev items)
+.\scripts\Get-EmergenCPayload.ps1 -Download
+.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
+.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply</pre>
+  <p>The tool installer re-extracts each toolchain; for VS Code it preserves the <code>data</code> folder (settings and installed extensions) across upgrades. Re-run <code>Extensions\Install-VSCodeExtensions.cmd</code> after VSIX updates and <code>python Reference\rag\mcp-docs-server.py --rebuild-index</code> after reference updates.</p>
+
+  <h2>Notes and caveats</h2>
+  <ul>
+    <li>The PowerShell extension declares the legacy dependency id <code>vscode.powershell</code>; if VS Code shows a dependency warning after offline install, the extension still loads.</li>
+    <li>The C# extension wants the .NET Install Tool extension (bundled) and a .NET runtime. Use <code>dotnet</code> from the dev shell or configure the extension to use <code>dotnet\dotnet.exe</code> on this drive; otherwise it will try to download a runtime and fail offline.</li>
+    <li>Some extensions carry proprietary license terms (Pylance, C/C++); see <code>THIRD_PARTY.md</code> in the EmergenC repository and the license files inside each <code>.vsix</code>.</li>
+    <li>Zeal docset feeds are rolling snapshots pinned on 2026-12-26; if a later download fails its SHA-256 check, re-pin the snapshot.</li>
+    <li>VS Code portable mode still uses the host temp folder unless <code>VSCode\data\tmp</code> exists. Create that empty folder if you want temp files to stay on the drive.</li>
+    <li>Offline maps, radio programming files, first aid cards and phrasebook are in <code>/Maps</code>, <code>/Radio</code> and <code>/Docs</code>, not here.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content is CC0-1.0. Bundled tools keep their upstream licenses (MIT, PSF-2.0, GPL, BSD-3-Clause, Unlicense, CC-BY-4.0 and proprietary terms for some VS Code extensions).</p>
+</body>
+</html>

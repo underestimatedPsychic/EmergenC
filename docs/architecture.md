@@ -36,6 +36,7 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 | `/Maps` | Offline map viewer (MapLibre GL JS + PMTiles), world/regional `.pmtiles` basemaps, optional Organic Maps Android APK |
 | `/Radio` | CHIRP radio programmer, Baofeng/CHIRP channel CSV load files, programming guide |
 | `/Docs` | First aid cards, planning aids, emergency phrasebook/translation document |
+| `/Dev` | Offline development platform: portable VS Code, PowerShell, Python, Git, Node.js, .NET SDK, w64devkit + CMake, Zeal docsets, offline docs, offline VSIX bundle, local docs-search MCP server (see [dev-platform.md](dev-platform.md)) |
 | `/Vault` | VeraCrypt container (default unmounted/locked) |
 | root | `MANIFEST.sha256` |
 

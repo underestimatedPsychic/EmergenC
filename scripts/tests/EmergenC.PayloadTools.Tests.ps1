@@ -37,7 +37,7 @@ Describe 'EmergenC.PayloadManifest.json' {
     }
 
     It 'targets only approved top-level folders' {
-        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio')
+        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev')
         foreach ($item in $script:Manifest.items) {
             $top = ($item.folder -split '/')[0]
             $allowedTop | Should -Contain $top
@@ -92,6 +92,30 @@ Describe 'EmergenC.PayloadManifest.json' {
     It 'pinned items with checksumSource use known provenance values' {
         foreach ($item in @($script:Manifest.items | Where-Object { $_.status -eq 'pinned' -and $_.checksumSource })) {
             @('publisher', 'computed-at-pin') | Should -Contain $item.checksumSource
+        }
+    }
+
+    It 'pinned Dev items define the install plan the Dev tool installer needs' {
+        $allowedTypes = @('zip', '7z', 'tar', 'tgz')
+        foreach ($item in @($script:Manifest.items | Where-Object { $_.status -eq 'pinned' -and $_.folder -like 'Dev*' -and $_.folder -ne 'Dev/Extensions' })) {
+            $allowedTypes | Should -Contain $item.installType
+            $item.targetFolder | Should -Not -BeNullOrEmpty
+        }
+        foreach ($item in @($script:Manifest.items | Where-Object { $_.status -eq 'pinned' -and $_.folder -eq 'Dev' })) {
+            $item.launch | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    It 'Dev VSIX items are gzip-encoded marketplace pins with update checks' {
+        $vsixItems = @($script:Manifest.items | Where-Object { $_.folder -eq 'Dev/Extensions' -and $_.status -eq 'pinned' })
+        $vsixItems.Count | Should -BeGreaterThan 0
+        foreach ($item in $vsixItems) {
+            $item.status | Should -Be 'pinned'
+            $item.encoding | Should -Be 'gzip'
+            $item.fileName | Should -Match '\.vsix$'
+            $item.url | Should -Match 'marketplace\.visualstudio\.com'
+            $item.updateCheck.type | Should -Be 'vscodeMarketplace'
+            $item.updateCheck.extensionId | Should -Not -BeNullOrEmpty
         }
     }
 }
@@ -412,5 +436,305 @@ Describe 'Update-EmergenCPortableTools.ps1' {
         $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
         ($output -join "`n") | Should -Match 'demo-bad\s+NoSource'
         Test-Path -LiteralPath (Join-Path $destination 'Bad') | Should -BeFalse
+    }
+}
+
+
+Describe 'Get-EmergenCPayload.ps1 gzip-encoded items' {
+    It 'decompresses before verifying SHA-256 and saves the decoded file' {
+        $staging = Join-Path $TestDrive 'gzip-staging'
+        $manifestPath = Join-Path $TestDrive 'gzip-manifest.json'
+        $contentBytes = [System.Text.Encoding]::UTF8.GetBytes('vsix-bytes-2.0.0')
+        $expectedFile = Join-Path $TestDrive 'gzip-expected.bin'
+        [System.IO.File]::WriteAllBytes($expectedFile, $contentBytes)
+        $expectedHash = (Get-FileHash -LiteralPath $expectedFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        $stream = New-Object System.IO.MemoryStream
+        $gzip = New-Object System.IO.Compression.GZipStream($stream, [System.IO.Compression.CompressionMode]::Compress, $true)
+        $gzip.Write($contentBytes, 0, $contentBytes.Length)
+        $gzip.Close()
+        $stream.Dispose()
+
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'demo-gzip'; folder = 'Dev/Extensions'; fileName = 'demo.vsix'; version = '2.0.0'
+                    url = 'https://example.invalid/publishers/pub/vsextensions/demo/2.0.0/vspackage'
+                    sha256 = $expectedHash; sizeMb = 1; license = 'MIT'; status = 'pinned'; encoding = 'gzip'
+                }
+            )
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        Mock -CommandName Invoke-WebRequest -MockWith {
+            param($Uri, $OutFile)
+            if ($OutFile) {
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes('vsix-bytes-2.0.0')
+                $stream = New-Object System.IO.MemoryStream
+                $gzip = New-Object System.IO.Compression.GZipStream($stream, [System.IO.Compression.CompressionMode]::Compress, $true)
+                $gzip.Write($bytes, 0, $bytes.Length)
+                $gzip.Close()
+                [System.IO.File]::WriteAllBytes($OutFile, $stream.ToArray())
+                $stream.Dispose()
+            }
+        }
+
+        $output = & (Join-Path $script:ScriptsDir 'Get-EmergenCPayload.ps1') -ManifestPath $manifestPath -Destination $staging -ItemId 'demo-gzip' -Download
+        ($output -join "`n") | Should -Match 'demo-gzip\s+Downloaded'
+        $staged = Join-Path $staging 'Dev\Extensions\demo.vsix'
+        Test-Path -LiteralPath $staged | Should -BeTrue
+        (Get-Content -LiteralPath $staged -Raw).Trim() | Should -Be 'vsix-bytes-2.0.0'
+    }
+}
+
+Describe 'Update-EmergenCPortableTools.ps1 -Folder Dev' {
+    It 'reports Dev tool items in plan mode and leaves /Apps out' {
+        $cache = Join-Path $TestDrive 'dev-plan-cache'
+        $destination = Join-Path $TestDrive 'dev-plan-dest'
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -CacheDirectory $cache -Destination $destination -Folder Dev
+        $text = $output -join "`n"
+        $text | Should -Match 'dev-vscode\s+WouldDownload'
+        $text | Should -Match 'dev-ref-tldr\s+WouldDownload'
+        $text | Should -Not -Match 'keepassxc-windows'
+        $text | Should -Not -Match 'dev-vsix-python'
+        Test-Path -LiteralPath $cache | Should -BeFalse
+        Test-Path -LiteralPath $destination | Should -BeFalse
+    }
+
+    It 'extracts tar include patterns with stripComponents and stripRoot' {
+        $cache = Join-Path $TestDrive 'tar-cache'
+        $destination = Join-Path $TestDrive 'tar-dest'
+        $source = Join-Path $TestDrive 'tar-source'
+        $root = Join-Path $source 'cpython-3.15.3'
+        New-Item -ItemType Directory -Path (Join-Path $root 'Doc\library') -Force | Out-Null
+        New-Item -ItemType Directory -Path (Join-Path $root 'Misc') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $root 'Doc\library\os.rst') -Value 'os module' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Doc\library\logo.png') -Value 'png' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Misc\NEWS') -Value 'news' -Encoding UTF8
+        New-Item -ItemType Directory -Path $cache -Force | Out-Null
+        $archive = Join-Path $cache 'cpython-3.15.3.tar.gz'
+        & tar.exe -czf $archive -C $source 'cpython-3.15.3'
+        $LASTEXITCODE | Should -Be 0
+        $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+
+        $manifestPath = Join-Path $TestDrive 'tar-manifest.json'
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'dev-ref-doc'; folder = 'Dev/Reference'; fileName = 'cpython-3.15.3.tar.gz'; version = '3.15.3'
+                    url = 'https://example.invalid/cpython-3.15.3.tar.gz'; sha256 = $hash; license = 'PSF-2.0'; status = 'pinned'
+                    installType = 'tar'; targetFolder = 'Reference/Python-Doc'; include = @('*/Doc/*.rst'); stripComponents = 1; stripRoot = $true
+                }
+            )
+        } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Folder Dev -Apply
+        ($output -join "`n") | Should -Match 'dev-ref-doc\s+Extracted'
+        Test-Path -LiteralPath (Join-Path $destination 'Reference\Python-Doc\library\os.rst') | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $destination 'Reference\Python-Doc\library\logo.png') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $destination 'Reference\Python-Doc\Misc') | Should -BeFalse
+    }
+
+    It 'keeps the portable data folder and commit-hash resources across a zip re-extract' {
+        $cache = Join-Path $TestDrive 'vscode-cache'
+        $destination = Join-Path $TestDrive 'vscode-dest'
+        $source = Join-Path $TestDrive 'vscode-source'
+        New-Item -ItemType Directory -Path (Join-Path $source 'abc12345\resources\app\out') -Force | Out-Null
+        New-Item -ItemType Directory -Path (Join-Path $source 'bin') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $source 'Code.exe') -Value 'stub' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $source 'abc12345\resources\app\out\cli.js') -Value '// cli' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $source 'bin\code.cmd') -Value '@echo off' -Encoding ASCII
+        New-Item -ItemType Directory -Path $cache -Force | Out-Null
+        $zipPath = Join-Path $cache 'VSCode-win32-x64-1.0.0.zip'
+        Compress-Archive -Path (Join-Path $source '*') -DestinationPath $zipPath
+        $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+
+        $dataFile = Join-Path $destination 'VSCode\data\user-data\User\settings.json'
+        New-Item -ItemType Directory -Path (Split-Path -Parent $dataFile) -Force | Out-Null
+        Set-Content -LiteralPath $dataFile -Value '{ }' -Encoding UTF8
+
+        $manifestPath = Join-Path $TestDrive 'vscode-manifest.json'
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'dev-vscode-demo'; folder = 'Dev'; fileName = 'VSCode-win32-x64-1.0.0.zip'; version = '1.0.0'
+                    url = 'https://example.invalid/vscode.zip'; sha256 = $hash; license = 'MIT'; status = 'pinned'
+                    installType = 'zip'; targetFolder = 'VSCode'; preserve = @('data'); launch = 'Code.exe'; launchWrapper = 'Start-VSCode.cmd'
+                }
+            )
+        } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Folder Dev -Apply
+        ($output -join "`n") | Should -Match 'dev-vscode-demo\s+Extracted'
+        Test-Path -LiteralPath (Join-Path $destination 'VSCode\Code.exe') | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $destination 'VSCode\abc12345\resources\app\out\cli.js') | Should -BeTrue
+        Test-Path -LiteralPath $dataFile | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $destination 'VSCode\Start-VSCode.cmd') | Should -BeTrue
+    }
+
+    It 'merges shared-target docset archives instead of replacing the folder' {
+        $cache = Join-Path $TestDrive 'docset-cache'
+        $destination = Join-Path $TestDrive 'docset-dest'
+        New-Item -ItemType Directory -Path $cache -Force | Out-Null
+        $items = @()
+        foreach ($name in @('Alpha', 'Beta')) {
+            $base = Join-Path $TestDrive ("docset-src-" + $name)
+            New-Item -ItemType Directory -Path (Join-Path $base "$name.docset\Contents") -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $base "$name.docset\Contents\Info.plist") -Value $name -Encoding UTF8
+            $archive = Join-Path $cache "$name.tgz"
+            & tar.exe -czf $archive -C $base "$name.docset"
+            $LASTEXITCODE | Should -Be 0
+            $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+            $items += [PSCustomObject]@{
+                id = "dev-docset-$($name.ToLowerInvariant())"; folder = 'Dev/Docsets'; fileName = "$name.tgz"; version = '2026-12-26'
+                url = "https://example.invalid/$name.tgz"; sha256 = $hash; license = 'MIT'; status = 'pinned'
+                installType = 'tgz'; targetFolder = 'Zeal/docsets'; sharedTarget = $true
+            }
+        }
+
+        $manifestPath = Join-Path $TestDrive 'docset-manifest.json'
+        [PSCustomObject]@{ schemaVersion = 1; items = $items } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Folder Dev -Apply
+        ($output -join "`n") | Should -Match 'dev-docset-alpha\s+Extracted'
+        Test-Path -LiteralPath (Join-Path $destination 'Zeal\docsets\Alpha.docset\Contents\Info.plist') | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $destination 'Zeal\docsets\Beta.docset\Contents\Info.plist') | Should -BeTrue
+    }
+}
+
+Describe 'Update-EmergenCAll.ps1 dev update sources' {
+    BeforeEach {
+        $script:devUpdManifest = Join-Path $TestDrive 'dev-update-manifest.json'
+        $script:devUpdCache = Join-Path $TestDrive 'dev-update-cache'
+        $script:devUpdStaging = Join-Path $TestDrive 'dev-update-staging'
+        if (Test-Path -LiteralPath $script:devUpdCache) { Remove-Item -LiteralPath $script:devUpdCache -Recurse -Force }
+        if (Test-Path -LiteralPath $script:devUpdStaging) { Remove-Item -LiteralPath $script:devUpdStaging -Recurse -Force }
+        $script:devVsixBytes = [System.Text.Encoding]::UTF8.GetBytes('vsix payload 2.0.0')
+        $script:devDocsBytes = [System.Text.Encoding]::UTF8.GetBytes('docs tarball 2026-12-20')
+        $expected = Join-Path $TestDrive 'dev-expected.bin'
+        [System.IO.File]::WriteAllBytes($expected, $script:devVsixBytes)
+        $script:devVsixHash = (Get-FileHash -LiteralPath $expected -Algorithm SHA256).Hash.ToLowerInvariant()
+        [System.IO.File]::WriteAllBytes($expected, $script:devDocsBytes)
+        $script:devDocsHash = (Get-FileHash -LiteralPath $expected -Algorithm SHA256).Hash.ToLowerInvariant()
+
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'demo-vsix'; folder = 'Dev/Extensions'; fileName = 'pub.demo-1.0.0.vsix'; version = '1.0.0'
+                    url = 'https://example.invalid/pub/demo/1.0.0/vspackage'; sha256 = ('0' * 64); sizeMb = 1; license = 'MIT'; status = 'pinned'; encoding = 'gzip'
+                    updateCheck = [PSCustomObject]@{ type = 'vscodeMarketplace'; extensionId = 'pub.demo' }
+                },
+                [PSCustomObject]@{
+                    id = 'demo-docs'; folder = 'Dev/Reference'; fileName = 'demo-docs-2026-01-01.tar.gz'; version = '2026-01-01'
+                    url = 'https://example.invalid/demo-docs-2026-01-01.tar.gz'; sha256 = ('0' * 64); sizeMb = 1; license = 'CC-BY-4.0'; status = 'pinned'
+                    updateCheck = [PSCustomObject]@{ type = 'githubCommit'; repo = 'org/docs'; ref = 'main'; fileNameTemplate = 'demo-docs-{v}.tar.gz' }
+                }
+            )
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $script:devUpdManifest -Encoding UTF8
+    }
+
+    It 'checks marketplace extensions and commit-pinned docs' {
+        Mock -CommandName Invoke-RestMethod -MockWith {
+            param($Uri)
+            if ($Uri -like '*extensionquery*') {
+                return [PSCustomObject]@{
+                    results = @([PSCustomObject]@{
+                            extensions = @([PSCustomObject]@{
+                                    publisher     = [PSCustomObject]@{ publisherName = 'pub' }
+                                    extensionName = 'demo'
+                                    versions      = @([PSCustomObject]@{ version = '2.0.0' })
+                                })
+                        })
+                }
+            }
+            if ($Uri -like '*api.github.com*') {
+                return [PSCustomObject]@{
+                    sha    = 'abcdef1234567890abcdef1234567890abcdef12'
+                    commit = [PSCustomObject]@{ committer = [PSCustomObject]@{ date = '2026-12-20T12:00:00Z' } }
+                }
+            }
+            throw "unexpected REST call: $Uri"
+        }
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:devUpdManifest -CacheDirectory $script:devUpdCache -StagingDirectory $script:devUpdStaging -CheckOnly
+        $text = $output -join "`n"
+        $text | Should -Match 'demo-vsix\s+1\.0\.0 -> 2\.0\.0'
+        $text | Should -Match 'Marketplace pub\.demo'
+        $text | Should -Match 'demo-docs\s+2026-01-01 -> 2026-12-20'
+        $text | Should -Match 'GitHub org/docs@main commit abcdef12'
+        Test-Path -LiteralPath $script:devUpdCache | Should -BeFalse
+        Test-Path -LiteralPath $script:devUpdStaging | Should -BeFalse
+    }
+
+    It 'applies a gzip-encoded marketplace VSIX update' {
+        Mock -CommandName Invoke-RestMethod -MockWith {
+            param($Uri)
+            if ($Uri -like '*extensionquery*') {
+                return [PSCustomObject]@{
+                    results = @([PSCustomObject]@{
+                            extensions = @([PSCustomObject]@{
+                                    publisher     = [PSCustomObject]@{ publisherName = 'pub' }
+                                    extensionName = 'demo'
+                                    versions      = @([PSCustomObject]@{ version = '2.0.0' })
+                                })
+                        })
+                }
+            }
+            return [PSCustomObject]@{
+                sha    = 'abcdef1234567890abcdef1234567890abcdef12'
+                commit = [PSCustomObject]@{ committer = [PSCustomObject]@{ date = '2026-12-20T12:00:00Z' } }
+            }
+        }
+        Mock -CommandName Invoke-WebRequest -MockWith {
+            param($Uri, $OutFile)
+            if (-not $OutFile) { throw "unexpected body request: $Uri" }
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes('vsix payload 2.0.0')
+            $stream = New-Object System.IO.MemoryStream
+            $gzip = New-Object System.IO.Compression.GZipStream($stream, [System.IO.Compression.CompressionMode]::Compress, $true)
+            $gzip.Write($bytes, 0, $bytes.Length)
+            $gzip.Close()
+            [System.IO.File]::WriteAllBytes($OutFile, $stream.ToArray())
+            $stream.Dispose()
+        }
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:devUpdManifest -CacheDirectory $script:devUpdCache -StagingDirectory $script:devUpdStaging -Select 'demo-vsix'
+        ($output -join "`n") | Should -Match 'demo-vsix\s+Updated'
+        $updated = Get-Content -LiteralPath $script:devUpdManifest -Raw | ConvertFrom-Json
+        $item = $updated.items | Where-Object { $_.id -eq 'demo-vsix' }
+        $item.version | Should -Be '2.0.0'
+        $item.fileName | Should -Be 'pub.demo-2.0.0.vsix'
+        $item.url | Should -Be 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/pub/vsextensions/demo/2.0.0/vspackage'
+        $item.sha256 | Should -Be $script:devVsixHash
+        $staged = Join-Path $script:devUpdStaging 'Dev\Extensions\pub.demo-2.0.0.vsix'
+        Test-Path -LiteralPath $staged | Should -BeTrue
+        (Get-Content -LiteralPath $staged -Raw).Trim() | Should -Be 'vsix payload 2.0.0'
+    }
+
+    It 'applies a commit-pinned docs update using the file name template' {
+        Mock -CommandName Invoke-RestMethod -MockWith {
+            param($Uri)
+            if ($Uri -like '*extensionquery*') {
+                return [PSCustomObject]@{ results = @() }
+            }
+            return [PSCustomObject]@{
+                sha    = 'abcdef1234567890abcdef1234567890abcdef12'
+                commit = [PSCustomObject]@{ committer = [PSCustomObject]@{ date = '2026-12-20T12:00:00Z' } }
+            }
+        }
+        Mock -CommandName Invoke-WebRequest -MockWith {
+            param($Uri, $OutFile)
+            if (-not $OutFile) { throw "unexpected body request: $Uri" }
+            [System.IO.File]::WriteAllBytes($OutFile, [System.Text.Encoding]::UTF8.GetBytes('docs tarball 2026-12-20'))
+        }
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:devUpdManifest -CacheDirectory $script:devUpdCache -StagingDirectory $script:devUpdStaging -Select 'demo-docs'
+        ($output -join "`n") | Should -Match 'demo-docs\s+Updated'
+        $updated = Get-Content -LiteralPath $script:devUpdManifest -Raw | ConvertFrom-Json
+        $item = $updated.items | Where-Object { $_.id -eq 'demo-docs' }
+        $item.version | Should -Be '2026-12-20'
+        $item.fileName | Should -Be 'demo-docs-2026-12-20.tar.gz'
+        $item.url | Should -Be 'https://codeload.github.com/org/docs/tar.gz/abcdef1234567890abcdef1234567890abcdef12'
+        $item.sha256 | Should -Be $script:devDocsHash
+        Test-Path -LiteralPath (Join-Path $script:devUpdStaging 'Dev\Reference\demo-docs-2026-12-20.tar.gz') | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $script:devUpdStaging 'Dev\Reference\demo-docs-2026-01-01.tar.gz') | Should -BeFalse
     }
 }

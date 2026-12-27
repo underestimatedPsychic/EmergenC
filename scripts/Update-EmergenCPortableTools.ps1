@@ -1,11 +1,13 @@
 <#
 .SYNOPSIS
-    EmergenC portable tools updater for /Apps (dry-run by default).
+    EmergenC portable tools updater for /Apps and /Dev (dry-run by default).
 
 .DESCRIPTION
-    Handles the approved /Apps portable utilities from the payload manifest.
+    Handles the approved portable tools from the payload manifest for one top-level
+    folder (-Folder, default 'Apps'; use 'Dev' for the development platform slice).
 
-    For each pinned /Apps item:
+    For each pinned item in that folder (and, for sub-folders, only items that declare
+    an installType or targetFolder):
     - downloads the pinned release asset (direct URL, or `winget download` when the
       item carries a wingetId and -AllowWinget is passed) into a gitignored cache;
     - verifies SHA-256 before anything is copied; items without a manifest SHA-256
@@ -17,14 +19,26 @@
         7z          - extract a .7z archive
         paf         - extract a PortableApps .paf.exe package with 7z (excluding $PLUGINSDIR)
         nested7z    - extract an outer installer with 7z, then extract innerArchive
+        tar         - extract a .tar.gz with tar.exe (optional include patterns, stripComponents)
+        tgz         - extract a .tgz with tar.exe (Dash/Zeal docsets)
         calibre-portable - run the calibre portable installer with -Destination as
                       its target parent (it creates <Destination>\Calibre Portable)
+
+    Optional manifest flags:
+        preserve            - relative paths kept across a re-extract (for example VS Code 'data')
+        include             - tar include patterns (bsdtar --include), e.g. '*/Doc/*.rst'
+        stripComponents     - tar --strip-components for tar/tgz
+        sharedTarget        - do not wipe targetFolder before extracting; replace only
+                              matching top-level children (used by Zeal docsets)
     - writes tools-manifest.json in -Destination (id, file name, version, sha256,
       license, source, installType, installFolder, launch).
 
     Optional per-item launch wrapper: launchWrapper (a .cmd file name) and launchArgs
     create a small batch launcher in the install folder with the given arguments.
     Items with a wrapper use the wrapper as their recorded launch entry.
+
+    Repo-authored and local manifest items (status repo/local) are ignored here; they
+    are staged and copied by Get-EmergenCPayload.ps1 / Install-EmergenCPayload.ps1.
 
     Deliberately does NOT create a VeraCrypt container, copy personal documents,
     or write anywhere except the cache and -Destination. Never writes to a removable
@@ -37,7 +51,11 @@
     Gitignored cache folder. Default <repo>/payload/cache.
 
 .PARAMETER Destination
-    Target /Apps folder on the drive (for example 'E:\Apps'). Required with -Apply.
+    Target folder on the drive (for example 'E:\Apps' or 'E:\Dev'). Required with -Apply.
+
+.PARAMETER Folder
+    Manifest top-level folder to install. Default 'Apps'. Use 'Dev' for the development
+    platform slice.
 
 .PARAMETER Apply
     Perform the work. Without it the script prints the plan and writes nothing.
@@ -60,6 +78,9 @@
 .EXAMPLE
     .\Update-EmergenCPortableTools.ps1 -Destination E:\Apps -AllowWinget -Apply
 
+.EXAMPLE
+    .\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
+
 .NOTES
     Requires a manifest SHA-256 for every copied item.
 #>
@@ -73,6 +94,9 @@ param(
 
     [Parameter()]
     [string]$Destination,
+
+    [Parameter()]
+    [string]$Folder = 'Apps',
 
     [Parameter()]
     [switch]$Apply,
@@ -121,7 +145,8 @@ function Move-EmergenCExtractedChildren {
     param(
         [Parameter(Mandatory)][string]$SourceDirectory,
         [Parameter(Mandatory)][string]$TargetDirectory,
-        [switch]$StripSingleRoot
+        [switch]$StripSingleRoot,
+        [switch]$Merge
     )
     if (-not (Test-Path -LiteralPath $TargetDirectory)) {
         New-Item -ItemType Directory -Path $TargetDirectory -Force | Out-Null
@@ -129,7 +154,11 @@ function Move-EmergenCExtractedChildren {
     $children = @(Get-ChildItem -LiteralPath $SourceDirectory -Force)
     $source = if ($StripSingleRoot.IsPresent -and $children.Count -eq 1 -and $children[0].PSIsContainer) { $children[0].FullName } else { $SourceDirectory }
     foreach ($child in @(Get-ChildItem -LiteralPath $source -Force)) {
-        Move-Item -LiteralPath $child.FullName -Destination (Join-Path $TargetDirectory $child.Name) -Force
+        $destination = Join-Path $TargetDirectory $child.Name
+        if ($Merge.IsPresent -and (Test-Path -LiteralPath $destination)) {
+            Remove-Item -LiteralPath $destination -Recurse -Force
+        }
+        Move-Item -LiteralPath $child.FullName -Destination $destination -Force
     }
 }
 
@@ -140,7 +169,10 @@ function Expand-EmergenCPortablePackage {
         [Parameter(Mandatory)][string]$InstallType,
         [string]$InnerArchive = '',
         [string]$SevenZipPath,
-        [switch]$StripSingleRoot
+        [string[]]$Include = @(),
+        [int]$StripComponents = 0,
+        [switch]$StripSingleRoot,
+        [switch]$Merge
     )
     $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('emergenc-tool-' + [guid]::NewGuid().ToString('N'))
     $tempExtract = Join-Path $tempRoot 'extract'
@@ -151,6 +183,16 @@ function Expand-EmergenCPortablePackage {
 
         if ($InstallType -eq 'zip') {
             Expand-Archive -LiteralPath $ArchivePath -DestinationPath $tempExtract -Force
+        } elseif ($InstallType -in @('tar', 'tgz')) {
+            $tar = Get-Command -Name 'tar.exe' -ErrorAction SilentlyContinue
+            if (-not $tar) { throw "tar.exe (bsdtar) is required to unpack a '$InstallType' package." }
+            $tarArgs = @('-xzf', $ArchivePath, '-C', $tempExtract)
+            if ($StripComponents -gt 0) { $tarArgs += "--strip-components=$StripComponents" }
+            foreach ($pattern in @($Include)) {
+                if (-not [string]::IsNullOrWhiteSpace($pattern)) { $tarArgs += '--include'; $tarArgs += [string]$pattern }
+            }
+            & $tar.Source @tarArgs 2>$null | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "tar.exe could not extract '$ArchivePath'." }
         } else {
             $sevenZip = Get-EmergenCSevenZip -PreferredPath $SevenZipPath
             if (-not $sevenZip) {
@@ -184,7 +226,7 @@ function Expand-EmergenCPortablePackage {
         if (-not (Test-Path -LiteralPath $ExtractDirectory)) {
             New-Item -ItemType Directory -Path $ExtractDirectory -Force | Out-Null
         }
-        Move-EmergenCExtractedChildren -SourceDirectory $extractSource -TargetDirectory $ExtractDirectory -StripSingleRoot:$StripSingleRoot
+        Move-EmergenCExtractedChildren -SourceDirectory $extractSource -TargetDirectory $ExtractDirectory -StripSingleRoot:$StripSingleRoot -Merge:$Merge
     } finally {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -196,12 +238,18 @@ function Get-EmergenCInstallPlan {
         [string]$DestinationRoot
     )
     $installType = if ($Item.installType) { ([string]$Item.installType).ToLowerInvariant() } else { 'copy' }
-    $targetFolder = if ($Item.targetFolder) { [string]$Item.targetFolder } else { '' }
+    $targetFolder = if ($Item.targetFolder) { ([string]$Item.targetFolder) -replace '/', '\' } else { '' }
     $launch = if ($Item.launch) { [string]$Item.launch } else { '' }
     $launchWrapper = if ($Item.launchWrapper) { [string]$Item.launchWrapper } else { '' }
     $launchArgs = if ($Item.launchArgs) { [string]$Item.launchArgs } else { '' }
     $innerArchive = if ($Item.innerArchive) { [string]$Item.innerArchive } else { '' }
     $stripRoot = [bool]$Item.stripRoot
+    $sharedTarget = [bool]$Item.sharedTarget
+    $stripComponents = if ($null -ne $Item.stripComponents) { [int]$Item.stripComponents } else { 0 }
+    $include = @()
+    if ($Item.include) { $include = @($Item.include | ForEach-Object { [string]$_ }) }
+    $preserve = @()
+    if ($Item.preserve) { $preserve = @($Item.preserve | ForEach-Object { [string]$_ }) }
 
     if ($installType -eq 'calibre-portable') {
         $installFolder = 'Calibre Portable'
@@ -215,15 +263,19 @@ function Get-EmergenCInstallPlan {
     }
 
     [PSCustomObject]@{
-        InstallType   = $installType
-        TargetFolder  = $targetFolder
-        InstallFolder = $installFolder
-        InstallRoot   = $installRoot
-        Launch        = $launch
-        LaunchWrapper = $launchWrapper
-        LaunchArgs    = $launchArgs
-        InnerArchive  = $innerArchive
-        StripRoot     = $stripRoot
+        InstallType      = $installType
+        TargetFolder     = $targetFolder
+        InstallFolder    = $installFolder
+        InstallRoot      = $installRoot
+        Launch           = $launch
+        LaunchWrapper    = $launchWrapper
+        LaunchArgs       = $launchArgs
+        InnerArchive     = $innerArchive
+        StripRoot        = $stripRoot
+        SharedTarget     = $sharedTarget
+        StripComponents  = $stripComponents
+        Include          = $include
+        Preserve         = $preserve
     }
 }
 
@@ -251,7 +303,12 @@ $manifest = Get-Content -LiteralPath $resolvedManifest -Raw | ConvertFrom-Json
 $cacheRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CacheDirectory)
 $destinationRoot = if ($Destination) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination) } else { '' }
 
-$appsItems = @($manifest.items | Where-Object { ([string]$_.folder) -eq 'Apps' -or ([string]$_.folder) -like 'Apps/*' })
+$appsItems = @($manifest.items | Where-Object {
+    $itemFolder = [string]$_.folder
+    if ($itemFolder -eq $Folder) { return $true }
+    if ($itemFolder -like "$Folder/*" -and ($_.installType -or $_.targetFolder)) { return $true }
+    return $false
+})
 $results = [System.Collections.Generic.List[object]]::new()
 
 foreach ($item in $appsItems) {
@@ -262,6 +319,8 @@ foreach ($item in $appsItems) {
     $url = if ($item.url) { [string]$item.url } else { '' }
     $wingetId = if ($item.wingetId) { [string]$item.wingetId } else { '' }
     $cachePath = Join-Path $cacheRoot $fileName
+
+    if ($status -in @('repo', 'local')) { continue }
 
     if ($status -notin @('pinned', 'pinned-no-checksum')) {
         $results.Add([PSCustomObject]@{ Id = $id; Status = 'PendingPin'; Detail = 'Not pinned in the manifest yet.' })
@@ -370,29 +429,65 @@ foreach ($item in $appsItems) {
             if (-not $installPlan.TargetFolder) {
                 throw "targetFolder is required for installType '$($installPlan.InstallType)'."
             }
-            if (Test-Path -LiteralPath $installPlan.InstallRoot) {
-                Remove-Item -LiteralPath $installPlan.InstallRoot -Recurse -Force
+            $preserveTemp = $null
+            if ($installPlan.Preserve.Count -gt 0 -and (Test-Path -LiteralPath $installPlan.InstallRoot)) {
+                $preserveTemp = Join-Path ([System.IO.Path]::GetTempPath()) ('emergenc-preserve-' + [guid]::NewGuid().ToString('N'))
+                New-Item -ItemType Directory -Path $preserveTemp -Force | Out-Null
+                foreach ($rel in $installPlan.Preserve) {
+                    $sourcePreserved = Join-Path $installPlan.InstallRoot $rel
+                    if (Test-Path -LiteralPath $sourcePreserved) {
+                        $preservedCopy = Join-Path $preserveTemp $rel
+                        $preservedParent = Split-Path -Parent $preservedCopy
+                        if (-not (Test-Path -LiteralPath $preservedParent)) { New-Item -ItemType Directory -Path $preservedParent -Force | Out-Null }
+                        Move-Item -LiteralPath $sourcePreserved -Destination $preservedCopy -Force
+                    }
+                }
             }
-            New-Item -ItemType Directory -Path $installPlan.InstallRoot -Force | Out-Null
+            try {
+                if (-not $installPlan.SharedTarget -and (Test-Path -LiteralPath $installPlan.InstallRoot)) {
+                    Remove-Item -LiteralPath $installPlan.InstallRoot -Recurse -Force
+                }
+                New-Item -ItemType Directory -Path $installPlan.InstallRoot -Force | Out-Null
 
-            switch ($installPlan.InstallType) {
-                'copy' {
-                    Copy-Item -LiteralPath $cachePath -Destination (Join-Path $installPlan.InstallRoot $fileName) -Force
+                switch ($installPlan.InstallType) {
+                    'copy' {
+                        Copy-Item -LiteralPath $cachePath -Destination (Join-Path $installPlan.InstallRoot $fileName) -Force
+                    }
+                    'zip' {
+                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'zip' -SevenZipPath $SevenZipPath -StripSingleRoot:$installPlan.StripRoot
+                    }
+                    'paf' {
+                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'paf' -SevenZipPath $SevenZipPath
+                    }
+                    '7z' {
+                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType '7z' -SevenZipPath $SevenZipPath -StripSingleRoot:$installPlan.StripRoot
+                    }
+                    'nested7z' {
+                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'nested7z' -InnerArchive $installPlan.InnerArchive -SevenZipPath $SevenZipPath
+                    }
+                    'tar' {
+                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'tar' -Include $installPlan.Include -StripComponents $installPlan.StripComponents -StripSingleRoot:$installPlan.StripRoot -Merge:$installPlan.SharedTarget
+                    }
+                    'tgz' {
+                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'tgz' -Include $installPlan.Include -StripComponents $installPlan.StripComponents -StripSingleRoot:$installPlan.StripRoot -Merge:$installPlan.SharedTarget
+                    }
+                    default {
+                        throw "Unsupported installType '$($installPlan.InstallType)'."
+                    }
                 }
-                'zip' {
-                    Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'zip' -SevenZipPath $SevenZipPath -StripSingleRoot:$installPlan.StripRoot
-                }
-                'paf' {
-                    Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'paf' -SevenZipPath $SevenZipPath
-                }
-                '7z' {
-                    Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType '7z' -SevenZipPath $SevenZipPath -StripSingleRoot:$installPlan.StripRoot
-                }
-                'nested7z' {
-                    Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'nested7z' -InnerArchive $installPlan.InnerArchive -SevenZipPath $SevenZipPath
-                }
-                default {
-                    throw "Unsupported installType '$($installPlan.InstallType)'."
+            } finally {
+                if ($preserveTemp -and (Test-Path -LiteralPath $preserveTemp)) {
+                    foreach ($rel in $installPlan.Preserve) {
+                        $preservedCopy = Join-Path $preserveTemp $rel
+                        if (Test-Path -LiteralPath $preservedCopy) {
+                            $restorePath = Join-Path $installPlan.InstallRoot $rel
+                            $restoreParent = Split-Path -Parent $restorePath
+                            if (-not (Test-Path -LiteralPath $restoreParent)) { New-Item -ItemType Directory -Path $restoreParent -Force | Out-Null }
+                            if (Test-Path -LiteralPath $restorePath) { Remove-Item -LiteralPath $restorePath -Recurse -Force }
+                            Move-Item -LiteralPath $preservedCopy -Destination $restorePath -Force
+                        }
+                    }
+                    Remove-Item -LiteralPath $preserveTemp -Recurse -Force -ErrorAction SilentlyContinue
                 }
             }
         }
@@ -425,6 +520,7 @@ if ($Apply.IsPresent -and (Test-Path -LiteralPath $destinationRoot -PathType Con
     foreach ($item in $appsItems) {
         $expectedHash = if ($item.sha256) { ([string]$item.sha256).ToLowerInvariant() } else { '' }
         if (-not $expectedHash) { continue }
+        if (([string]$item.status) -in @('repo', 'local')) { continue }
         $installPlan = Get-EmergenCInstallPlan -Item $item -DestinationRoot $destinationRoot
         $isInstalled = $false
         if ($installPlan.InstallType -eq 'copy' -and -not $installPlan.TargetFolder) {

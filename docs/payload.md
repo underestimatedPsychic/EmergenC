@@ -1,6 +1,6 @@
 # Stage 6 — Offline Payload Manifest
 
-Status: **`/Apps` portable set (27 items) pinned, verified, and host smoke-tested (2026-12-25/26); `/Maps`, `/Radio`, and `/Docs` content pinned/built (2026-12-26); remaining payload (ISOs, ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md) and [offline-content.md](offline-content.md).
+Status: **`/Apps` portable set (27 items) pinned, verified, and host smoke-tested (2026-12-25/26); `/Maps`, `/Radio`, and `/Docs` content pinned/built (2026-12-26); `/Dev` development platform pinned, extracted, and host smoke-tested (2026-12-26); remaining payload (ISOs, ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md), [offline-content.md](offline-content.md), and [dev-platform.md](dev-platform.md).
 
 The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/EmergenC.PayloadManifest.json). This page is the human summary.
 
@@ -13,7 +13,7 @@ The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/Eme
 | `scripts/Update-EmergenCAll.ps1` | Plan/check (default) or `-Select ...` apply: check upstream versions for items with an `updateCheck` recipe, let the operator select updates, then download/verify/re-pin/stage the selected items (see [updating.md](updating.md)) |
 | `scripts/New-EmergenCMap.ps1` | Plan (default) or `-Apply`: run `pmtiles extract` against a Protomaps Basemap daily build to create a regional/world `.pmtiles` in staging; prints SHA-256 and a manifest JSON snippet |
 | `scripts/Install-EmergenCPayload.ps1` | Plan (default) or `-Apply`: copy staged items to a validated Ventoy exFAT USB target, verifying hashes |
-| `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets, install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`) and optional `launchWrapper`/`launchArgs`, write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe` |
+| `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets (`-Folder Dev` for the development platform), install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`, `tar`, `tgz`) and optional `launchWrapper`/`launchArgs`/`preserve`/`flattenHashRoot`/`sharedTarget`/`include`/`stripComponents`, write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe`, `tar`/`tgz` extraction needs `tar.exe` (bsdtar) |
 | `scripts/New-EmergenCManifest.ps1` | Regenerate `MANIFEST.sha256` at the drive root |
 | `scripts/Copy-EmergenCDocuments.ps1` | Plan (default) or `-Apply`: copy personal documents into the mounted vault, verify hashes, write `DOCUMENTS-MANIFEST.sha256` |
 | `scripts/Test-EmergenCWriteVerification.ps1` | Verify layout, folders, and `MANIFEST.sha256` after a build |
@@ -27,6 +27,8 @@ Typical sequence:
 .\scripts\Get-EmergenCPayload.ps1 -Download                # fetch pinned items (or -ItemId ...)
 .\scripts\Install-EmergenCPayload.ps1 -DriveLetter E       # dry run
 .\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
+.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Apps -Apply
+.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
 .\scripts\New-EmergenCManifest.ps1 -Root E:\
 .\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E
 ```
@@ -87,6 +89,21 @@ Sources/versions checked 2026-12-23/24. Re-check at download and record checksum
 | `/Maps/Android` | Organic Maps Android APK | 2026.12.26-2-android | github.com/organicmaps/organicmaps/releases | 63 MB | Apache-2.0 | **pinned** — sha256 `716060e2e0b3…` (computed at pin) |
 | `/Radio` | CHIRP programming guide + `chirp-channels-monitor.csv` + `chirp-channels-frs-murs.csv` | 1.0 | repo-authored (`content/Radio`) | ~17 KB | CC0-1.0 | **repo** — staged from `content/Radio`, SHA-256 in manifest |
 | `/Radio/CHIRP` | CHIRP-next Windows standalone zip | 20261225 | archive.chirpmyradio.com (official download page) | 29 MB | GPL-3.0 | pinned-no-checksum — Cloudflare blocked automated download; fetch via browser and record SHA-256 |
+| `/Dev` | VS Code portable (zip build) | 1.151.1 | update.code.visualstudio.com (`win32-x64-archive`) | 348 MB dl / 966 MB installed | MIT (source) / Microsoft Software License Terms (binaries) | **pinned** — `zip` (`flattenHashRoot`, `preserve` `data`, `Start-VSCode.cmd` wrapper); sha256 `4e6ab3d7…5e46d75a` |
+| `/Dev` | PowerShell | 7.7.1 | github.com/PowerShell/PowerShell/releases | 110 MB dl / 256 MB installed | MIT | **pinned** — `zip`; sha256 `8f4c3878…4ca132a48` |
+| `/Dev` | Python (relocatable amd64 zip) | 3.15.3 | python.org | 34 MB dl / 122 MB installed | PSF-2.0 | **pinned** — `zip` (pip, tkinter, bundled `Doc`); sha256 `dbc2e800…9a8ac284307` |
+| `/Dev` | Git for Windows PortableGit | 2.56.1.2 | github.com/git-for-windows/git/releases | 66 MB dl / 420 MB installed | GPL-2.0 | **pinned** — `7z`; sha256 `61c3b282…8f6f326f391` |
+| `/Dev` | Node.js LTS | 26.15.1 | nodejs.org/dist | 39 MB dl / 108 MB installed | MIT | **pinned** — `zip` (strip root); sha256 `d2547f11…5e0c37de1e` |
+| `/Dev` | .NET SDK | 10.0.405 | builds.dotnet.microsoft.com | 290 MB dl / 775 MB installed | MIT | **pinned** — `zip`; sha256 `d88229e8…00def9c794` |
+| `/Dev` | w64devkit (MinGW-w64 GCC/G++, make, BusyBox) | 2.12.1 | github.com/skeeto/w64devkit/releases | 66 MB dl / 727 MB installed | Unlicense (toolchain components keep own licenses) | **pinned** — `7z` (strip root, `Start-W64Devkit.cmd` wrapper); sha256 `4b83a2d9…2e3333a` |
+| `/Dev` | CMake | 4.5.2 | github.com/Kitware/CMake/releases | 54 MB dl / 143 MB installed | BSD-3-Clause | **pinned** — `zip` (strip root); sha256 `146cb180…534d96d01d` |
+| `/Dev` | Zeal offline docs browser | 0.9.2 | github.com/zealdocs/zeal/releases | 121 MB dl / 520 MB installed | GPL-3.0 | **pinned** — `zip` (strip root); portable build (config/cache/docsets next to exe); sha256 `8a3a7575…0ab611475c` |
+| `/Dev/Docsets` | Dash/Zeal docsets: Python, NodeJS, Bash, CMake, SQLite | 2026-12-26 snapshot | kapeli.com/feeds | 51 MB | upstream docs licenses (PSF-2.0, MIT, GPL-3.0, BSD-3-Clause, Public Domain) | **pinned** — `tgz` into `Zeal\docsets` (`sharedTarget`); rolling feeds re-pinned manually |
+| `/Dev/Reference` | tldr-pages (en) | 2.3 | github.com/tldr-pages/tldr/releases | 3.3 MB | CC-BY-4.0 | **pinned** — `zip` into `Reference\tldr`; 7788 pages |
+| `/Dev/Reference` | CPython Doc sources (`.rst`) | 3.15.3 | github.com/python/cpython tag archive | 33 MB dl / 9 MB extracted | PSF-2.0 | **pinned** — `tar` include `*/Doc/*.rst`; 557 files |
+| `/Dev/Reference` | PowerShell 7.7 docs (markdown) | commit `7fc681d` (2026-12-17) | github.com/MicrosoftDocs/PowerShell-Docs | 28 MB dl / 5 MB extracted | CC-BY-4.0 | **pinned** — `tar` include `reference/7.7` + `reference/includes`; 483 files |
+| `/Dev/Extensions` | VSIX bundle: Copilot Chat 0.48.1; Python 2026.15.2026121701 + Pylance 2026.4.103 + Debugger 2026.7.13511011 + Python Environments 1.47.2026121601; PowerShell 2026.1.2; C/C++ 1.36.0; C# 11.17.17 + .NET Install Tool 3.2.0; llama-vscode 0.0.82 | as listed | marketplace.visualstudio.com (`vspackage`, gzip-encoded) | ~396 MB | MIT / Microsoft Software License Terms / GitHub extension terms | **pinned** — `encoding: gzip`; installed offline by `Install-VSCodeExtensions.cmd` |
+| `/Dev` | Dev helper content: `README.html`, `Start-DevShell.ps1/.cmd`, VS Code portable settings (`settings.json`, `chatLanguageModels.json`), extension installer, RAG MCP server + configs | 1.0 | repo-authored (`content/Dev`) | ~35 KB | CC0-1.0 | **repo** — staged from `content/Dev`, SHA-256 in manifest |
 
 Fallback ZIMs if layout must shrink: `wikipedia_en_all_nopic_2026-06.zim` (49 G) or `wikipedia_en_all_mini_2026-09.zim` (13 G).
 
@@ -107,10 +124,11 @@ Others: record the publisher checksum at download and update the manifest.
 | AI runtime + models | ~12–20 GB |
 | Kiwix app + other ZIMs | ~5–20 GB |
 | Apps/utilities (27 portable items incl. diagnostics/recovery) | ~1.9 GB download / ~4.6 GB installed |
+| Dev platform (9 toolchains + 5 docsets + 3 reference sets + 10 VSIX) | ~1.6 GB download / ~4.0 GB installed |
 | Maps (viewer + world z5 + tools + Organic Maps APK; before regional extracts) | ~95 MB |
 | Docs + Radio (cards/planning/phrases, CHIRP guide/CSVs, CHIRP zip when downloaded) | ~30 MB |
 | VeraCrypt + ESP32 kit | ~2–3 GB |
-| **Estimated used** | **~153–178 GB** (plus regional map extracts) |
+| **Estimated used** | **~159–185 GB** (plus regional map extracts) |
 | Headroom 15–20% (~140–186 GiB) | ~140–186 GiB |
 | Remaining for documents/vault + growth | ~567–637 GiB |
 
@@ -121,6 +139,8 @@ On 2026-12-24 the staged, checksum-verified Ventoy 1.1.19 zip was copied to the 
 On 2026-12-25 all ten original `/Apps` items were downloaded to gitignored `payload/cache`, SHA-256 verified, installed into a test folder with `Update-EmergenCPortableTools.ps1 -Apply`, and smoke-tested on the host (CLI version checks and GUI launch). On 2026-12-26 the 17 additional apps selected by the operator were pinned, downloaded, verified, installed into `C:\ec-apps2`, and host smoke-tested; the installed set totals ~4.6 GB. See [portable-apps.md](portable-apps.md) for results and observed traces. On 2026-12-26 all 27 apps were then verified for offline launch inside a clean Hyper-V Windows 11 Pro 24H2 VM with no network adapter, the exFAT apps volume attached, and a fresh admin profile: 27/27 launched with no AppData/LocalAppData creation.
 
 On 2026-12-26 the `/Maps` viewer was built (MapLibre GL JS 6.23.1 + PMTiles JS 4.5.0 + Protomaps Basemap style 5.7.2) and tested in a Chromium browser against `world_z5.pmtiles` over the bundled `Start-Maps.ps1` local server: the world basemap rendered offline with controls, scale, cursor coordinates and zoom display. Content staging for repo-authored `/Docs`, `/Radio`, and `/Maps` files was verified via `Get-EmergenCPayload.ps1` (18 repo items); go-pmtiles and Organic Maps APK were downloaded to staging; CHIRP-next remains pinned-no-checksum pending browser download. Pester payload-tool tests: 22 passed (41 total across both suites).
+
+On 2026-12-26 the `/Dev` development platform (39 manifest items: 9 toolchains, 5 Zeal docsets, 3 reference sets, 10 VSIX, 12 repo-authored helpers) was pinned with SHA-256, staged with `Get-EmergenCPayload.ps1 -Download`, extracted with `Update-EmergenCPortableTools.ps1 -Destination C:\ec-dev-test -Folder Dev -Apply` (17 tool/reference items extracted, `tools-manifest.json` written), and host smoke-tested. See [dev-platform.md](dev-platform.md).
 
 ## Stage Gate
 

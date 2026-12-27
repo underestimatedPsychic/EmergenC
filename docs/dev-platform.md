@@ -1,0 +1,119 @@
+# `/Dev` — Offline Development Platform
+
+Status: **pinned, staged, extracted, and host smoke-tested (2026-12-26)** — 38 manifest items (9 toolchains incl. VS Code, 5 Zeal docsets, 3 reference sets, 9 VSIX extensions, 12 repo-authored helpers). Not yet rehearsed inside a clean offline VM. Register: [payload.md](payload.md). Licenses: [THIRD_PARTY.md](../THIRD_PARTY.md).
+
+## Why
+
+The rest of the drive is built for rescue and reference. `/Dev` adds the ability to *work* offline after reaching a machine: open and edit code, run Python/PowerShell/Node/.NET scripts for repairs, compile C/C++ with a real toolchain, browse offline documentation, and (optionally) run a local LLM with a chat/autocomplete front end. Everything extracts into the drive; nothing installs to the host; caches and `HOME` are pointed back at the drive by a launcher.
+
+## Drive layout
+
+```
+/Dev/
+  README.html                 index page (paths, quick start, offline AI, caveats)
+  Start-DevShell.cmd/.ps1     opens pwsh with every toolchain on PATH and caches on the drive
+  VSCode/                     VS Code 1.151.1 portable (data/ = user data + extensions, preserved on upgrade)
+    data/user-data/User/      settings.json, chatLanguageModels.json (seeded)
+  PowerShell/                 pwsh 7.7.1
+  Python/                     CPython 3.15.3 (pip, tkinter, bundled Doc)
+  Git/                        PortableGit 2.56.1.2 (Git Bash included)
+  Node/                       Node.js 26.15.1 LTS + npm
+  dotnet/                     .NET SDK 10.0.405 (relocatable)
+  w64devkit/                  MinGW-w64 GCC 16.2.0 / G++ / GNU Make 4.4.1 / BusyBox
+  CMake/                      CMake 4.5.2
+  Zeal/                       Zeal 0.9.2 portable docs browser (zeal.ini, session.toml next to the exe)
+    docsets/                  Python, NodeJS, Bash, CMake, SQLite docsets
+  Extensions/                 9 offline .vsix + Install-VSCodeExtensions.cmd/.ps1
+  Reference/
+    tldr/                     tldr-pages 2.3 (7788 markdown pages)
+    PowerShell-docs/          MicrosoftDocs/PowerShell-Docs reference/7.7 + includes (483 markdown files)
+    Python-Doc/               CPython Doc/**/*.rst (557 files)
+    rag/                      mcp-docs-server.py, mcp.json, Enable-RagMcp.ps1, README.md
+  Docsets/                    original docset .tgz archives (re-extractable)
+  Home/                       created on first Start-DevShell run (HOME, dotnet/NuGet, pip, npm, shell history)
+```
+
+The manifest `folder` for the tool archives is `Dev`, so `Get-EmergenCPayload.ps1 -Download` stages them under `payload/staging/Dev` and `Install-EmergenCPayload.ps1 -Apply` copies archives plus repo-authored helpers onto the drive; `Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply` extracts the tool/reference/docset archives into the folders above.
+
+## Inventory (pinned 2026-12-26)
+
+| Item id | Component | Version | Source | Download | License |
+|---|---|---|---:|---:|---|
+| `dev-vscode` | VS Code (Windows x64 zip, portable) | 1.151.1 | `update.code.visualstudio.com/1.151.1/win32-x64-archive/stable` | 348 MB | MIT (source) / Microsoft Software License Terms (binaries) |
+| `dev-powershell` | PowerShell | 7.7.1 | GitHub `PowerShell/PowerShell` release asset | 110 MB | MIT |
+| `dev-python` | CPython relocatable zip | 3.15.3 | `python.org/ftp/python/3.15.3/python-3.15.3-amd64.zip` | 34 MB | PSF-2.0 |
+| `dev-git` | Git for Windows PortableGit | 2.56.1.2 | GitHub `git-for-windows/git` release asset (`.7z.exe`) | 66 MB | GPL-2.0 |
+| `dev-node` | Node.js LTS | 26.15.1 | `nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip` | 39 MB | MIT |
+| `dev-dotnet-sdk` | .NET SDK (LTS) | 10.0.405 | `builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/...zip` | 290 MB | MIT |
+| `dev-w64devkit` | w64devkit (GCC/G++, make, BusyBox) | 2.12.1 | GitHub `skeeto/w64devkit` release asset | 66 MB | Unlicense (bundled components keep their licenses) |
+| `dev-cmake` | CMake | 4.5.2 | GitHub `Kitware/CMake` release asset | 54 MB | BSD-3-Clause |
+| `dev-zeal` | Zeal portable docs browser | 0.9.2 | GitHub `zealdocs/zeal` portable asset | 121 MB | GPL-3.0 |
+| `dev-docset-{python,nodejs,bash,cmake,sqlite}` | Dash/Zeal docsets | 2026-12-26 snapshot | `kapeli.com/feeds/*.tgz` | 51 MB | upstream doc licenses |
+| `dev-ref-tldr` | tldr-pages (en) | 2.3 | GitHub `tldr-pages/tldr` release asset | 3.3 MB | CC-BY-4.0 |
+| `dev-ref-cpython-doc` | CPython Doc `.rst` sources | 3.15.3 | `codeload.github.com/python/cpython/tar.gz/refs/tags/v3.15.3` | 33 MB | PSF-2.0 |
+| `dev-ref-powershell-docs` | PowerShell 7.7 markdown docs | commit `7fc681d` (2026-12-17) | `codeload.github.com/MicrosoftDocs/PowerShell-Docs/tar.gz/<sha>` | 28 MB | CC-BY-4.0 |
+| `dev-vsix-*` | VSIX: `ms-python.python` 2026.15.2026121701, `ms-python.vscode-pylance` 2026.4.103, `ms-python.debugpy` 2026.7.13511011, `ms-python.vscode-python-envs` 1.47.2026121601, `ms-vscode.powershell` 2026.1.2, `ms-vscode.cpptools` 1.36.0, `ms-dotnettools.csharp` 11.17.17, `ms-dotnettools.vscode-dotnet-runtime` 3.2.0, `ggml-org.llama-vscode` 0.0.82 | as listed | Marketplace `vspackage` (gzip-encoded) | 376 MB | MIT / Microsoft Software License Terms |
+| `dev-*` (repo) | README, dev shell, VS Code settings + model config, extension installer, RAG MCP server + configs | 1.0 | `content/Dev/` | 35 KB | CC0-1.0 |
+
+Total: ~1.6 GB download, ~4.0 GB extracted (plus the archives kept on the drive).
+
+## Installation (from a connected host)
+
+```powershell
+.\scripts\Get-EmergenCPayload.ps1 -Download                       # stages pinned + repo items (or -ItemId dev-*)
+.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply       # copies /Dev archives and repo helpers
+.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
+```
+
+`Update-EmergenCPortableTools.ps1` needs `7z.exe` (PortableGit/w64devkit `.7z.exe`) and `tar.exe` (Windows bsdtar, since Windows 10 1803) on the host that performs the extraction.
+
+## On the drive (no host installs)
+
+1. **`Start-DevShell.cmd`** — opens pwsh (portable 7.7.1 when present) with `pwsh`, `python`, `git`, `node`, `gcc`/`make`, `cmake`, `dotnet` and `code` resolved from `/Dev`, and sets `HOME`, `DOTNET_ROOT`, `DOTNET_CLI_HOME`, `NUGET_PACKAGES`, `PIP_CACHE_DIR`, `NPM_CONFIG_CACHE`, `EMERGENC_DEV`, `EMERGENC_PYTHON`. It prints the detected versions and leaves the session open.
+2. **`VSCode\Start-VSCode.cmd`** (or `code` from the dev shell) — portable VS Code. `data/` next to `Code.exe` holds `user-data` and `extensions`, so the profile travels with the drive (`update.mode`/telemetry/extension auto-update are disabled in the seeded settings).
+3. **`Extensions\Install-VSCodeExtensions.cmd`** — installs the 9 bundled VSIX files into `VSCode\data\extensions` in dependency order (Python tools before the Python extension, .NET Install Tool before C#). Requires no network.
+4. **Offline AI** — `data/user-data/User/chatLanguageModels.json` defines a *Custom Endpoint* BYOK group "Local llama.cpp" (`http://127.0.0.1:8080/v1/chat/completions`, model id `local-model`, `chat-completions`). Start `llama-server.exe -m <model>.gguf --alias local-model --port 8080` from `/AI/llama.cpp` and pick the group in the chat model picker. `chat.agentHost.byokModels.enabled` is pre-seeded so BYOK also works in the Copilot harness; the Local harness needs no setting. `ggml-org.llama-vscode` provides local FIM autocomplete against a llama.cpp server.
+5. **Reference lookup** — Zeal (`Zeal\zeal.exe`) with the seeded docsets; `python Reference\rag\mcp-docs-server.py --search "..."`; or `Reference\rag\Enable-RagMcp.ps1` to register the MCP server with VS Code (writes profile `mcp.json`, optionally workspace `.vscode\mcp.json` and `.mcp.json`).
+
+## Offline RAG / MCP server
+
+`content/Dev/Reference/rag/mcp-docs-server.py` is a stdlib-only Python script that indexes `Reference\tldr`, `Reference\PowerShell-docs` and `Reference\Python-Doc` into a local SQLite FTS5 database (`docs-index.sqlite`, 8827 documents / 41641 chunks on the test tree) and serves three MCP tools over stdio JSON-RPC: `search_docs`, `read_doc` (path-restricted to `Reference`), and `list_sources`. It also runs as a CLI (`--search`, `--read`, `--stats`, `--rebuild-index`). The index is not rebuilt automatically: rerun `--rebuild-index` after docs updates.
+
+## Update checks
+
+| Item(s) | `updateCheck` | Notes |
+|---|---|---|
+| `dev-vscode` | `urlRegex` on `https://update.code.visualstudio.com/api/releases/stable` with `fileNameTemplate` | Picks the highest stable version from the JSON list |
+| `dev-powershell`, `dev-git`, `dev-cmake`, `dev-w64devkit`, `dev-zeal`, `dev-ref-tldr` | `github` (asset pattern + `versionStrip`) | Latest non-prerelease release with a matching x64 asset |
+| `dev-python`, `dev-ref-cpython-doc` | `urlRegex` on the Python Windows downloads page | Avoids the 3.16.0-alpha directory; the `.zip` / tag tarball is derived from the stable version |
+| `dev-dotnet-sdk` | `urlRegex` on `.../Sdk/10.0/latest.version` | Channel (10.0) is baked into the recipe; change it manually when moving to a new LTS |
+| `dev-node` | `urlRegex` on `nodejs.org/dist/index.json` | Regex matches only entries with a named `lts` value, so current releases are ignored |
+| `dev-ref-powershell-docs` | `githubCommit` (`MicrosoftDocs/PowerShell-Docs@main`) | Version = commit date (`yyyy-MM-dd`); downloads `codeload .../tar.gz/<sha>` with `fileNameTemplate` |
+| `dev-vsix-*` | `vscodeMarketplace` | Marketplace `extensionquery` for the latest version; apply decodes the gzip envelope (`encoding: gzip`) |
+| `dev-docset-*` | none (manual) | Rolling feeds without a versioned URL; re-pin the snapshot when a download fails its SHA-256 check |
+
+`Update-EmergenCAll.ps1` therefore reports the `Dev` items alongside the rest; `-Select` applies only the chosen ones and stages the new archives for the next install run.
+
+## Verified behaviour (host, 2026-12-26)
+
+Extraction into `C:\ec-dev-test` via `Update-EmergenCPortableTools.ps1 -Folder Dev -Apply` (17 tool/reference items, `tools-manifest.json` written):
+
+- `pwsh` 7.7.1, `python` 3.15.3 (`pip` 26.3, `tkinter`, SQLite FTS5), `git` 2.56.1.windows.2, `node` v26.15.1 (npm 11.21.3), `dotnet` 10.0.405 (`--list-sdks` shows the drive SDK), `gcc` 16.2.0, GNU Make 4.4.1, `cmake` 4.5.2.
+- `Start-DevShell.ps1` resolves every tool from `/Dev`, sets `EMERGENC_DEV`, `EMERGENC_PYTHON`, `HOME` and `DOTNET_ROOT`, and prints the banner.
+- `VSCode\bin\code.cmd --version` → `1.151.1` / `5333c1dd…` / `x64`; `data\user-data\User\settings.json` and `chatLanguageModels.json` survive re-extraction (`preserve: data`), and the archive keeps its `5333c1dd67/` resources folder next to `Code.exe` (flattening it breaks `bin\code.cmd`).
+- `Install-VSCodeExtensions.ps1` installed 9 of 9 VSIX offline into `data\extensions`; `code --list-extensions --show-versions` lists them with the pinned versions.
+- `mcp-docs-server.py`: index build (8827 docs / 41641 chunks), `--stats`, `--search`, and an MCP stdio session (`initialize`, `tools/list`, `search_docs`, `read_doc`, path traversal refused, unknown tool/method errors) all behave as expected.
+- `Enable-RagMcp.ps1` wrote `VSCode\data\user-data\User\mcp.json` and (with `-Workspace`) `.vscode\mcp.json` + `.mcp.json`, merging idempotently.
+- `Zeal\zeal.exe` starts, writes `zeal.ini` (`[docsets] path=docsets`) and `session.toml` next to the exe, and registers the 5 seeded docsets in `Zeal\docsets`. Qt WebEngine still writes its shader/pipeline cache to `%LOCALAPPDATA%\Zeal\Zeal\cache` — the only host-side write observed.
+
+## Known issues and caveats
+
+- **Copilot Chat is built in** to VS Code 1.151 (`github.copilot-chat` 0.79.0); the Marketplace's 0.48.1 VSIX cannot be installed ("cannot be downgraded"), so it is not part of the bundle. Offline chat still works through the BYOK `chatLanguageModels.json` entry; GitHub-service features (semantic search, Copilot inline suggestions, embeddings) need a network connection.
+- **PowerShell extension** declares the legacy dependency id `vscode.powershell`; installation succeeds anyway, but a dependency warning may appear.
+- **C# extension** wants the bundled .NET Install Tool and an offline .NET runtime; point it at `Dev\dotnet` (on `PATH` in the dev shell) or it will try to download a runtime.
+- **Zeal QtWebEngine cache** goes to `%LOCALAPPDATA%\Zeal\Zeal\cache` (small); everything else stays next to `zeal.exe`.
+- **Dash docset feeds** are rolling snapshots pinned 2026-12-26; if upstream rebuilds them the SHA-256 check will fail until the snapshot is re-pinned.
+- **Reference subsets** are deliberate: PowerShell 7.7 cmdlet/conceptual markdown and CPython `Doc/**/*.rst` only (no images/build scaffolding, no other doc versions).
+- **VS Code portable TMP**: temp files use the host temp folder unless an empty `VSCode\data\tmp` directory exists.
+- **`tar.exe`** (Windows bsdtar) is required on the staging host for `tar`/`tgz` extraction (reference docs; Zeal docsets). The drive itself needs no extra tools at runtime.
+- Not included (deferred): other language toolchains (Rust, Go, Java, .NET Framework targeting packs), Windows SDK, Visual Studio Build Tools, other docsets (C/C++ and .NET docsets are not available as free Dash feeds), and .vsix export tooling for extensions that are not in the bundle.

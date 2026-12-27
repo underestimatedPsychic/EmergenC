@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "emergencDocs": {
+      "type": "stdio",
+      "command": "${EMERGENC_PYTHON}",
+      "args": [
+        "${EMERGENC_DEV}\\Reference\\rag\\mcp-docs-server.py"
+      ],
+      "tools": [
+        "*"
+      ]
+    }
+  }
+}

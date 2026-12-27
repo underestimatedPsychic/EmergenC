@@ -73,6 +73,8 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 | D7 | Regional map extract (`New-EmergenCMap.ps1`) opens in `/Maps` viewer | Region renders at expected zoom; local checksum verifies | |
 | D8 | `/Docs/FirstAidCards.html`, `PlanningAids.html`, `EmergencyPhrases.html` open offline and print | Content readable; print layout fits | |
 | D9 | `/Radio/CHIRP-Guide.html` and CSV channel files | CHIRP opens CSVs and accepts columns; radio upload tested separately if a Baofeng is available | |
+| D10 | `/Dev/Start-DevShell.cmd` prints tool versions; `code --version`, `python --version`, `pwsh --version`, `git --version`, `node --version`, `dotnet --version`, `gcc -dumpfullversion`, `cmake --version` all resolve from `/Dev` with the network disconnected | All tools resolve from the drive; caches/HOME land in `/Dev/Home`; `%APPDATA%`/`%LOCALAPPDATA%` unchanged except `%LOCALAPPDATA%\Zeal` (Qt cache) | |
+| D11 | `/Dev/VSCode/Start-VSCode.cmd` opens portable VS Code; `Extensions/Install-VSCodeExtensions.cmd` installs the 9 bundled VSIX offline; `python Reference\rag\mcp-docs-server.py --search "git commit"` returns hits; `Zeal\zeal.exe` lists the 5 docsets | Extensions install with no network; settings/model config persist in `VSCode\data`; RAG search and MCP server work; Zeal opens docsets | |
 
 ### E. VeraCrypt Vault
 
