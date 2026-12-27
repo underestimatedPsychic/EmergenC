@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Comms — RF, Radio &amp; Telemetry</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>Comms — RF, Radio &amp; Telemetry</h1>
+  <p class="sub">Everything on this drive for staying in touch without a network: band plans and calling frequencies, APRS/Winlink/Meshtastic cheat sheets, an offline antenna calculator, firmware and codeplug backup procedures, and connector pinouts.</p>
+
+  <div class="notice">
+    <strong>Regulatory and safety notice.</strong> Radio frequencies are regulated by national law. Transmitting on a frequency you are not licensed for can be illegal and can interfere with emergency services. Frequencies below are reference values for the US/general amateur and licence-free services &mdash; confirm against your national regulator (FCC, Ofcom, ISED, ACMA, etc.) and your licence class. Never transmit where unsure. Respect RF exposure limits and duty cycles. In a life-threatening emergency, use the designated emergency channels/service (112/911, 121.5 MHz, marine ch 16, amateur emergency nets) rather than calling randomly.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>File / folder</th><th>What it is</th><th>Open with</th></tr>
+    <tr><td><code>Comms-Reference.html</code></td><td>Band plans and calling frequencies, APRS and Winlink cheat sheets, Meshtastic cheat sheet, firmware/config backup procedure, antenna and connector notes</td><td>Any browser</td></tr>
+    <tr><td><code>Antenna-Calculator.html</code></td><td>Offline JavaScript calculator: wavelength, dipole/vertical/loop/Yagi element lengths, velocity factor, coax loss table, wire sizing</td><td>Any browser</td></tr>
+    <tr><td><code>radio-inventory.csv</code></td><td>Template to log each radio: model, serial, firmware, codeplug/config backup file, date</td><td>Any text editor / spreadsheet</td></tr>
+    <tr><td><code>ham.stackexchange.com_en_all_2026-10.zim</code></td><td>Amateur Radio Q&amp;A (Stack Exchange, 2026-10 archive)</td><td>Kiwix Desktop (<code>/Kiwix</code>)</td></tr>
+    <tr><td><code>Meshtastic\</code></td><td>Meshtastic firmware zips per chip family (v2.7.26) plus the release manifest JSON for offline reflashing</td><td>Documented in the cheat sheet</td></tr>
+    <tr><td><code>/Radio</code></td><td>CHIRP programmer, Baofeng guide and channel CSV load files (see <code>/Radio/CHIRP-Guide.html</code>)</td><td>CHIRP (in <code>/Radio/CHIRP</code>)</td></tr>
+  </table>
+
+  <h2>Quick start</h2>
+  <ol>
+    <li><strong>Radio not programmed?</strong> Use <code>/Radio/CHIRP-Guide.html</code> and the channel CSVs in <code>/Radio</code>, then log the result in <code>radio-inventory.csv</code>.</li>
+    <li><strong>Need a frequency?</strong> <code>Comms-Reference.html</code> &sect;1 has amateur, weather, marine, FRS/GMRS/MURS, CB and ISM tables.</li>
+    <li><strong>Need an antenna?</strong> <code>Antenna-Calculator.html</code> gives cut lengths for your frequency; <code>Comms-Reference.html</code> &sect;6 covers velocity factor, connectors and coax loss.</li>
+    <li><strong>Sending position or email without internet?</strong> <code>Comms-Reference.html</code> &sect;3 (APRS) and &sect;4 (Winlink).</li>
+    <li><strong>Mesh comms off-grid (LoRa)?</strong> <code>Comms-Reference.html</code> &sect;5 (Meshtastic), firmware in <code>Meshtastic\</code>.</li>
+    <li><strong>Before changing any radio:</strong> back up its image/config first &mdash; &sect;7 of the reference.</li>
+  </ol>
+
+  <h2>Notes and caveats</h2>
+  <ul>
+    <li>Frequencies, band edges, power levels and licence rules differ by country and can change &mdash; verify locally before transmitting.</li>
+    <li>NOAA Weather Radio channels are US/Canada; other regions use different weather broadcast services.</li>
+    <li>The Meshtastic firmware zips are the official upstream release per chip family; pick the one matching your board's chip. Flashing is done via USB (or the device's own OTA mechanism).</li>
+    <li>Repeater directories are not bundled (they change constantly and most lists need an account); record your local repeaters in <code>radio-inventory.csv</code> or a notes file, and use the CHIRP CSVs to pre-load them.</li>
+    <li>This drive is not a substitute for licensed training. Start with the amateur radio ZIM (Q&amp;A) and your regulator's band plan.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content on this page and in the Comms reference pages is CC0-1.0. Third-party ZIM and firmware licensing is recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository.</p>
+</body>
+</html>

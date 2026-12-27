@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Bench — Measurement, Soldering, Triage &amp; Testing</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 24px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 16px 0 4px; font-size: 15px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #444; border-radius: 6px; padding: 10px 12px; page-break-inside: avoid; break-inside: avoid; }
+    .card h3 { margin-top: 0; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    @media print { body { margin: 0; font-size: 10.5pt; } a { color: inherit; text-decoration: none; } .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Bench How-To — Measurement, Soldering, Triage, Testing</h1>
+  <p class="sub">How to measure, solder and diagnose electronics offline: multimeter and oscilloscope cards, soldering/desoldering technique, a power-rail troubleshooting tree, and component test procedures.</p>
+
+  <div class="notice">
+    <strong>Electrical safety.</strong> Mains (100&ndash;250 V AC), TV/microwave high voltage and large capacitors can injure or kill. Unplug before opening, wait for capacitor discharge, use a CAT III/IV rated meter and insulated probes, work with one hand when possible, and do not probe live mains unless trained and equipped. Never connect an oscilloscope ground clip to anything that is not earth ground.
+  </div>
+
+  <h2>1. Multimeter reference</h2>
+  <table>
+    <tr><th>Function</th><th>How to use it</th><th>Common mistakes / notes</th></tr>
+    <tr><td>DC voltage</td><td>Black lead to GND/com, red to the point; meter in parallel (high impedance)</td><td>Wrong range shows OL or buries a small signal; check the meter's input impedance (~10 M&Omega;)</td></tr>
+    <tr><td>AC voltage</td><td>AC mode; read RMS</td><td>Cheap meters show mean-responding, RMS-calibrated; non-sinusoidal reading may be off</td></tr>
+    <tr><td>Current</td><td>Meter in series; move the red lead to the A/mA jack and the range selector</td><td>Burden voltage (shunt drop) can disturb the circuit; never measure current across a voltage source (short); fused</td></tr>
+    <tr><td>Resistance</td><td>Power must be OFF and caps discharged</td><td>In-circuit reading reflects parallel paths; out of circuit for truth</td></tr>
+    <tr><td>Continuity</td><td>Beeps on low resistance (&lt;30&ndash;50 &Omega;) &mdash; a quick "is this connected" test</td><td>Beep threshold varies; many meters beep through semiconductors &mdash; use resistance or diode mode to confirm</td></tr>
+    <tr><td>Diode</td><td>Red to anode, black to cathode: forward drop shown; reverse = OL</td><td>0.5&ndash;0.7 V silicon, 0.2&ndash;0.4 V Schottky; both directions near 0 = shorted; both OL = open</td></tr>
+    <tr><td>Capacitance</td><td>Discharge first; measure out of circuit</td><td>Not all meters have it; electrolytes drift with age; capacitance mode doesn't check ESR</td></tr>
+    <tr><td>Frequency / duty</td><td>Some meters include Hz and &percnt; duty</td><td>Signal must cross a threshold; check input voltage limits</td></tr>
+  </table>
+  <div class="grid">
+    <section class="card">
+      <h3>Safety ratings</h3>
+      <p>CAT I = low-energy electronics. CAT II = appliances / outlets. CAT III = distribution boards, fixed wiring. CAT IV = service entrance/outdoor lines. A meter rated CAT III 600 V with the right fuses and probes is the minimum for any mains-adjacent work; a CAT I cheap meter is for low-voltage electronics only.</p>
+      <p>Check the meter fuse before trusting current measurements. Use fused current inputs; never bypass the fuse.</p>
+    </section>
+    <section class="card">
+      <h3>Practical tips</h3>
+      <ul>
+        <li>Keep a reference resistor (e.g. 100 &Omega; or 10 k&Omega;) to sanity-check the meter and leads.</li>
+        <li>Measure both rails and intermediate nodes; write the readings down (rail, nominal, actual, tolerance).</li>
+        <li>Use the min/max or peak-hold function to catch transients.</li>
+        <li>For low-resistance measurement, short the leads and use relative/zero.</li>
+        <li>Above 500 MHz or for fast edges, the meter is not the tool &mdash; scope or logic analyser.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2>2. Oscilloscope reference</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Probes and grounding (read first)</h3>
+      <ul>
+        <li>A scope probe's ground clip connects to <strong>mains earth</strong> on most desktop scopes. Never clip it to a hot node, a switch-mode supply's primary side, or the switching node &mdash; you will short the circuit to earth.</li>
+        <li>To measure mains or a floating node, use an isolation transformer, a differential probe, or a battery scope &mdash; not the scope's earth clip.</li>
+        <li>Switch the probe to 10&times; and match the channel setting (10&times;) &mdash; the 1&times;/10&times; mismatch is the classic "wrong voltage/don't see the signal" bug.</li>
+        <li>Compensate the probe on the scope's calibration square wave when you can; use a short ground lead (spring) for fast signals.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Reading a waveform</h3>
+      <ul>
+        <li>Volts per division (vertical) &times; divisions = voltage; time per division (horizontal) &times; divisions = time.</li>
+        <li>Frequency: measure one period (T) and compute f = 1/T; a 10 MHz square wave has a 100 ns period.</li>
+        <li>DC coupling to see the DC level; AC coupling to see small ripple on a rail.</li>
+        <li>Trigger on the edge (rising/falling), adjust trigger level to the signal mid-point; "auto" for a quick view, "normal" when signals come and go.</li>
+        <li>Ripple on a power rail: AC coupled, 20 MHz bandwidth limit if available, small volts/div (e.g. 50 mV/div).</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>What to check on a suspect power rail</h3>
+      <ul>
+        <li>DC level and noise/ripple (should be small, e.g. &lt;50&ndash;100 mVpp on a 3.3 V rail depending on the spec).</li>
+        <li>Start-up: does it come up after input, or rise and collapse?</li>
+        <li>Switching converter: switching node frequency and duty; inductor current waveform; overshoot at switch edges.</li>
+        <li>LDO: input vs output headroom; output ringing with load steps.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Bandwidth and sample rate</h3>
+      <p>Scope bandwidth &ge; 5&times; the highest harmonic you care about (a 10 MHz square wave needs ~50&ndash;100 MHz to look square-ish). Sample rate &ge; 5&ndash;10&times; the signal frequency (Nyquist is the absolute minimum, not a target). The probe's bandwidth matters too &mdash; a 10&times; probe rated 100 MHz is fine for audio/DC, not for fast digital edges.</p>
+    </section>
+  </div>
+
+  <h2>3. Soldering and desoldering</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Setup</h3>
+      <ul>
+        <li>Temperature-controlled iron: 300&ndash;350 &deg;C for leaded solder, 350&ndash;370 &deg;C for lead-free (SAC305); bigger joints or ground planes need more heat, not more time.</li>
+        <li>Tips: chisel/bevel for pads and connectors, fine conical for SMD, hoof for drag soldering. Keep tips tinned and clean with brass wool (not a wet sponge for long contact).</li>
+        <li>Solder: 60/40 or 63/37 leaded is easiest; SAC305 lead-free for RoHS work. Rosin/flux core plus extra flux (rosin, no-clean, or gel) for rework.</li>
+        <li>Ventilation: solder fumes are flux fumes &mdash; don't breathe them; use a small fan/fume extractor. Wash hands after handling leaded solder.</li>
+        <li>Third-hand clamp/vice, flush cutters, flux cleaner (IPA), desoldering wick, solder sucker, hot-air rework station.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Through-hole solder joint (5 steps)</h3>
+      <ol>
+        <li>Clean and tin the tip; insert the lead, bend it slightly or hold it.</li>
+        <li>Heat the pad and lead together for ~1 s (tip touches both, not just the pad).</li>
+        <li>Feed solder into the joint (not into the iron) until it flows into a cone around the pad and lead.</li>
+        <li>Remove solder first, then the iron; let it cool undisturbed for a second.</li>
+        <li>Inspect: a shiny cone, no cracks/balls/bridges; reheat and add flux if it looks dull or blobby.</li>
+      </ol>
+      <p>Cold joint = dull, rough, crusty &mdash; reheat and add flux/solder. Bridging = solder spanning two pads; remove with wick.</p>
+    </section>
+    <section class="card">
+      <h3>Desoldering</h3>
+      <ul>
+        <li><strong>Wick (braid)</strong>: add flux, lay the wick on the pad, press with a hot clean tip, move gently; best for removing solder from pads/SMD.</li>
+        <li><strong>Solder sucker</strong>: heat the joint until molten, then release the sucker next to it; often two passes needed.</li>
+        <li><strong>Hot air</strong>: reflow whole ICs/TQFPs/QFNs; ~300&ndash;350 &deg;C with low flow, flux first, lift with tweezers once molten; protect nearby plastic with Kapton tape.</li>
+        <li><strong>Chips (TQFP/QFN)</strong>: flux + hot air or drag soldering; for QFN pads use a stencil or solder paste and reflow.</li>
+        <li>Old boards: add fresh solder to help old joint flow; preheat ground planes; don't rip pads &mdash; lift legs one pin at a time or cut the legs (sacrificing the part).</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>After soldering</h3>
+      <ul>
+        <li>Clean flux (IPA and a toothbrush; dry well) for reliable visual inspection.</li>
+        <li>Inspect under magnification for bridges, missing pins, tombstones, solder balls.</li>
+        <li>Check continuity/polarity before powering up; check connectors' pin order once more.</li>
+        <li>Use an ESD strap or touch a grounded metal object before handling ICs &mdash; MOS gates are ESD sensitive.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2>4. Power-rail troubleshooting tree</h2>
+  <p>Follow in order. Don't replace parts until you have measured the rail; a "dead" board is often a shorted capacitor, a blown fuse or a reverse-plugged cable.</p>
+  <ol>
+    <li><strong>Visual inspection (power off, unplugged):</strong> look for burnt or cracked parts, swollen/leaking electrolytics, corrosion (water damage), cracked solder joints around connectors, bent pins, scorched PCB. Smell for burnt components.</li>
+    <li><strong>Safety check:</strong> unplug; place the board on an insulated surface; discharge large capacitors safely with a resistor; wait for the output to be below ~5 V before touching.</li>
+    <li><strong>Input path:</strong> verify the power source first (supply output, battery, USB cable, fuse). Check the power connector for corrosion or broken solder; check input protection parts: fuse (continuity), resettable PTC, reverse-polarity diode, TVS/MOV, common-mode inductors.</li>
+    <li><strong>Look for a short on each rail (power off):</strong> measure resistance from each major rail to GND. &lt;10 &Omega; suggests a short. Compare with a good board or known values; remember some rails have low normal resistance (e.g. a 3.3 V rail with an LDO/CPU may show 10&ndash;100 &Omega; to ground).</li>
+    <li><strong>Power with a current-limited bench supply:</strong> set voltage to the board's input, limit current to ~0.3&ndash;1 A (start low). Watch the current: a healthy board draws a small idle current; a short draws the limit. Use a thermal camera or your finger (careful) to find the hot part; freeze spray can show a cold/warm spot. If drawn at current limit and warming, find the hottest component via a voltage drop on the rail (measure rail voltage at various points: the short pulls the voltage down near it).</li>
+    <li><strong>Check the regulators:</strong> for each regulator: input voltage present? Enable pin high? Output present? For LDOs check input &ge; Vout + dropout; for buck check the switching node, inductor, feedback divider, output capacitor. If the output is correct without load but collapses under load, suspect the downstream part or the regulator current limit.</li>
+    <li><strong>Check the reset / power-good / enable chain:</strong> many boards won't start because the power-good signal (<code>PWR_OK</code>, <code>SYS_RESET</code>, <code>EN</code>) is held low, the oscillator isn't running, or the firmware is stuck in reset.</li>
+    <li><strong>Check the firmware/CPU:</strong> a shorted CPU or flash can look like a rail short; if the CPU rail is shorted, lift the CPU's supply pin or check for a programming header/POR to see whether it boots.</li>
+    <li><strong>Repair and verify:</strong> replace the failed part with the same or better spec (voltage, current, temperature rating); check all rails again with the current limit; watch for smoke; then run a load test and check ripple with the scope.</li>
+  </ol>
+  <div class="grid">
+    <section class="card">
+      <h3>Common failure causes</h3>
+      <ul>
+        <li>Electrolytic capacitors: high ESR, leaking, bulging (especially near hot regulators).</li>
+        <li>Tantalum capacitors: short when over-volted or reversed &mdash; often charred or cracked.</li>
+        <li>Regulators/DC-DC: burnt inductor, shorted IC, cracked solder joints on the pads.</li>
+        <li>Reverse polarity or wrong-polarity plug: series diode, TVS or IC fails.</li>
+        <li>Liquid damage: corrosion on connector pins and components; wash with IPA (or distilled water + IPA for residue), dry fully, inspect for lifted pads.</li>
+        <li>Cracked solder joints: connectors, power input, display flex, large parts &mdash; reflow with flux.</li>
+        <li>Fuses: glass fuse, PTC, polyfuse; a blown PTC may self-reset after cooling &mdash; check whether something else caused it.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Rail log template</h3>
+      <table>
+        <tr><th>Rail</th><th>Nominal</th><th>Measured</th><th>Ripple</th><th>R-to-GND</th><th>Notes</th></tr>
+        <tr><td>VIN</td><td>12.0 V</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>5V</td><td>5.0 V</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>3V3</td><td>3.3 V</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>VCORE</td><td>1.0&ndash;1.2 V</td><td></td><td></td><td></td><td></td></tr>
+      </table>
+      <p class="small">Write values with the date and board ID; it saves hours on the next repair.</p>
+    </section>
+  </div>
+
+  <h2>5. Component testing procedures</h2>
+  <table>
+    <tr><th>Component</th><th>Test</th><th>Good reading</th><th>Failed reading</th></tr>
+    <tr><td>Resistor</td><td>Resistance (power off)</td><td>Within tolerance of marked value</td><td>Open (OL) or far off; in-circuit value may be lower due to parallel paths</td></tr>
+    <tr><td>Capacitor (ceramic/film)</td><td>Capacitance or resistance to GND</td><td>Measured close to marking; high resistance</td><td>Shorted (&asymp;0 &Omega;) or leaky; cracked body</td></tr>
+    <tr><td>Electrolytic</td><td>Capacitance + ESR (ESR meter) or scope ripple</td><td>Capacitance in tolerance; ESR low (e.g. &lt;1&ndash;2 &Omega; for small caps)</td><td>Low capacitance, high ESR, bulged top, leak at base</td></tr>
+    <tr><td>Diode</td><td>Diode-mode both ways</td><td>0.4&ndash;0.7 V forward (0.2&ndash;0.4 Schottky), OL reverse</td><td>0 V both ways (short) or OL both ways (open)</td></tr>
+    <tr><td>LED</td><td>Diode mode or continuity</td><td>Faint glow/1.5&ndash;3 V forward</td><td>Dead both ways</td></tr>
+    <tr><td>BJT (NPN/PNP)</td><td>Diode mode: B-E and B-C, C-E</td><td>Two junctions ~0.6&ndash;0.7 V, C-E open</td><td>Shorted junction (0 V) or open; in-circuit readings can mislead</td></tr>
+    <tr><td>MOSFET (N/P)</td><td>Diode mode D-S (body diode), G-S</td><td>Body diode conducts one way ~0.5&ndash;0.7 V, gate open</td><td>D-S short both ways; gate shorted to source (ESD damage)</td></tr>
+    <tr><td>Regulator</td><td>Input/output voltage, load test</td><td>Output in spec, stable under load</td><td>0 V / input voltage passed through / oscillating</td></tr>
+    <tr><td>Fuse</td><td>Continuity</td><td>&lt;1 &Omega;</td><td>Open; check why it blew</td></tr>
+    <tr><td>Relay</td><td>Coil resistance; contacts continuity when energised</td><td>Coil per datasheet (often 50&ndash;400 &Omega;); contacts close</td><td>Open coil; welded/oxidised contacts</td></tr>
+    <tr><td>Transformer/inductor</td><td>Continuity of windings; shorted turns</td><td>Low resistance winding; no shorts primary-secondary</td><td>Open winding (OL); burnt smell</td></tr>
+    <tr><td>Optocoupler</td><td>Diode mode on LED side; output transistor</td><td>LED ~1.1&ndash;1.4 V; output isolated/open without drive</td><td>Short on LED or output side</td></tr>
+  </table>
+  <p class="small">In-circuit testing can be fooled by parallel paths (e.g. a resistor reading low because a coil is in parallel). If a reading is suspicious, lift one leg or remove the part for a clean measurement. Use a known-good reference where possible.</p>
+
+  <h2>6. Quick field repair kit</h2>
+  <ul>
+    <li>Soldering iron + spare tips + solder/flux + wick + sucker + hot-air (if available)</li>
+    <li>Multimeter (CAT III) + leads + alligator clips + hook probes</li>
+    <li>Bench power supply with current limit (or a USB power meter and current-limited source)</li>
+    <li>Magnifier / loupe / USB microscope, IPA + brush, Kapton tape, tweezers, flush cutters</li>
+    <li>Wire, heat-shrink, fuses, common resistors/capacitors, header pins, jumper leads, connectors</li>
+    <li>Spare USB cables, a USB tester (voltage/current), a continuity beeper, a bright work light</li>
+    <li>Notebook/tablet for the rail log and part numbers; static bags and labels</li>
+  </ul>
+
+  <p class="small">Offline reference, original EmergenC content (CC0-1.0). Techniques are standard bench practice; follow your instrument's instructions and your training for mains and high-voltage work.</p>
+</body>
+</html>

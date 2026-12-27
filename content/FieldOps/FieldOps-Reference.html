@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC FieldOps Reference — Sanitation, Food, Rations, Medical Aids</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 24px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 16px 0 4px; font-size: 15px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    .toc { border: 1px solid #999; border-radius: 6px; padding: 8px 14px; margin: 10px 0 16px; background: #fafafa; }
+    .toc ol { margin: 4px 0; }
+    fieldset { border: 1px solid #999; border-radius: 6px; padding: 8px 12px; margin: 8px 0 12px; }
+    legend { font-weight: 700; padding: 0 4px; }
+    label { display: inline-block; margin: 4px 16px 4px 0; font-weight: 600; }
+    input { font-size: 15px; padding: 2px 6px; width: 110px; }
+    button { font-size: 14px; padding: 3px 12px; margin: 4px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    td.num, th.num { font-family: Consolas, "Courier New", monospace; white-space: nowrap; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    ol li, ul li { margin: 3px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #444; border-radius: 6px; padding: 10px 12px; page-break-inside: avoid; break-inside: avoid; }
+    .card h3 { margin-top: 0; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    @media print { body { margin: 0; font-size: 10.5pt; } a { color: inherit; text-decoration: none; } .noprint { display: none; } .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>FieldOps Reference</h1>
+  <p class="sub">Sanitation and hygiene, food storage and preservation, ration/calorie planning, and medical decision aids &mdash; offline field reference, dated 2026-12. Not a substitute for professional medical care.</p>
+
+  <div class="notice">
+    <strong>Medical disclaimer.</strong> The medical content here is general public-health information, not diagnosis, prescription or treatment. Doses and drug information must be confirmed against the product label and a clinician/pharmacist &mdash; especially for children, pregnancy, older adults, and anyone with chronic conditions. In an emergency call your local emergency number. Search the bundled medicine ZIMs for drug details.
+  </div>
+
+  <div class="toc">
+    <strong>Contents</strong>
+    <ol>
+      <li><a href="#sanitation">Sanitation and hygiene</a></li>
+      <li><a href="#food">Food storage and preservation</a></li>
+      <li><a href="#rations">Rations and calorie planning</a></li>
+      <li><a href="#medical">Medical decision aids and medicine notes</a></li>
+    </ol>
+  </div>
+
+  <h2 id="sanitation">1. Sanitation and hygiene</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Toilets / latrines</h3>
+      <ul>
+        <li><strong>Siting:</strong> at least <strong>15&ndash;30 m (50&ndash;100 ft)</strong> from wells, streams, springs and food preparation; <em>downhill</em> from water sources; away from flood paths and where runoff can reach water; in the shade if possible.</li>
+        <li><strong>Emergency cat hole:</strong> 15&ndash;20 cm (6&ndash;8 in) deep, 60&ndash;90 m (200&ndash;300 ft) from water/trails/camps; cover after use; pack out toilet paper if you can.</li>
+        <li><strong>Latrine:</strong> 60 cm (2 ft) wide and deep (deeper in loose soil), a raised seat/heavy cover to keep flies out, a mound/heap of excavated soil beside it to toss in after each use.</li>
+        <li>Cover the hole when not in use; add soil/ash/lime to reduce smell and flies; move the latrine when it fills.</li>
+        <li>Keep a handwashing point right next to it.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Handwashing</h3>
+      <ul>
+        <li><strong>Soap and water, 20 seconds</strong> &mdash; after using the toilet, before eating/cooking, after handling waste or animals, before tending wounds. Dry with a clean cloth/air.</li>
+        <li><strong>Tippy tap:</strong> a plastic bottle/jerrycan with a small hole, hung on a stick with a string/lever, water + soap on a string. Uses ~1&ndash;2 L per wash.</li>
+        <li>No soap? Ash or clean sand rubbed on wet hands works as a physical scrub; then rinse.</li>
+        <li>Alcohol hand gel (60&ndash;80 %) works when hands are not visibly dirty; it does not remove dirt/chemicals.</li>
+        <li>Cover coughs/sneezes (elbow/tissue), don't share cups/towels, keep sick people separate where possible.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Waste and cleaning</h3>
+      <ul>
+        <li><strong>Separate:</strong> drinking water, greywater (washing/cooking), and blackwater (sewage) &mdash; never mix.</li>
+        <li><strong>Greywater:</strong> soak pit (dug hole 30&ndash;60 cm, filled with gravel) away from water sources; don't let it pool (mosquitoes).</li>
+        <li><strong>Garbage:</strong> separate organic (bury 15&ndash;20 cm deep, away from water) from burnables/plastics; avoid burning plastics; store food waste in covered bins; keep away from sleeping areas.</li>
+        <li><strong>Dishwashing:</strong> 3 steps &mdash; wash (hot water + soap), rinse (clean water), sanitise (chlorine: 1 mL of 6 % bleach per litre, soak 2 min) or boiling water; air dry. Wash and rinse water can be reused for grey water, not for drinking.</li>
+        <li><strong>Laundry:</strong> wash with soap, rinse well, dry in sun (UV helps); wash hands afterwards.</li>
+        <li><strong>Cleaning after flood/contamination:</strong> gloves + boots, treat everything as contaminated; wash surfaces with soap and clean water, then disinfect with chlorine solution (e.g. 20 mL of 6 % bleach per litre for dirty surfaces, let it sit); keep flood water out of living areas; discard cardboard/porous items that soaked in floodwater.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Pests, bodily waste and shelter hygiene</h3>
+      <ul>
+        <li>Cover food and water; remove standing water; screens on windows; keep refuse sealed; traps for rodents.</li>
+        <li>Feminine hygiene: wash with water; dry reusable pads in the sun; wrap and dispose; a sealed bag or burnable paper for field disposal; treat with normal hygiene.</li>
+        <li>Diapers: bag and seal; bury if away from water; don't flush in emergency toilets unless permitted.</li>
+        <li>Dead bodies: in disasters, bodies generally do not cause epidemics by themselves, but use gloves and basic hygiene; follow local authority instructions for handling/identification.</li>
+        <li>Shelter: ventilate (no CO sources inside), dry bedding, avoid mould, inspect for pests; separate sleeping from cooking latrine areas.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2 id="food">2. Food storage and preservation</h2>
+  <table>
+    <tr><th>Staple</th><th>Typical shelf life (sealed, cool &lt;21 &deg;C, dark, dry)</th><th>Notes</th></tr>
+    <tr><td>White rice (oxygen-free, mylar bucket)</td><td>20&ndash;30 years</td><td>Oxygen absorber + sealed bucket; cool storage; jars for 1&ndash;2 y</td></tr>
+    <tr><td>Whole grains (brown rice, whole wheat)</td><td>6&ndash;12 months</td><td>Oils go rancid; store airtight</td></tr>
+    <tr><td>Pasta / white flour / oats</td><td>5&ndash;10+ years (oxygen-free)</td><td>White flour 5+ yr; whole flour months</td></tr>
+    <tr><td>Dry beans / lentils</td><td>10+ years</td><td>Soak/cook; 3-year rotation for best texture</td></tr>
+    <tr><td>Canned goods (low-acid: meat, vegetables)</td><td>2&ndash;5 years (some longer)</td><td>Dent/bulge = discard; high-acid (tomato, fruit) 1&ndash;2 years quality</td></tr>
+    <tr><td>Canned fish/meat</td><td>2&ndash;5 years</td><td>Good protein stock</td></tr>
+    <tr><td>Honey</td><td>Indefinite</td><td>Keep dry &amp; sealed</td></tr>
+    <tr><td>Salt / sugar</td><td>Indefinite</td><td>Keep dry</td></tr>
+    <tr><td>Cooking oil</td><td>1&ndash;2 years (cool, dark)</td><td>Rancid smell = discard; can be frozen/solid</td></tr>
+    <tr><td>Powdered milk (canned/oxygen-free)</td><td>2&ndash;10 years</td><td>Sealed, cool; once open use within months</td></tr>
+    <tr><td>Peanut butter / nuts</td><td>1&ndash;2 years</td><td>Oil separation normal; rancid = discard</td></tr>
+    <tr><td>Dried fruits/vegetables</td><td>1&ndash;2 years</td><td>Keep airtight, dark</td></tr>
+    <tr><td>Freeze-dried meals</td><td>10&ndash;25+ years</td><td>Expensive but light</td></tr>
+    <tr><td>MRE / retort pouches</td><td>3&ndash;5+ years</td><td>Heat-sensitive; store cool</td></tr>
+    <tr><td>Vitamins / multivitamins</td><td>expiry on label (1&ndash;3 yrs)</td><td>Keep dry; heat/humidity degrade</td></tr>
+  </table>
+  <div class="grid">
+    <section class="card">
+      <h3>Storage practice</h3>
+      <ul>
+        <li>Cool, dark, dry (&lt; 21 &deg;C/70 &deg;F, &lt; 60 % humidity); off the floor; not against concrete walls.</li>
+        <li>Use food-grade buckets with gamma-seal lids or mylar bags with oxygen absorbers for long-term staples; label with contents + date; rotate oldest first.</li>
+        <li>Check monthly for pests (weevils, rodents), moisture, and can condition (bulging, rust, leaks).</li>
+        <li>Keep a 2-week+ supply of water (4 L/person/day) &mdash; see <code>Water-Treatment.html</code>.</li>
+        <li>Include salt, cooking oil, spices, and a way to cook (camp stove + fuel) &mdash; energy and morale matter.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Power outage food safety</h3>
+      <ul>
+        <li>Keep the fridge/freezer closed: fridge stays cold &asymp;4 h; a full freezer &asymp;48 h; half full &asymp;24 h.</li>
+        <li>Discard perishable food that has been above 4 &deg;C (40 &deg;F) for more than 2 h &mdash; meat, fish, dairy, cooked leftovers, cut fruit.</li>
+        <li>Food still with ice crystals or from &lt;= 4 &deg;C can be refrozen (quality may suffer).</li>
+        <li>If in doubt, throw it out. Never taste suspect food. Keep a thermometer in the fridge/freezer.</li>
+        <li>Dry/canned food is unaffected &mdash; plan an outage menu from the pantry.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Preservation basics</h3>
+      <ul>
+        <li><strong>Canning high-acid foods</strong> (fruit, tomatoes with added acid, pickles): boiling-water bath; follow a tested recipe and processing time for altitude.</li>
+        <li><strong>Low-acid foods</strong> (vegetables, meat, fish, beans): <strong>pressure canner only</strong> &mdash; botulism risk if done in a water bath. Follow the USDA Complete Guide (ZIM on this drive).</li>
+        <li><strong>Dehydrating:</strong> 40&ndash;70 &deg;C with airflow; slice thin, pretreat fruit (lemon/vitamin C), dry until leathery/brittle; store airtight. Jerky: lean meat, salt/cure, dry thoroughly.</li>
+        <li><strong>Smoking/salting:</strong> traditional preservation &mdash; salt/cure properly and dry; smoke is not a steriliser.</li>
+        <li><strong>Root-cellar / cool storage:</strong> potatoes, onions, carrots, cabbage in cool, dark, ventilated conditions (check the temperature/humidity &mdash; &asymp;0&ndash;4 &deg;C, 80&ndash;90 % RH for many vegetables).</li>
+        <li><strong>Fermenting</strong> (sauerkraut, pickles) &mdash; keep vegetables submerged in brine, clean containers; discard if mouldy/off-smelling.</li>
+        <li>Never taste or eat canned food that is bulging, leaking, foaming or smells wrong; boiling suspect home-canned low-acid food for 10+ min does not reliably make it safe &mdash; discard.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2 id="rations">3. Rations and calorie planning</h2>
+  <p>Rule of thumb: an adult needs <strong>2,000&ndash;2,500 kcal/day</strong> at modest activity; hard labour or cold conditions can need 3,000&ndash;3,500+; children 1,200&ndash;2,000 (age). Plan at least a 14-day supply, plus 50 % if you have space.</p>
+  <div class="noprint">
+    <fieldset>
+      <legend>Ration calculator</legend>
+      <label for="rc-people">People:</label><input id="rc-people" type="number" value="2" min="1" step="1" />
+      <label for="rc-kcal">kcal per person per day:</label><input id="rc-kcal" type="number" value="2500" min="500" step="100" />
+      <label for="rc-days">Days:</label><input id="rc-days" type="number" value="14" min="1" step="1" />
+      <br />
+      <button id="rc-calc" type="button">Calculate</button>
+    </fieldset>
+  </div>
+  <table>
+    <tr><th>Result</th><th>Value</th></tr>
+    <tr><td>Total calories</td><td class="num" id="rc-total">&mdash;</td></tr>
+    <tr><td>Total food weight (approx. 420 kcal per 100 g dry mix; 25 % fat)</td><td class="num" id="rc-kg">&mdash;</td></tr>
+    <tr><td>Carbohydrates (55 %)</td><td class="num" id="rc-carb">&mdash;</td></tr>
+    <tr><td>Protein (15 %)</td><td class="num" id="rc-prot">&mdash;</td></tr>
+    <tr><td>Fat (30 %)</td><td class="num" id="rc-fat">&mdash;</td></tr>
+  </table>
+  <p class="small">Macro grams = kcal &times; share &divide; kcal/g (carb 4, protein 4, fat 9). Prefer a mix that includes protein and fat; a grain-only diet lacks nutrients. Plan water (4 L/person/day) and cooking fuel separately.</p>
+  <div class="grid">
+    <section class="card">
+      <h3>Example 14-day plan for two adults @ 2,500 kcal</h3>
+      <p>Total: 70,000 kcal (~14 days). Rough stock (dry, per person per day):</p>
+      <ul>
+        <li>Grains/cereals (rice, oats, pasta): ~350&ndash;400 g dry (1,200&ndash;1,400 kcal)</li>
+        <li>Beans/lentils/pulses: ~150&ndash;200 g dry (500&ndash;700 kcal)</li>
+        <li>Cooking oil: ~30&ndash;40 g (270&ndash;360 kcal)</li>
+        <li>Canned fish/meat or eggs: 1&ndash;2 portions/day &mdash; protein and fat</li>
+        <li>Sugar/honey, salt, dried vegetables, nuts, spices</li>
+      </ul>
+      <p>Adjust for taste and for children (smaller portions). Add multivitamins if the variety is limited.</p>
+    </section>
+    <section class="card">
+      <h3>Cooking notes</h3>
+      <ul>
+        <li>Fuel-efficient: lid on, pressure cooker, simmer after boiling, soak beans overnight.</li>
+        <li>Water quality is critical for drinking and cooking &mdash; treat it (<code>Water-Treatment.html</code>).</li>
+        <li>Sanitise hands/surfaces before cooking; cook meat thoroughly; avoid cross-contamination.</li>
+        <li>Store leftover perishables cold (&lt;= 4 &deg;C) or discard; reheat thoroughly.</li>
+        <li>Keep a manual can opener; it is the most forgotten tool.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2 id="medical">4. Medical decision aids and medicine notes</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Call emergency services now (if available)</h3>
+      <ul>
+        <li>Chest pain/pressure, trouble breathing, sudden weakness/numbness, face droop, slurred speech, confusion (stroke signs &mdash; FAST).</li>
+        <li>Severe bleeding that won't stop; unresponsive; seizures that continue or recur.</li>
+        <li>Severe allergic reaction (swelling of lips/throat, difficulty breathing).</li>
+        <li>Severe head injury, spinal injury, large burns, severe abdominal pain, vomiting blood, black stools.</li>
+        <li>High fever with stiff neck/confusion; dehydration in infants/elderly; poisoning; suicidal thoughts.</li>
+      </ul>
+      <p>If unable to call, follow <code>/Docs/FirstAidCards.html</code>, keep the person safe and monitor, and get help as soon as possible.</p>
+    </section>
+    <section class="card">
+      <h3>Normal adult vital signs (resting)</h3>
+      <table>
+        <tr><th>Measure</th><th>Normal range</th></tr>
+        <tr><td>Pulse</td><td>60&ndash;100/min</td></tr>
+        <tr><td>Respiratory rate</td><td>12&ndash;20/min</td></tr>
+        <tr><td>SpO&#8322; (pulse oximeter)</td><td>&ge;95 % at sea level (lower at altitude)</td></tr>
+        <tr><td>Blood pressure</td><td>~120/80 (low &lt;90/60, high &gt;140/90)</td></tr>
+        <tr><td>Temperature</td><td>36.5&ndash;37.5 &deg;C oral/tympanic</td></tr>
+        <tr><td>Capillary refill</td><td>&lt;2 s</td></tr>
+        <tr><td>Consciousness</td><td>Alert, oriented to time/place/person</td></tr>
+      </table>
+      <p class="small">Vitals guide triage; not a diagnosis. Write them down and compare over time.</p>
+    </section>
+    <section class="card">
+      <h3>Oral rehydration (WHO-ORS recipe)</h3>
+      <p>For dehydration from diarrhoea/vomiting, when commercial ORS isn't available:</p>
+      <ul>
+        <li>1 litre <strong>safe</strong> water.</li>
+        <li><strong>6 level teaspoons</strong> sugar (or honey when available).</li>
+        <li><strong>&frac12; level teaspoon</strong> salt.</li>
+        <li>Stir until dissolved; sip frequently. Use within a few hours; keep cool.</li>
+      </ul>
+      <p class="warn">Too much salt is harmful: do not exceed &frac12; level teaspoon per litre. Severe dehydration, inability to drink, or blood in stool requires urgent medical care.</p>
+    </section>
+    <section class="card">
+      <h3>Common OTC medicines &mdash; reference</h3>
+      <table>
+        <tr><th>Medicine</th><th>Adult reference</th><th>Caution</th></tr>
+        <tr><td>Paracetamol (acetaminophen)</td><td>500&ndash;1000 mg every 4&ndash;6 h; max ~4 g/day (3 g if regular use/risk)</td><td>Liver risk &mdash; don't combine with other cold medicines containing it; lower doses in liver disease</td></tr>
+        <tr><td>Ibuprofen</td><td>200&ndash;400 mg every 6&ndash;8 h with food; max 1.2 g/day OTC</td><td>Stomach bleeding, kidney issues, not in late pregnancy; avoid with ulcers</td></tr>
+        <tr><td>Aspirin</td><td>refer to label (not for children under 16)</td><td>Reye's syndrome in children; bleeding risk; not routine for treating fever in children</td></tr>
+        <tr><td>Oral rehydration salts</td><td>prepare per label or WHO recipe</td><td>Severe dehydration needs IV/medical care</td></tr>
+        <tr><td>Antihistamine (e.g. loratadine, diphenhydramine)</td><td>per label</td><td>Diphenhydramine is sedating; driving; elderly</td></tr>
+        <tr><td>Antacids / H2 blockers</td><td>per label</td><td>Can mask serious conditions; interactions</td></tr>
+      </table>
+      <p class="small">These are common public-information reference doses only. Children: use weight/age-based dosing from the product label or a clinician. Check allergies, pregnancy, kidney/liver disease, and interactions. Antibiotics need a prescription and the right diagnosis; never use old/leftover or someone else's antibiotics.</p>
+    </section>
+  </div>
+  <div class="grid">
+    <section class="card">
+      <h3>Medicine storage &amp; expiry</h3>
+      <ul>
+        <li>Keep cool, dry, out of sunlight; discard if tablets discoloured/crumbling, capsules melted, or liquids cloudy &mdash; even before expiry.</li>
+        <li>Refrigerated medicines (insulin, some liquid antibiotics) lose effectiveness if warm &mdash; use a small cool box with icepacks (no direct freezing) and a thermometer.</li>
+        <li>Keep a written list (<code>med-list-template.csv</code>): name, dose, quantity, expiry, condition treated, prescriber. Store with a printed copy.</li>
+        <li>If you have chronic conditions: keep a supply, a written care plan and a copy of prescriptions/IDs in a waterproof bag.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Mental health in crises</h3>
+      <ul>
+        <li>Psychological first aid: stay calm, listen, help meet basic needs (food/water/shelter/safety), connect with people they trust; keep information simple and honest.</li>
+        <li>Children: comfort, routine, keep them with caregivers, explain simply.</li>
+        <li>Stress reactions (sadness, anger, sleep problems) are common; most settle. Persistent distress, self-harm thoughts or withdrawal need professional help.</li>
+        <li>Care for yourself: rest, hydration, food, breaks; avoid overusing alcohol; talk with people you trust.</li>
+      </ul>
+    </section>
+  </div>
+
+  <p class="small">Offline reference, original EmergenC content (CC0-1.0), dated 2026-12-27. Summarised from widely published public-health guidance (WHO, CDC, USDA, FDA, NHS, Red Cross). Drug details change &mdash; use the bundled NHS Medicines A to Z ZIM and local clinical guidance; verify everything with a doctor or pharmacist.</p>
+
+<script>
+(function () {
+  function calc() {
+    var people = parseFloat(document.getElementById('rc-people').value);
+    var kcal = parseFloat(document.getElementById('rc-kcal').value);
+    var days = parseFloat(document.getElementById('rc-days').value);
+    var totalEl = document.getElementById('rc-total'), kgEl = document.getElementById('rc-kg');
+    var carbEl = document.getElementById('rc-carb'), protEl = document.getElementById('rc-prot'), fatEl = document.getElementById('rc-fat');
+    if (!isFinite(people) || !isFinite(kcal) || !isFinite(days) || people <= 0 || kcal <= 0 || days <= 0) {
+      [totalEl, kgEl, carbEl, protEl, fatEl].forEach(function (el) { el.textContent = '\u2014'; });
+      return;
+    }
+    var total = people * kcal * days;
+    totalEl.textContent = Math.round(total).toLocaleString() + ' kcal';
+    kgEl.textContent = (total / 4.2).toFixed(0) + ' kg';
+    carbEl.textContent = Math.round(total * 0.55 / 4) + ' g';
+    protEl.textContent = Math.round(total * 0.15 / 4) + ' g';
+    fatEl.textContent = Math.round(total * 0.30 / 9) + ' g';
+  }
+  document.getElementById('rc-calc').addEventListener('click', calc);
+  ['rc-people', 'rc-kcal', 'rc-days'].forEach(function (id) { document.getElementById(id).addEventListener('change', calc); });
+  calc();
+}());
+</script>
+</body>
+</html>

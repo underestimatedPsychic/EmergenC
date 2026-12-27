@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Power — Power, Solar &amp; Thermal Systems</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>Power — Power, Solar &amp; Thermal Systems</h1>
+  <p class="sub">Offline reference for running loads without the grid: solar sizing, battery chemistries and charging, inverters, transfer switches and generators, wire gauge/voltage drop, and cooling/thermal limits.</p>
+
+  <div class="notice">
+    <strong>Safety first.</strong> Batteries store enormous energy and can arc, burn or explode; generators produce deadly carbon monoxide; inverters and transfer switches can backfeed the grid and kill line workers. Never connect a generator or inverter to house wiring without a proper transfer switch or interlock. Work on DC systems with insulated tools, remove rings/watches and fuse every battery positive close to the battery.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>File</th><th>What it is</th></tr>
+    <tr><td><code>Power-Reference.html</code></td><td>Load table, solar sizing method, battery chemistry/charging table, inverter &amp; transfer switch notes, generator/fuel storage, wire sizing and fusing, thermal/cooling guidance, food cooling during outages</td></tr>
+    <tr><td><code>Circuit-Calc.html</code></td><td>Offline JavaScript calculators: voltage drop &amp; wire gauge, solar array &amp; battery sizing, battery runtime, load inventory</td></tr>
+    <tr><td><code>generator-fuel-log.csv</code></td><td>Template to log generator runtime, load, fuel added and maintenance</td></tr>
+    <tr><td><code>/Dev</code></td><td>Python etc. for any scripted calculations</td></tr>
+  </table>
+
+  <h2>Quick start</h2>
+  <ol>
+    <li><strong>What can I run?</strong> List loads (Power-Reference &sect;1 gives typical wattages) and compute daily Wh in <code>Circuit-Calc.html</code>.</li>
+    <li><strong>Size solar + battery:</strong> <code>Circuit-Calc.html</code> (solar section) then check the battery table in &sect;3.</li>
+    <li><strong>Wiring:</strong> <code>Circuit-Calc.html</code> (voltage drop) + &sect;5 for fusing and terminals. Low voltage (12 V) is dominated by voltage drop.</li>
+    <li><strong>Inverter or generator:</strong> &sect;4 &mdash; sizing, surge, transfer switch and CO safety.</li>
+    <li><strong>Keeping cool / keeping food cold:</strong> &sect;6 (thermal) and <code>/FieldOps</code> (food safety).</li>
+  </ol>
+
+  <h2>Notes and caveats</h2>
+  <ul>
+    <li>All numbers here are planning approximations; the equipment label/datasheet is the authority for your specific device (and local electrical codes for permanent wiring).</li>
+    <li>Battery voltages are temperature-dependent; use a voltage chart or BMS rather than guessing state of charge from voltage under load.</li>
+    <li>Generators and inverters must never feed a house circuit without a listed transfer switch or interlock.</li>
+    <li>For vehicle/marine DC wiring, use stranded copper, ring terminals, fuses and the correct gauge &mdash; a 12 V system at 100 A needs very different wire than 120 V at 10 A.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content on this page and the Power reference pages is CC0-1.0.</p>
+</body>
+</html>

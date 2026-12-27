@@ -1,0 +1,7 @@
+Callsign_or_Owner,Radio_Model,Serial,Firmware_Version,Bands,Services,Codeplug_Backup_File,Backup_Date,Backup_Hash_SHA256,Second_Copy_Location,Notes
+,N0CALL UV-5R example,,
+,N0CALL UV-5R example,,
+,N0CALL UV-5R example,,
+,Example: Baofeng UV-5R,SN-000000,BFB298,2m/70cm,GMRS/FRS Rx; amateur,UV5R-2026-12-27.img,2026-12-27,,off-drive USB "radio-backups",CHIRP read-back verified
+,Example: Meshtastic T-Beam,,-,-,LoRa 915 MHz,Meshtastic mesh,meshtastic-tbeam-config.json,2026-12-27,,off-drive USB "radio-backups",Firmware 2.7.26; primary channel LongFast + private PSK
+,Example: Yaesu FT-60,,-,2m/70cm,Amateur,FT60-codeplug-2026-12-27.dat,2026-12-27,,printed settings card,"Vendor software; no read-back"

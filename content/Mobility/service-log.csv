@@ -1,0 +1,5 @@
+Vehicle_ID,Date,Odometer_km_or_mi,Service_Item,Oil_or_Fluid_Used_Qty,Brand_or_Spec,Next_Due_km_or_Date,Cost,Where_or_Who,Notes
+,2026-12-27,0,Example: oil + filter change,4.5 L / filter,5W-30 API SP,next 10 000 km or 12 months,,"DIY, garage",New crush washer; reset service reminder
+,,,,,,,,,,
+,,,,,,,,,,
+,,,,,,,,,,

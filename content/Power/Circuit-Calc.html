@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Power Calculators (offline)</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1050px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 26px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    fieldset { border: 1px solid #999; border-radius: 6px; padding: 8px 12px; margin: 8px 0 12px; }
+    legend { font-weight: 700; padding: 0 4px; }
+    label { display: inline-block; margin: 4px 16px 4px 0; font-weight: 600; }
+    input, select { font-size: 15px; padding: 2px 6px; width: 110px; }
+    button { font-size: 14px; padding: 3px 12px; margin: 4px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 6px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    td.num, th.num { font-family: Consolas, "Courier New", monospace; white-space: nowrap; }
+    .out { font-family: Consolas, "Courier New", monospace; font-size: 15px; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    @media print { body { margin: 0; font-size: 10.5pt; } .noprint { display: none; } }
+  </style>
+</head>
+<body>
+  <h1>Power Calculators (offline)</h1>
+  <p class="sub">All calculations happen in this page &mdash; no network needed. Use it for DC wiring voltage drop, solar/battery sizing, and runtime estimates.</p>
+
+  <div class="notice">
+    <strong>Planning only.</strong> Verify against equipment labels, cable ratings and local electrical codes before building anything. Fuses protect wires &mdash; never rely on the calculator alone for safety decisions.
+  </div>
+
+  <h2>1. Voltage drop and wire gauge (DC)</h2>
+  <div class="noprint">
+    <fieldset>
+      <legend>Inputs</legend>
+      <label for="vd-volts">System voltage (V):</label><input id="vd-volts" type="number" value="12" step="0.1" min="0.1" />
+      <label for="vd-current">Current (A):</label><input id="vd-current" type="number" value="20" step="0.1" min="0" />
+      <label for="vd-length">One-way length (m):</label><input id="vd-length" type="number" value="5" step="0.1" min="0" />
+      <label for="vd-gauge">Wire gauge:</label>
+      <select id="vd-gauge">
+        <option value="18">18 AWG</option>
+        <option value="16">16 AWG</option>
+        <option value="14">14 AWG</option>
+        <option value="12">12 AWG</option>
+        <option value="10" selected>10 AWG</option>
+        <option value="8">8 AWG</option>
+        <option value="6">6 AWG</option>
+        <option value="4">4 AWG</option>
+        <option value="2">2 AWG</option>
+        <option value="0">1/0 AWG</option>
+      </select>
+      <label for="vd-material">Material:</label>
+      <select id="vd-material">
+        <option value="copper" selected>Copper</option>
+        <option value="aluminum">Aluminum</option>
+      </select>
+      <br />
+      <button id="vd-calc" type="button">Calculate</button>
+    </fieldset>
+  </div>
+  <table>
+    <tr><th>Result</th><th>Value</th></tr>
+    <tr><td>Loop resistance (both wires)</td><td class="num" id="vd-r">&mdash;</td></tr>
+    <tr><td>Voltage drop</td><td class="num" id="vd-drop">&mdash;</td></tr>
+    <tr><td>Voltage drop (% of system voltage)</td><td class="num" id="vd-pct">&mdash;</td></tr>
+    <tr><td>Voltage at load</td><td class="num" id="vd-load">&mdash;</td></tr>
+    <tr><td>Smallest gauge for &le; 3 % drop (at 3 % limit)</td><td class="num" id="vd-rec">&mdash;</td></tr>
+    <tr><td>Power lost in wire</td><td class="num" id="vd-loss">&mdash;</td></tr>
+  </table>
+  <p class="small">Resistance per 1000 ft at 20 &deg;C: 18 AWG 6.39 &Omega;, 16 4.02, 14 2.52, 12 1.59, 10 0.998, 8 0.628, 6 0.395, 4 0.249, 2 0.156, 1/0 0.098; aluminum is 1.64&times; copper. Ampacity depends on insulation, temperature and bundling &mdash; check the cable rating; voltage drop forces a larger gauge on long runs. Keep PV runs &le; 2&ndash;3 % and battery&rarr;inverter &le; 1&ndash;2 %.</p>
+
+  <h2>2. Solar array and battery sizing</h2>
+  <div class="noprint">
+    <fieldset>
+      <legend>Inputs</legend>
+      <label for="sl-wh">Daily energy use (Wh):</label><input id="sl-wh" type="number" value="1400" step="10" min="0" />
+      <label for="sl-psh">Peak sun hours (h/day):</label><input id="sl-psh" type="number" value="3" step="0.1" min="0.1" />
+      <label for="sl-days">Autonomy (days):</label><input id="sl-days" type="number" value="2" step="0.5" min="0.5" />
+      <label for="sl-dod">Usable depth of discharge (0&ndash;1):</label><input id="sl-dod" type="number" value="0.85" step="0.05" min="0.1" max="1" />
+      <label for="sl-vbat">Battery system voltage (V):</label><input id="sl-vbat" type="number" value="12" step="1" min="1" />
+      <br />
+      <button id="sl-calc" type="button">Calculate</button>
+    </fieldset>
+  </div>
+  <table>
+    <tr><th>Result</th><th>Value</th></tr>
+    <tr><td>Daily energy (Wh)</td><td class="num" id="sl-wh-out">&mdash;</td></tr>
+    <tr><td>Recommended array (W, with 0.75 derate)</td><td class="num" id="sl-array">&mdash;</td></tr>
+    <tr><td>Battery capacity (Wh usable / Wh nominal)</td><td class="num" id="sl-batwh">&mdash;</td></tr>
+    <tr><td>Battery capacity at system voltage (Ah nominal)</td><td class="num" id="sl-batah">&mdash;</td></tr>
+    <tr><td>Charge controller current (A, array&times;1.25/batt V)</td><td class="num" id="sl-ctrl">&mdash;</td></tr>
+  </table>
+  <p class="small">DoD guide: LiFePO4 0.85, AGM/Gel/FLA 0.5. Use winter peak sun hours for a year-round system (mid-latitude ~3 or less; low latitude 5&ndash;6). MPPT controller, tilt = latitude (+10&ndash;15&deg; in winter), clear of shade.</p>
+
+  <h2>3. Battery runtime estimate</h2>
+  <div class="noprint">
+    <fieldset>
+      <legend>Inputs</legend>
+      <label for="rt-ah">Battery capacity (Ah):</label><input id="rt-ah" type="number" value="100" step="1" min="0" />
+      <label for="rt-v">Nominal voltage (V):</label><input id="rt-v" type="number" value="12.8" step="0.1" min="1" />
+      <label for="rt-dod">Usable DoD (0&ndash;1):</label><input id="rt-dod" type="number" value="0.85" step="0.05" min="0.1" max="1" />
+      <label for="rt-load">Load (W):</label><input id="rt-load" type="number" value="50" step="1" min="1" />
+      <label for="rt-eff">Inverter efficiency (0&ndash;1, 1 if DC):</label><input id="rt-eff" type="number" value="1" step="0.05" min="0.5" max="1" />
+      <br />
+      <button id="rt-calc" type="button">Calculate</button>
+    </fieldset>
+  </div>
+  <table>
+    <tr><th>Result</th><th>Value</th></tr>
+    <tr><td>Usable energy (Wh)</td><td class="num" id="rt-wh">&mdash;</td></tr>
+    <tr><td>Runtime (hours)</td><td class="num" id="rt-hours">&mdash;</td></tr>
+    <tr><td>DC current draw (A)</td><td class="num" id="rt-amps">&mdash;</td></tr>
+  </table>
+
+  <h2>4. Load inventory (daily energy budget)</h2>
+  <p class="noprint">Enter each load's watts and hours per day. The totals update as you type.</p>
+  <table id="load-table">
+    <thead><tr><th>Load</th><th>Watts</th><th>Hours/day</th><th>Wh/day</th></tr></thead>
+    <tbody>
+      <tr><td>LED lights</td><td><input type="number" value="10" class="ld-w" /></td><td><input type="number" value="5" class="ld-h" /></td><td class="ld-wh num">&mdash;</td></tr>
+      <tr><td>Laptop</td><td><input type="number" value="50" class="ld-w" /></td><td><input type="number" value="3" class="ld-h" /></td><td class="ld-wh num">&mdash;</td></tr>
+      <tr><td>Fridge (duty-cycle average)</td><td><input type="number" value="150" class="ld-w" /></td><td><input type="number" value="8" class="ld-h" /></td><td class="ld-wh num">&mdash;</td></tr>
+      <tr><td></td><td><input type="number" value="" class="ld-w" /></td><td><input type="number" value="" class="ld-h" /></td><td class="ld-wh num">&mdash;</td></tr>
+      <tr><td></td><td><input type="number" value="" class="ld-w" /></td><td><input type="number" value="" class="ld-h" /></td><td class="ld-wh num">&mdash;</td></tr>
+      <tr><td></td><td><input type="number" value="" class="ld-w" /></td><td><input type="number" value="" class="ld-h" /></td><td class="ld-wh num">&mdash;</td></tr>
+    </tbody>
+  </table>
+  <p class="out">Total: <strong id="ld-total">&mdash;</strong> Wh/day &nbsp; (with 15&nbsp;% inverter/loss margin: <strong id="ld-total-margin">&mdash;</strong> Wh/day)</p>
+  <p class="small">Copy the total into the solar sizing section above. If you are running from DC only, the margin can be 5&nbsp;%.</p>
+
+  <p class="small">Offline tools, original EmergenC content (CC0-1.0). Formulas are standard planning approximations.</p>
+
+<script>
+(function () {
+  var AWG = { 18: 6.39, 16: 4.02, 14: 2.52, 12: 1.59, 10: 0.998, 8: 0.628, 6: 0.395, 4: 0.249, 2: 0.156, 0: 0.098 };
+  var ORDER = [18, 16, 14, 12, 10, 8, 6, 4, 2, 0];
+  function num(id) { var v = parseFloat(document.getElementById(id).value); return isFinite(v) ? v : 0; }
+  function text(id, s) { document.getElementById(id).textContent = s; }
+  function fixed(v, d) { return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d); }
+
+  function calcVoltageDrop() {
+    var volts = num('vd-volts'), amps = num('vd-current'), metres = num('vd-length');
+    var gauge = document.getElementById('vd-gauge').value;
+    var material = document.getElementById('vd-material').value;
+    var rPer1000ft = AWG[gauge] * (material === 'aluminum' ? 1.64 : 1) ;
+    var rPerMetre = rPer1000ft * 3.28084 / 1000;
+    var loopR = 2 * metres * rPerMetre;
+    var drop = loopR * amps;
+    var pct = volts > 0 ? (drop / volts) * 100 : 0;
+    text('vd-r', fixed(loopR, 4) + ' \u03A9');
+    text('vd-drop', fixed(drop, 3) + ' V');
+    text('vd-pct', fixed(pct, 2) + ' %');
+    text('vd-load', fixed(volts - drop, 3) + ' V');
+    text('vd-loss', fixed(loopR * amps * amps, 2) + ' W');
+
+    var rec = '\u2014';
+    for (var i = 0; i < ORDER.length; i++) {
+      var g = ORDER[i];
+      var r = AWG[g] * (material === 'aluminum' ? 1.64 : 1) * 3.28084 / 1000;
+      var p = volts > 0 ? (2 * metres * r * amps / volts) * 100 : 0;
+      if (p <= 3) { rec = g === 0 ? '1/0 AWG' : g + ' AWG'; break; }
+    }
+    text('vd-rec', rec);
+  }
+
+  function calcSolar() {
+    var wh = num('sl-wh'), psh = num('sl-psh'), days = num('sl-days'), dod = num('sl-dod'), vbat = num('sl-vbat');
+    var array = psh > 0 ? wh / (psh * 0.75) : 0;
+    var batWh = dod > 0 ? wh * days / dod : 0;
+    var batAh = vbat > 0 ? batWh / vbat : 0;
+    var ctrl = vbat > 0 ? array * 1.25 / vbat : 0;
+    text('sl-wh-out', fixed(wh, 0) + ' Wh');
+    text('sl-array', fixed(array, 0) + ' W');
+    text('sl-batwh', fixed(wh * days, 0) + ' Wh usable / ' + fixed(batWh, 0) + ' Wh nominal');
+    text('sl-batah', fixed(batAh, 0) + ' Ah');
+    text('sl-ctrl', fixed(ctrl, 1) + ' A');
+  }
+
+  function calcRuntime() {
+    var ah = num('rt-ah'), v = num('rt-v'), dod = num('rt-dod'), load = num('rt-load'), eff = num('rt-eff');
+    var usable = ah * v * dod;
+    var hours = (load > 0 && eff > 0) ? usable * eff / load : 0;
+    var amps = (v > 0 && eff > 0 && load > 0) ? load / (v * eff) : 0;
+    text('rt-wh', fixed(usable, 0) + ' Wh');
+    text('rt-hours', fixed(hours, 1) + ' h');
+    text('rt-amps', fixed(amps, 1) + ' A');
+  }
+
+  function updateLoads() {
+    var rows = document.querySelectorAll('#load-table tbody tr');
+    var total = 0;
+    rows.forEach(function (row) {
+      var w = parseFloat(row.querySelector('.ld-w').value);
+      var h = parseFloat(row.querySelector('.ld-h').value);
+      if (!isFinite(w) || !isFinite(h)) { row.querySelector('.ld-wh').textContent = '\u2014'; return; }
+      var wh = w * h;
+      total += wh;
+      row.querySelector('.ld-wh').textContent = fixed(wh, 0);
+    });
+    text('ld-total', fixed(total, 0));
+    text('ld-total-margin', fixed(total * 1.15, 0));
+  }
+
+  document.getElementById('vd-calc').addEventListener('click', calcVoltageDrop);
+  document.getElementById('sl-calc').addEventListener('click', calcSolar);
+  document.getElementById('rt-calc').addEventListener('click', calcRuntime);
+  document.querySelectorAll('#load-table input').forEach(function (el) { el.addEventListener('input', updateLoads); });
+  ['vd-volts','vd-current','vd-length','vd-gauge','vd-material'].forEach(function (id) { document.getElementById(id).addEventListener('change', calcVoltageDrop); });
+  ['sl-wh','sl-psh','sl-days','sl-dod','sl-vbat'].forEach(function (id) { document.getElementById(id).addEventListener('change', calcSolar); });
+  ['rt-ah','rt-v','rt-dod','rt-load','rt-eff'].forEach(function (id) { document.getElementById(id).addEventListener('change', calcRuntime); });
+
+  calcVoltageDrop(); calcSolar(); calcRuntime(); updateLoads();
+}());
+</script>
+</body>
+</html>

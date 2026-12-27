@@ -87,6 +87,14 @@ License column notes:
 | MeshLab | 2025.07d | github.com/cnr-isti-vclab/meshlab | GPL-3.0 | No — payload only | Windows x64 zip; preferences in `HKCU\Software\VCG`; no `meshlabserver` since 2020.12 |
 | Blender | 4.5.18 LTS / 5.3.1 | download.blender.org/release | GPL-3.0-or-later | No — payload only | Windows x64 portable zip; `BLENDER_USER_*` env vars keep config/scripts/extensions on the drive; 3D Print Toolbox is an extension in 4.2+ (not bundled) |
 | EmergenC printing content (`content/Printing`: README, guide, 5 OpenSCAD models, launchers) | 1.0 | this repository (`content/Printing/`) | CC0-1.0 | Yes — original content | Parametric washer/funnel/knob/hose-adapter/tolerance gauge models; launchers keep app data on the drive |
+| Stack Exchange ZIM packs via Kiwix: Amateur Radio, Motor Vehicle Mechanics, Bicycles, Arduino, Raspberry Pi, Medical Sciences, The Great Outdoors | 2026-10 archives | download.kiwix.org/zim/stack_exchange (Kiwix) | CC-BY-SA-4.0 (Stack Exchange contributors) | No — payload only | Attribution and share-alike required; Kiwix ZIM packaging; open in Kiwix Desktop |
+| NHS Medicines A to Z ZIM | 2026-09b archive | download.kiwix.org/zim/zimit | OGL-3.0 / NHS copyright (verify at download) | No — payload only | Reference only, not medical advice; confirm licence terms |
+| Water Treatment Library ZIM (zimgit) | 2024-08 | download.kiwix.org/zim/other | verify at download (zimgit aggregate) | No — payload only | Aggregated public-health material; confirm component licences |
+| Food for Preppers ZIM (zimgit) | 2025-04 | download.kiwix.org/zim/other | verify at download (zimgit aggregate) | No — payload only | Aggregated food-storage material; confirm component licences |
+| USDA Complete Guide to Home Canning ZIM | 2025-04 archive of 2015 edition | download.kiwix.org/zim/other (USDA) | Public domain (US government work) | No — payload only | Authoritative canning reference; check current USDA edition |
+| Meshtastic firmware (per-chip zips + release JSON) | v2.7.26.54e0d8d | github.com/meshtastic/firmware/releases | GPL-3.0 | No — payload only | Firmware images for LoRa boards; flash per board docs; radio config backups are operator-supplied |
+| RFC corpus (25 RFCs + rfc-index.txt) | 2026-12-27 snapshot | rfc-editor.org/rfc | IETF Trust / RFC Editor (see each document notice) | No — payload only | Plain-text standards; indexed locally |
+| EmergenC domain field guides (`content/Comms`, `content/Bench`, `content/Power`, `content/Mobility`, `content/FieldOps`, `content/Docs/Index`, `content/Recovery`) | 1.0 | this repository | CC0-1.0 | Yes — original content | Reference cards, calculators and checklists; medical/frequency/safety content carries disclaimers; verify locally |
 
 ## Rules
 

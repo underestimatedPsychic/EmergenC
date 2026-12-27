@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Water Treatment</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 24px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 16px 0 4px; font-size: 15px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    fieldset { border: 1px solid #999; border-radius: 6px; padding: 8px 12px; margin: 8px 0 12px; }
+    legend { font-weight: 700; padding: 0 4px; }
+    label { display: inline-block; margin: 4px 16px 4px 0; font-weight: 600; }
+    input, select { font-size: 15px; padding: 2px 6px; width: 110px; }
+    button { font-size: 14px; padding: 3px 12px; margin: 4px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    td.num, th.num { font-family: Consolas, "Courier New", monospace; white-space: nowrap; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    ol li, ul li { margin: 3px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #444; border-radius: 6px; padding: 10px 12px; page-break-inside: avoid; break-inside: avoid; }
+    .card h3 { margin-top: 0; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    @media print { body { margin: 0; font-size: 10.5pt; } a { color: inherit; text-decoration: none; } .noprint { display: none; } .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Water Treatment</h1>
+  <p class="sub">How to make water safe to drink offline: pre-treatment, boiling, filtration, chlorine/bleach dosing, iodine, UV, SODIS, and safe storage. Dated public-health reference &mdash; follow local health guidance.</p>
+
+  <div class="notice">
+    <strong>Priorities.</strong> 1) <strong>Boiling</strong> is the most reliable method for pathogens when fuel is available. 2) <strong>Filter + disinfect</strong> when you can't boil. 3) Chemical disinfection needs <em>clear</em> water and the full contact time. 4) Boiling/chemicals do <strong>not</strong> remove chemical contamination (fuel, pesticides, heavy metals) &mdash; if water smells of chemicals or is near industrial/agricultural runoff, find another source or distill. Never drink untreated surface water if you can avoid it.
+  </div>
+
+  <h2>1. Choose a source</h2>
+  <ul>
+    <li><strong>Best:</strong> municipal/running tap water that is still pressurised (if the utility says it is safe), protected springs, deep wells, rainwater collected cleanly.</li>
+    <li><strong>Better:</strong> flowing water upstream of settlements, clear lakes/streams.</li>
+    <li><strong>Avoid:</strong> standing/stagnant water, water downstream of settlements/animals, water with a chemical/fuel smell or unusual colour, water near industrial or mining sites.</li>
+    <li>Collect in clean containers; label "raw" vs "treated".</li>
+  </ul>
+
+  <h2>2. Pre-treatment (make it clear first)</h2>
+  <ol>
+    <li><strong>Settle:</strong> let water stand 1&ndash;2 h (or overnight), then pour off the clear water, leaving sediment.</li>
+    <li><strong>Strain:</strong> pour through a clean cloth/bandana/coffee filter to remove particles (improves filter life and chemical effectiveness).</li>
+    <li><strong>Coagulate/flocculate</strong> (optional): a pinch of alum or a commercial flocculant can settle fine clay; follow product instructions and re-filter.</li>
+  </ol>
+
+  <h2>3. Methods</h2>
+  <table>
+    <tr><th>Method</th><th>Kills</th><th>How</th><th>Limitations</th></tr>
+    <tr><td><strong>Boiling</strong></td><td>Bacteria, viruses, protozoa (incl. Cryptosporidium), most pathogens</td><td>Bring to a rolling boil; boil <strong>1 minute</strong> (at altitudes above ~2,000 m / 6,500 ft, boil 3 minutes). Cool covered.</td><td>Does not remove chemicals, metals, turbidity; uses fuel; needs cooling time</td></tr>
+    <tr><td>Filtration (hollow-fibre 0.1&ndash;0.2 &micro;m)</td><td>Bacteria and protozoa (not viruses; not reliable for Crypto unless certified)</td><td>Pre-filter cloudy water, squeeze/pump through the filter, backflush per maker</td><td>Most filters do not remove viruses &mdash; combine with chlorine/boiling in suspect areas; freeze cracks hollow fibres</td></tr>
+    <tr><td>Ceramic/carbon filter</td><td>Bacteria/protozoa (ceramic); chlorine/taste/odours (carbon)</td><td>Gravity filter; scrub ceramic; replace carbon per maker</td><td>Viruses pass; not chemical-proof; fragile</td></tr>
+    <tr><td><strong>Chlorine (unscented household bleach)</strong></td><td>Bacteria, viruses; less effective against Cryptosporidium/Giardia (need higher dose/time)</td><td>See &sect;4 dosing table/calculator; mix, wait 30 min (60 min if cold/cloudy), water should have a faint chlorine smell; if not, repeat dose and wait another 30 min</td><td>Bleach must be plain (no scent/colour/thickener), ideally 5.25&ndash;8.25 % sodium hypochlorite, and less than ~6&ndash;12 months old; doesn't remove chemicals</td></tr>
+    <tr><td>Iodine</td><td>Bacteria, viruses, protozoa (not Crypto)</td><td>2 % iodine: ~5 drops/L clear water (10 drops/L cloudy), wait 30 min; or iodine tablets per label</td><td>Avoid in pregnancy, thyroid disease, iodine allergy; taste; doesn't kill Crypto</td></tr>
+    <tr><td>Chlorine dioxide</td><td>Bacteria, viruses, Crypto, Giardia</td><td>Commercial drops/tablets per label (usually 15&ndash;30 min, up to 4 h cold)</td><td>Product-specific; follow the label exactly</td></tr>
+    <tr><td>UV (germicidal pen/reactor)</td><td>Bacteria, viruses, protozoa</td><td>Clear water only (pre-filter), follow the device's dose; small pen lights may need multiple passes for 1 L</td><td>Cloudiness blocks UV; battery; no residual protection</td></tr>
+    <tr><td>SODIS (solar)</td><td>Bacteria, viruses, Giardia (less Crypto)</td><td>Clear PET bottles (max 2 L), clear water, 6 h in strong sun (up to 2 days in cloud); best when water reaches 30&nbsp;&deg;C+</td><td>Slow; weather-dependent; needs clear water; not for <em>Crypto</em> reliably; do not use cloudy/dirty containers</td></tr>
+    <tr><td>Distillation</td><td>Pathogens, salts, many chemicals/metals</td><td>Boil water, condense the steam into a clean container (simple solar still or lid/ice condensing setup)</td><td>Energy-intensive; small yield; doesn't remove volatile organics that evaporate with steam (e.g. fuel)</td></tr>
+  </table>
+
+  <h2>4. Chlorine dosing (bleach)</h2>
+  <p><strong>Use only plain unscented household bleach</strong> (sodium hypochlorite; check the label percentage &mdash; typically 5.25 %, 6 % or 8.25 %). Do not use "splashless", scented, colour-safe or thickened products, or pool chlorine tablets.</p>
+  <div class="noprint">
+    <fieldset>
+      <legend>Dosing calculator</legend>
+      <label for="wt-vol">Water volume (litres):</label><input id="wt-vol" type="number" value="10" min="0.1" step="0.1" />
+      <label for="wt-conc">Bleach strength (%):</label>
+      <select id="wt-conc">
+        <option value="5.25">5.25 %</option>
+        <option value="6" selected>6 %</option>
+        <option value="8.25">8.25 %</option>
+      </select>
+      <label for="wt-dose">Target free chlorine (mg/L):</label>
+      <input id="wt-dose" type="number" value="4" min="1" max="10" step="0.5" />
+      <br />
+      <button id="wt-calc" type="button">Calculate</button>
+      <span class="small">(4 mg/L is a conservative reference dose; 2&ndash;5 mg/L with 30&nbsp;min contact is typical. Double for cloudy/cold water and re-check after 30&nbsp;min.)</span>
+    </fieldset>
+  </div>
+  <p class="out">Bleach to add: <strong id="wt-ml">&mdash;</strong> mL &nbsp;(&asymp; <strong id="wt-drops">&mdash;</strong> drops; &asymp; <strong id="wt-tsp">&mdash;</strong> teaspoons)</p>
+  <p class="small">1 drop &asymp; 0.05 mL; 1 teaspoon &asymp; 4.93 mL. This is a planning aid &mdash; always confirm with your local health authority's instructions and the label on your bleach. Contact time: <strong>30 minutes</strong> minimum (60 minutes if water is cold below 10 &deg;C or slightly cloudy). Treated water should have a faint chlorine smell; if not, add the same dose again and wait 30 more minutes.</p>
+  <table>
+    <tr><th>Quick reference (plain bleach 5.25&ndash;8.25 %)</th><th>Clear water</th><th>Cloudy water (after filtering)</th></tr>
+    <tr><td>1 litre</td><td class="num">2 drops</td><td class="num">4 drops</td></tr>
+    <tr><td>1 US gallon (3.8 L)</td><td class="num">&asymp; 8 drops</td><td class="num">&asymp; 16 drops</td></tr>
+    <tr><td>5 US gallons (19 L)</td><td class="num">&asymp; 40 drops (~2 mL)</td><td class="num">&asymp; 80 drops (~4 mL)</td></tr>
+    <tr><td>1 teaspoon (4.93 mL)</td><td colspan="2">treats &asymp; 50&ndash;60 L clear water</td></tr>
+  </table>
+
+  <h2>5. Container hygiene and storage</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Clean and sanitise containers</h3>
+      <ol>
+        <li>Wash with soap and clean water; rinse.</li>
+        <li>Sanitise: fill with a chlorine solution (about 1 mL of 6 % bleach per litre, or 2 drops/L; stronger is fine for surfaces) and let stand 30 minutes, then rinse with treated water. Or scald with boiling water (heat-safe containers only).</li>
+        <li>Never reuse containers that held chemicals, fuel or pesticides. Use food-grade containers (PET bottles, food-grade jerry cans).</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h3>Storage</h3>
+      <ul>
+        <li>Store in a cool, dark place; keep covered to stop dust/insects; use a tap or ladle (not hands/cups).</li>
+        <li>Label with the treatment date and method; use oldest first.</li>
+        <li>Treated (chlorinated) water keeps better than untreated; rotate supplies every few months, or sooner in heat.</li>
+        <li>Water in clear PET bottles stored in sunlight can grow algae &mdash; keep dark.</li>
+        <li>Plans: <strong>2 L/person/day</strong> for drinking/cooking minimum; <strong>4 L/person/day</strong> with basic hygiene; more for heat, illness, pregnancy.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2>6. Quick decision guide</h2>
+  <ol>
+    <li>Is the source clear? If no &rarr; settle + strain; consider flocculant.</li>
+    <li>Do you have fuel? &rarr; <strong>Boil 1 minute</strong> (3 minutes above 2,000 m). Done.</li>
+    <li>No fuel, have a filter? &rarr; filter (0.1&ndash;0.2 &micro;m) <em>and</em> add chlorine/iodine/UV for viruses in suspect water.</li>
+    <li>No filter? &rarr; strain then chlorine dose (&sect;4) for 30&ndash;60 min; or iodine; or SODIS (clear water, sunny day, 6 h+).</li>
+    <li>Chemical smell/taste? &rarr; find another source or distill; do not rely on boiling to remove chemicals.</li>
+    <li>Unsure? &rarr; all of the above (strain, filter, boil or disinfect) is the safest combination.</li>
+  </ol>
+
+  <p class="small">Offline reference, original EmergenC content (CC0-1.0), summarised from widely published public-health guidance (CDC, WHO, EPA, Red Cross). The Water Treatment Library ZIM (<code>zimgit-water_en_2024-08.zim</code>) on this drive has much more detail. Always follow local health authority instructions.</p>
+
+<script>
+(function () {
+  function calc() {
+    var vol = parseFloat(document.getElementById('wt-vol').value);
+    var conc = parseFloat(document.getElementById('wt-conc').value);
+    var dose = parseFloat(document.getElementById('wt-dose').value);
+    var el = document.getElementById('wt-ml'), drops = document.getElementById('wt-drops'), tsp = document.getElementById('wt-tsp');
+    if (!isFinite(vol) || !isFinite(conc) || !isFinite(dose) || vol <= 0 || conc <= 0) {
+      el.textContent = '\u2014'; drops.textContent = '\u2014'; tsp.textContent = '\u2014'; return;
+    }
+    // bleach % w/v = conc*10 g/L = conc*10000 mg/L. Desired mg = dose * vol. mL = mg / (conc*10000) * 1000
+    var ml = (dose * vol) / (conc * 10000) * 1000;
+    el.textContent = ml.toFixed(3);
+    drops.textContent = (ml / 0.05).toFixed(1);
+    tsp.textContent = (ml / 4.93).toFixed(3);
+  }
+  document.getElementById('wt-calc').addEventListener('click', calc);
+  ['wt-vol', 'wt-conc', 'wt-dose'].forEach(function (id) { document.getElementById(id).addEventListener('change', calc); });
+  calc();
+}());
+</script>
+</body>
+</html>

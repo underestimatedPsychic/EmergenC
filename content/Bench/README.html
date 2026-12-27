@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Bench — Electronics, Bench &amp; Repair</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>Bench — Electronics, Bench &amp; Repair</h1>
+  <p class="sub">Offline bench references for electronics repair: common part pinouts, multimeter and oscilloscope cards, soldering and rework, power-rail troubleshooting trees, and component testing procedures.</p>
+
+  <div class="notice">
+    <strong>Safety.</strong> Mains-powered equipment, big capacitors and lithium batteries can kill or burn. Work unplugged, discharge capacitors, use the right CAT-rated meter and fuse, and never probe mains without training. This drive's reference cards are field aids, not a substitute for the component datasheet or a service manual &mdash; the datasheet is authoritative.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>File / folder</th><th>What it is</th><th>Open with</th></tr>
+    <tr><td><code>Pinouts-Datasheets.html</code></td><td>Common component pinouts (regulators, op-amps, 555, transistors, MOSFETs, microcontrollers), resistor/capacitor/SMD codes, USB/RJ45/TRS pinouts, logic-level and I2C/UART/SPI basics</td><td>Any browser</td></tr>
+    <tr><td><code>Bench-HowTo.html</code></td><td>Multimeter and oscilloscope reference, soldering/desoldering guide, power-rail troubleshooting tree, component testing procedures</td><td>Any browser</td></tr>
+    <tr><td><code>arduino.stackexchange.com_en_all_2026-10.zim</code></td><td>Arduino Q&amp;A (2026-10 archive)</td><td>Kiwix Desktop (<code>/Kiwix</code>)</td></tr>
+    <tr><td><code>raspberrypi.stackexchange.com_en_all_2026-10.zim</code></td><td>Raspberry Pi Q&amp;A (2026-10 archive)</td><td>Kiwix Desktop (<code>/Kiwix</code>)</td></tr>
+    <tr><td><code>/ESP32</code></td><td>ESP32 toolchain and MicroPython firmware</td><td>See <code>/ESP32</code></td></tr>
+    <tr><td><code>/Dev</code></td><td>Python, GCC/w64devkit, CMake, VS Code for building test firmware</td><td><code>/Dev/Start-DevShell.cmd</code></td></tr>
+  </table>
+
+  <h2>Quick start</h2>
+  <ol>
+    <li><strong>Board dead?</strong> Follow the decision tree in <code>Bench-HowTo.html</code> &sect;4 (power-rail triage) before replacing parts.</li>
+    <li><strong>Unknown part?</strong> Check <code>Pinouts-Datasheets.html</code> for the common package pinout and markings decoding.</li>
+    <li><strong>Measuring something?</strong> &sect;1 (multimeter) and &sect;2 (oscilloscope) of <code>Bench-HowTo.html</code>.</li>
+    <li><strong>Soldering or removing a part?</strong> &sect;3 of <code>Bench-HowTo.html</code>.</li>
+    <li><strong>Suspicious component?</strong> &sect;5 of <code>Bench-HowTo.html</code> (component testing).</li>
+  </ol>
+
+  <h2>Notes and caveats</h2>
+  <ul>
+    <li>Component pinouts differ between packages and even manufacturers; the printed device markings + the actual datasheet win. Where a part is ambiguous (e.g. SOT-23 3-pin), measure before assuming.</li>
+    <li>Datasheets themselves are not bundled for licensing and size reasons; keep a small folder of datasheets for the parts you actually stock on the drive (they are reference documents, CC/licence varies per vendor).</li>
+    <li>The two ZIMs cover Arduino and Raspberry Pi troubleshooting; generic circuit-theory answers are in the Electronics Q&amp;A ZIM (4 GB, not bundled &mdash; add it manually if you have space).</li>
+    <li>Mains and high-voltage work requires proper training and insulated tools; this drive does not replace it.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content on this page and the Bench reference pages is CC0-1.0. Third-party ZIM licensing is recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository.</p>
+</body>
+</html>

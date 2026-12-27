@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC OBD-II Code Reference</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    input[type=search] { font-size: 15px; padding: 4px 8px; width: 320px; margin: 4px 0 10px; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    td.code { font-family: Consolas, "Courier New", monospace; font-weight: 700; white-space: nowrap; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    @media print { body { margin: 0; font-size: 10.5pt; } .noprint { display: none; } }
+  </style>
+</head>
+<body>
+  <h1>OBD-II Code Reference</h1>
+  <p class="sub">Common generic diagnostic trouble codes (SAE J2012 / ISO 15031-6) with plain descriptions and typical causes. Generic codes only &mdash; manufacturer-specific codes (P1xxx, B1xxx, C1xxx, U1xxx) differ by make: use the vehicle's service data or the mechanic Q&amp;A ZIM.</p>
+
+  <div class="notice">
+    <strong>How to use a code.</strong> A code names a <em>circuit or system</em>, not necessarily the failed part. Read the freeze-frame data (engine speed, load, temperature) before clearing anything. Fix the underlying fault, clear the code, then run the vehicle to confirm it stays off. Don't replace sensors/pumps/catalytic converters on the code alone &mdash; test first. Airbag and ABS codes require a capable tool; follow safety procedures.
+  </div>
+
+  <h2>Reading the code</h2>
+  <ul>
+    <li><strong>Letter:</strong> P = powertrain, C = chassis, B = body, U = network/communication.</li>
+    <li><strong>First digit:</strong> 0 = SAE generic, 1 = manufacturer-specific (for P), 2/3 similar for C/B/U.</li>
+    <li><strong>Second digit:</strong> the system (fuel &amp; air metering, ignition, emissions, speed/idle, transmission, computer).</li>
+    <li><strong>Last two digits:</strong> the specific fault.</li>
+    <li><strong>Freeze frame</strong> and <strong>readiness monitors</strong>: read them; clearing codes resets monitors and may fail an inspection until a drive cycle completes.</li>
+  </ul>
+
+  <div class="noprint">
+    <label for="filter"><strong>Filter:</strong></label>
+    <input id="filter" type="search" placeholder="e.g. P0300, misfire, EVAP, O2" oninput="filterRows()" />
+  </div>
+
+  <h2>Powertrain (P) codes</h2>
+  <table id="codes">
+    <tr><th>Code</th><th>Description</th><th>Typical causes / notes</th></tr>
+    <tr><td class="code">P0010</td><td>Intake camshaft position actuator circuit (bank 1)</td><td>Wiring/actuator (VVT solenoid) fault, oil level/quality</td></tr>
+    <tr><td class="code">P0011</td><td>Intake camshaft timing over-advanced / system performance (bank 1)</td><td>Stuck VVT solenoid, low oil, timing/chain issue</td></tr>
+    <tr><td class="code">P0012</td><td>Intake camshaft timing over-retarded (bank 1)</td><td>Same family as P0011 &mdash; check oil and VVT solenoid</td></tr>
+    <tr><td class="code">P0016</td><td>Crankshaft/camshaft position correlation (bank 1 sensor A)</td><td>Stretched timing chain/belt, VVT, sensor correlation error</td></tr>
+    <tr><td class="code">P0030</td><td>HO2S heater control circuit (bank 1 sensor 1)</td><td>O2 sensor heater wiring or sensor</td></tr>
+    <tr><td class="code">P0031</td><td>HO2S heater control circuit low (bank 1 sensor 1)</td><td>Short to ground / faulty sensor</td></tr>
+    <tr><td class="code">P0032</td><td>HO2S heater control circuit high (bank 1 sensor 1)</td><td>Open/shorted heater, fuse</td></tr>
+    <tr><td class="code">P0036&ndash;P0038</td><td>HO2S heater circuit (bank 1 sensor 2) malfunction/low/high</td><td>Downstream sensor heater/wiring</td></tr>
+    <tr><td class="code">P0100</td><td>Mass or volume air flow (MAF) circuit malfunction</td><td>MAF dirty/failed, wiring, intake leak</td></tr>
+    <tr><td class="code">P0101</td><td>MAF sensor range/performance</td><td>Dirty MAF, intake leak, filter obstruction</td></tr>
+    <tr><td class="code">P0102</td><td>MAF circuit low input</td><td>Open/short, disconnected sensor</td></tr>
+    <tr><td class="code">P0103</td><td>MAF circuit high input</td><td>Short to voltage</td></tr>
+    <tr><td class="code">P0106</td><td>MAP/barometric pressure range/performance</td><td>MAP hose, sensor, wiring</td></tr>
+    <tr><td class="code">P0107</td><td>MAP circuit low input</td><td>Vacuum leak, open/shorted signal</td></tr>
+    <tr><td class="code">P0108</td><td>MAP circuit high input</td><td>Short to voltage, sensor</td></tr>
+    <tr><td class="code">P0110</td><td>Intake air temperature (IAT) sensor circuit</td><td>Open/shorted sensor/wiring</td></tr>
+    <tr><td class="code">P0113</td><td>IAT circuit high input</td><td>Open circuit, disconnected sensor</td></tr>
+    <tr><td class="code">P0115</td><td>Engine coolant temperature (ECT) sensor circuit</td><td>Sensor, wiring, connector corrosion</td></tr>
+    <tr><td class="code">P0117</td><td>ECT circuit low input</td><td>Short to ground</td></tr>
+    <tr><td class="code">P0118</td><td>ECT circuit high input</td><td>Open circuit</td></tr>
+    <tr><td class="code">P0120</td><td>Throttle/pedal position sensor A circuit</td><td>TPS/pedal sensor, wiring</td></tr>
+    <tr><td class="code">P0121</td><td>Throttle position sensor range/performance</td><td>TPS, wiring, throttle body</td></tr>
+    <tr><td class="code">P0122</td><td>TPS circuit low input</td><td>Short to ground, sensor</td></tr>
+    <tr><td class="code">P0123</td><td>TPS circuit high input</td><td>Open/short to voltage</td></tr>
+    <tr><td class="code">P0125</td><td>Insufficient coolant temperature for closed-loop fuel control</td><td>Thermostat stuck open, ECT sensor, low coolant</td></tr>
+    <tr><td class="code">P0128</td><td>Coolant thermostat below regulating temperature</td><td>Thermostat stuck open (common); coolant level/sensor</td></tr>
+    <tr><td class="code">P0130</td><td>O2 sensor circuit (bank 1 sensor 1)</td><td>Sensor/wiring, exhaust leak</td></tr>
+    <tr><td class="code">P0131</td><td>O2 sensor circuit low voltage (bank 1 sensor 1)</td><td>Lean condition, sensor, wiring</td></tr>
+    <tr><td class="code">P0132</td><td>O2 sensor circuit high voltage (bank 1 sensor 1)</td><td>Rich condition, sensor</td></tr>
+    <tr><td class="code">P0133</td><td>O2 sensor slow response (bank 1 sensor 1)</td><td>Aging sensor, exhaust leak, wiring</td></tr>
+    <tr><td class="code">P0134</td><td>O2 sensor circuit no activity (bank 1 sensor 1)</td><td>Open circuit, failed sensor, fuse</td></tr>
+    <tr><td class="code">P0135</td><td>O2 sensor heater circuit (bank 1 sensor 1)</td><td>Heater open/shorted, fuse</td></tr>
+    <tr><td class="code">P0141</td><td>O2 sensor heater circuit (bank 1 sensor 2)</td><td>Downstream sensor heater</td></tr>
+    <tr><td class="code">P0150</td><td>O2 sensor circuit (bank 2 sensor 1)</td><td>V-engine bank 2 upstream sensor</td></tr>
+    <tr><td class="code">P0171</td><td>System too lean (bank 1)</td><td>Vacuum leak, dirty MAF, low fuel pressure, weak pump, exhaust leak before O2</td></tr>
+    <tr><td class="code">P0172</td><td>System too rich (bank 1)</td><td>Leaking injector, stuck purge valve, high fuel pressure, faulty O2/MAF, clogged air filter (rare)</td></tr>
+    <tr><td class="code">P0174</td><td>System too lean (bank 2)</td><td>Same as P0171, bank 2 (or a common cause affecting both banks)</td></tr>
+    <tr><td class="code">P0175</td><td>System too rich (bank 2)</td><td>Same as P0172, bank 2</td></tr>
+    <tr><td class="code">P0200</td><td>Injector circuit malfunction</td><td>Wiring, injector, driver</td></tr>
+    <tr><td class="code">P0201&ndash;P0208</td><td>Injector circuit cylinder 1&ndash;8</td><td>The number is the cylinder; check that injector's connector/wiring</td></tr>
+    <tr><td class="code">P0217</td><td>Engine coolant over-temperature condition</td><td>Low coolant, thermostat, water pump, fan, head gasket &mdash; stop safely</td></tr>
+    <tr><td class="code">P0218</td><td>Transmission fluid over-temperature condition</td><td>Towing/overload, cooler, low fluid</td></tr>
+    <tr><td class="code">P0230</td><td>Fuel pump primary circuit</td><td>Relay, fuse, pump wiring</td></tr>
+    <tr><td class="code">P0234</td><td>Turbo/supercharger overboost</td><td>Wastegate/actuator, sensor, boost leak</td></tr>
+    <tr><td class="code">P0299</td><td>Turbo/supercharger underboost</td><td>Boost leak, wastegate, turbo, MAF</td></tr>
+    <tr><td class="code">P0300</td><td>Random/multiple cylinder misfire detected</td><td>Spark plugs/coils, vacuum leak, low fuel pressure, compression, dirty MAF</td></tr>
+    <tr><td class="code">P0301&ndash;P0308</td><td>Misfire detected &mdash; cylinder 1&ndash;8</td><td>Number = cylinder; swap coil/plug to isolate; check injector/compression</td></tr>
+    <tr><td class="code">P0325</td><td>Knock sensor 1 circuit</td><td>Knock sensor, shielding/wiring, bad fuel</td></tr>
+    <tr><td class="code">P0335</td><td>Crankshaft position sensor A circuit</td><td>Sensor, wiring, tone ring</td></tr>
+    <tr><td class="code">P0340</td><td>Camshaft position sensor A circuit (bank 1)</td><td>Sensor, wiring, timing</td></tr>
+    <tr><td class="code">P0351&ndash;P0358</td><td>Ignition coil A&ndash;H primary/secondary circuit</td><td>Coil/wiring for that cylinder's coil</td></tr>
+    <tr><td class="code">P0400</td><td>Exhaust gas recirculation (EGR) flow malfunction</td><td>Clogged EGR passages, valve</td></tr>
+    <tr><td class="code">P0401</td><td>EGR flow insufficient</td><td>Carbon blockage, valve, solenoid</td></tr>
+    <tr><td class="code">P0402</td><td>EGR flow excessive</td><td>Valve stuck open</td></tr>
+    <tr><td class="code">P0403</td><td>EGR control circuit</td><td>Wiring, solenoid</td></tr>
+    <tr><td class="code">P0405 / P0406</td><td>EGR sensor A circuit low / high</td><td>Sensor/wiring</td></tr>
+    <tr><td class="code">P0420</td><td>Catalyst system efficiency below threshold (bank 1)</td><td>Catalyst aging, exhaust leak, O2 sensor, ignition misfire damage</td></tr>
+    <tr><td class="code">P0430</td><td>Catalyst system efficiency below threshold (bank 2)</td><td>Same as P0420, bank 2</td></tr>
+    <tr><td class="code">P0440</td><td>EVAP emission control system malfunction</td><td>Loose/faulty gas cap, EVAP line, purge/vent valve</td></tr>
+    <tr><td class="code">P0441</td><td>EVAP incorrect purge flow</td><td>Purge valve, blocked line</td></tr>
+    <tr><td class="code">P0442</td><td>EVAP small leak detected</td><td>Gas cap seal, hose, vent valve</td></tr>
+    <tr><td class="code">P0446</td><td>EVAP vent control circuit</td><td>Vent valve/solenoid, wiring</td></tr>
+    <tr><td class="code">P0455</td><td>EVAP large leak detected</td><td>Gas cap left loose/missing, disconnected hose</td></tr>
+    <tr><td class="code">P0456</td><td>EVAP very small leak detected</td><td>Gas cap, small hose/valve leak</td></tr>
+    <tr><td class="code">P0500</td><td>Vehicle speed sensor A</td><td>VSS, wiring, tone ring</td></tr>
+    <tr><td class="code">P0505</td><td>Idle air control system</td><td>IAC valve, vacuum leak, throttle body</td></tr>
+    <tr><td class="code">P0506</td><td>Idle air control system RPM lower than expected</td><td>IAC/throttle carbon, vacuum leak</td></tr>
+    <tr><td class="code">P0507</td><td>Idle air control system RPM higher than expected</td><td>Vacuum leak, IAC</td></tr>
+    <tr><td class="code">P0562</td><td>System voltage low</td><td>Battery/alternator, belt, ground, wiring</td></tr>
+    <tr><td class="code">P0563</td><td>System voltage high</td><td>Regulator (alternator), battery, wiring</td></tr>
+    <tr><td class="code">P0600</td><td>Serial communication link</td><td>CAN wiring, module</td></tr>
+    <tr><td class="code">P0601</td><td>Internal control module memory checksum error</td><td>ECM/PCM memory fault, low voltage during write</td></tr>
+    <tr><td class="code">P0602</td><td>Control module programming error</td><td>Reprogramming needed</td></tr>
+    <tr><td class="code">P0603</td><td>Internal control module keep-alive memory (KAM) error</td><td>Battery disconnect/low voltage, module</td></tr>
+    <tr><td class="code">P0604 / P0605 / P0606</td><td>Internal control module RAM / ROM / processor fault</td><td>Module fault &mdash; check voltage/grounds before replacing</td></tr>
+    <tr><td class="code">P0620</td><td>Generator/alternator control circuit</td><td>Alternator/regulator wiring, belt, battery</td></tr>
+    <tr><td class="code">P0700</td><td>Transmission control system (MIL request)</td><td>Companion transmission codes follow &mdash; read TCM codes</td></tr>
+    <tr><td class="code">P0705</td><td>Transmission range sensor circuit</td><td>Range switch, wiring, adjustment</td></tr>
+    <tr><td class="code">P0715</td><td>Input/turbine speed sensor circuit</td><td>Sensor/wiring, low fluid</td></tr>
+    <tr><td class="code">P0720</td><td>Output speed sensor circuit</td><td>Sensor/wiring</td></tr>
+    <tr><td class="code">P0740</td><td>Torque converter clutch circuit</td><td>Solenoid, wiring, fluid</td></tr>
+    <tr><td class="code">P0741</td><td>Torque converter clutch circuit performance or stuck off</td><td>Solenoid/valve body, fluid</td></tr>
+    <tr><td class="code">P0750</td><td>Shift solenoid A</td><td>Solenoid, wiring, fluid</td></tr>
+    <tr><td class="code">P0755</td><td>Shift solenoid B</td><td>Solenoid, wiring, fluid</td></tr>
+  </table>
+
+  <h2>Chassis (C), body (B) and network (U) codes</h2>
+  <table id="codes2">
+    <tr><th>Code</th><th>Description</th><th>Typical causes / notes</th></tr>
+    <tr><td class="code">C0035</td><td>Left front wheel speed sensor circuit</td><td>Sensor, tone ring, wiring (naming varies by manufacturer)</td></tr>
+    <tr><td class="code">C0040</td><td>Right front wheel speed sensor circuit</td><td>As above</td></tr>
+    <tr><td class="code">C0045</td><td>Left rear wheel speed sensor circuit</td><td>As above</td></tr>
+    <tr><td class="code">C0050</td><td>Right rear wheel speed sensor circuit</td><td>As above</td></tr>
+    <tr><td class="code">C0110</td><td>ABS pump motor circuit</td><td>Pump motor, relay, fuse, wiring (ABS-specific)</td></tr>
+    <tr><td class="code">C0161</td><td>ABS/TCS brake switch circuit</td><td>Brake switch, wiring</td></tr>
+    <tr><td class="code">B0001</td><td>Driver frontal stage 1 deployment control</td><td>Airbag circuit; requires SRS-capable tool and training &mdash; do not probe airbag circuits casually</td></tr>
+    <tr><td class="code">B0010</td><td>Passenger frontal stage 1 deployment control</td><td>As above; check for seat-occupant sensor faults too</td></tr>
+    <tr><td class="code">B0020</td><td>Left side airbag deployment control</td><td>As above</td></tr>
+    <tr><td class="code">B0051</td><td>Deployment command present</td><td>Airbag has deployed (recorded crash); module may need replacement</td></tr>
+    <tr><td class="code">B1000</td><td>ECU malfunction (body/control)</td><td>Manufacturer-specific; check supply/grounds, module</td></tr>
+    <tr><td class="code">U0073</td><td>Control module communication bus A off</td><td>CAN bus wiring, termination, module shorting the bus</td></tr>
+    <tr><td class="code">U0100</td><td>Lost communication with ECM/PCM A</td><td>Power/ground to ECM, CAN wiring, module</td></tr>
+    <tr><td class="code">U0101</td><td>Lost communication with transmission control module (TCM)</td><td>Power/ground/CAN; transmission may go to limp mode</td></tr>
+    <tr><td class="code">U0121</td><td>Lost communication with ABS control module</td><td>Power/ground/CAN, module</td></tr>
+    <tr><td class="code">U0140</td><td>Lost communication with body control module</td><td>Power/ground/CAN, module</td></tr>
+    <tr><td class="code">U0155</td><td>Lost communication with instrument panel cluster</td><td>Cluster power/ground/CAN</td></tr>
+    <tr><td class="code">U0401</td><td>Invalid data received from ECM/PCM A</td><td>Software/communication issue; check other codes first</td></tr>
+    <tr><td class="code">U0422</td><td>Invalid data received from body control module</td><td>As above</td></tr>
+  </table>
+
+  <h2>Notes on diagnosis</h2>
+  <ul>
+    <li><strong>Read all codes first</strong>, including pending and stored; look for patterns (e.g. P0171 + P0300 = vacuum leak; U0100 + P0562 = low voltage/power).</li>
+    <li><strong>Check basics first:</strong> battery voltage and terminals, grounds, fuses, vacuum hoses, air filter, fluids, fuel level/pressure.</li>
+    <li><strong>Don't clear until recorded</strong> &mdash; clearing erases the freeze frame and readiness monitors.</li>
+    <li><strong>Misfire (P030x):</strong> flashing check-engine light = catalyst-damaging misfire; stop driving if safe. Swap coil/plug to move the misfire and confirm the faulty cylinder.</li>
+    <li><strong>Generic vs manufacturer:</strong> P1xxx, C1xxx, B1xxx, U1xxx definitions differ by manufacturer &mdash; consult the vehicle's service data.</li>
+    <li><strong>EV codes (EVAP):</strong> gas cap first; a smoke test finds leaks best.</li>
+    <li><strong>After repair:</strong> clear codes, do a drive cycle, verify monitors set and the code doesn't return. Readiness monitors may take several drive cycles.</li>
+  </ul>
+
+  <p class="small">Generic codes per SAE J2012 / ISO 15031-6 summary; descriptions are plain-language equivalents. Manufacturer-specific codes are not covered. Offline reference, original EmergenC content (CC0-1.0).</p>
+
+<script>
+function filterRows() {
+  var q = document.getElementById('filter').value.trim().toLowerCase();
+  ['codes', 'codes2'].forEach(function (tableId) {
+    var rows = document.querySelectorAll('#' + tableId + ' tr');
+    for (var i = 1; i < rows.length; i++) {
+      var row = rows[i];
+      var text = row.textContent.toLowerCase();
+      row.style.display = (!q || text.indexOf(q) !== -1) ? '' : 'none';
+    }
+  });
+}
+</script>
+</body>
+</html>

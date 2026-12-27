@@ -86,7 +86,8 @@ Items with no `updateCheck` recipe are listed under `Manual/no update check` wit
 - `occt` — version is rendered client-side on the OCCT site.
 - `emsisoft-emergency-kit`, `adwcleaner`, `sysinternals-suite` — evergreen URLs with no version string to compare; check the page or file metadata manually.
 - `dev-docset-python`, `dev-docset-nodejs`, `dev-docset-bash`, `dev-docset-cmake`, `dev-docset-sqlite` — rolling Dash/Zeal docset feeds without a versioned URL; re-pin the snapshot when a download fails its SHA-256 check.
-- `pending-pin` / `pending-selection` / `operator-supplied` items (SystemRescue, ESP32 tools/firmware, AI models, Windows ISO) are skipped until pinned/selected.
+- `docs-rfc-*` — plain-text RFCs are static; add new RFCs by hand when needed.
+- `pending-pin` / `pending-selection` / `operator-supplied` items (SystemRescue, ESP32 tools/firmware, AI models, Windows ISO, the `/Vault` container) are skipped until pinned/selected.
 
 ## Adding an updateCheck recipe
 

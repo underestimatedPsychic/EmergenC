@@ -2,7 +2,7 @@
 
 > **Declaration:** This repository is the product of **agentic engineering / vibe coding** — an AI coding agent planned, wrote, and tested these files under little human direction and less review. Review the scripts yourself before running anything that touches a disk.
 
-**EmergenC** is the emergency offline drive project: a Windows-first, bootable **Ventoy + exFAT** USB drive with a small **VeraCrypt** file container for personal documents, offline AI, encyclopedia/reference content, readers, a portable development platform, offline 3D printing tools, and an ESP32 side kit.
+**EmergenC** is the emergency offline drive project: a Windows-first, bootable **Ventoy + exFAT** USB drive with a small **VeraCrypt** file container for personal documents, offline AI, encyclopedia/reference content, readers, a portable development platform, offline 3D printing tools, and operational field packs for comms, bench repair, power, mobility and field operations, plus an ESP32 side kit.
 
 The repository name is `EmergenC` because GitHub repository names and Windows folder names cannot contain a colon. The title keeps the intended **EmergenC:** wordplay: the drive becomes your `C:` in an emergency.
 
@@ -15,8 +15,8 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 | 2 — Read-only inventory | done — [docs/inventory-summary.md](docs/inventory-summary.md) |
 | 3 — Media acquisition | **ordered** — 1 TB Verbatim Pocket USB 3.2 Gen2 on order; 32 GB trial smoke test done — [docs/media.md](docs/media.md) |
 | 4 — Architecture specification | done — [docs/architecture.md](docs/architecture.md) |
-| 5 — Guardrail and verification harness | done — `scripts/` + 17 passing Pester tests |
-| 6 — Payload assembly | **`/Apps` portable set expanded to 27 items — pinned, verified, host pre-checked and offline-VM confirmed 2026-12-25/26; `/Maps`, `/Radio`, `/Docs`, and `/Dev` (VS Code + toolchains + offline reference) content added 2026-12-26; `/Printing` 3D printing tools and models added 2026-12-27**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) · [docs/offline-content.md](docs/offline-content.md) · [docs/dev-platform.md](docs/dev-platform.md) · [docs/offline-3d-printing.md](docs/offline-3d-printing.md) |
+| 5 — Guardrail and verification harness | done — `scripts/` + 19 passing Pester tests |
+| 6 — Payload assembly | **`/Apps` portable set expanded to 27 items — pinned, verified, host pre-checked and offline-VM confirmed 2026-12-25/26; `/Maps`, `/Radio`, `/Docs`, and `/Dev` (VS Code + toolchains + offline reference) content added 2026-12-26; `/Printing` 3D printing tools and models added 2026-12-27; `/Comms`, `/Bench`, `/Power`, `/Mobility`, `/FieldOps`, `/Docs/Index` and `/Recovery` domain packs (11 ZIMs, Meshtastic firmware, RFC corpus, 22 authored guides) added 2026-12-27**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) · [docs/offline-content.md](docs/offline-content.md) · [docs/dev-platform.md](docs/dev-platform.md) · [docs/offline-3d-printing.md](docs/offline-3d-printing.md) · [docs/domain-packs.md](docs/domain-packs.md) |
 | 7 — Rehearsal (VM, disk passthrough) | **blocked** — needs target media; 32 GB Ventoy smoke test passed 2026-12-24 — [docs/test-plan.md](docs/test-plan.md) |
 | 8 — Final target write | **blocked** — destructive gate, requires media + explicit approval |
 | 9–10 — Post-install and handover | **blocked** — follow Stage 8 |
@@ -56,7 +56,7 @@ Key rules:
 | `scripts/Test-EmergenCRepoPrivacy.ps1` | No | Blocks tracked inventory/logs/payload paths, vault material, and disk serials |
 | `scripts/EmergenC.PayloadManifest.json` | — | Approved payload list (URLs, checksums, licenses) |
 
-Tests: `Invoke-Pester -Path .\scripts\tests` (58 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
+Tests: `Invoke-Pester -Path .\scripts\tests` (64 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
 
 ## Documents
 
@@ -71,6 +71,7 @@ Tests: `Invoke-Pester -Path .\scripts\tests` (58 passing). Privacy guard runs vi
 - [docs/offline-content.md](docs/offline-content.md) — offline maps (MapLibre + PMTiles), Baofeng/CHIRP radio files, first aid cards, planning aids, emergency phrases.
 - [docs/dev-platform.md](docs/dev-platform.md) — `/Dev` development platform: portable VS Code, PowerShell, Python, Git, Node.js, .NET SDK, w64devkit + CMake, Zeal docsets, offline docs, offline VSIX bundle, and the local docs-search MCP server.
 - [docs/offline-3d-printing.md](docs/offline-3d-printing.md) — `/Printing` 3D printing slice: OpenSCAD + BOSL2, FreeCAD, OrcaSlicer, MeshLab, Blender 4.5 LTS + 5.3, parametric OpenSCAD models, printing field guide, portable launchers.
+- [docs/domain-packs.md](docs/domain-packs.md) — `/Comms` (RF/radio/telemetry), `/Bench` (electronics repair), `/Power` (solar/battery/thermal), `/Mobility` (vehicle/bike), `/FieldOps` (water/sanitation/food/medical), `/Docs/Index` (RFC + local search index), `/Recovery` continuity runbooks and the `operator-supplied` `/Vault`.
 - [docs/updating.md](docs/updating.md) — update orchestrator: check upstream versions, select updates, re-pin and stage.
 - [docs/portable-apps.md](docs/portable-apps.md) — `/Apps` inventory, sourcing policy, proposed shortlist, smoke-test results.
 - [docs/test-plan.md](docs/test-plan.md) — Stage 7 rehearsal checklist.

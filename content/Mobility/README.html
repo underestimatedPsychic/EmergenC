@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Mobility — Vehicle, Bike &amp; Mechanical Maintenance</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>Mobility — Vehicle, Bike &amp; Mechanical Maintenance</h1>
+  <p class="sub">Offline references for keeping vehicles and bicycles going when the service portal is unreachable: torque tables, fluids, OBD-II codes, service intervals, roadside procedures, and route file notes.</p>
+
+  <div class="notice">
+    <strong>Safety.</strong> Work under a vehicle only on rated stands (never on a jack alone). Engine coolant and exhaust components are hot; batteries produce explosive hydrogen; airbags and high-voltage (EV/hybrid) systems can kill &mdash; do not service orange HV cables without training. Follow the vehicle's owner/service manual; the tables here are generic references and typical ranges.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>File / folder</th><th>What it is</th><th>Open with</th></tr>
+    <tr><td><code>Mobility-Reference.html</code></td><td>Pre-trip checks, bolt torque tables by size/grade, fluid types and typical capacities, service intervals, jump-start/overheating/tire procedures, OBD-II overview, GPX/MBTiles route notes</td><td>Any browser</td></tr>
+    <tr><td><code>OBD-II-Codes.html</code></td><td>Common generic OBD-II diagnostic trouble codes (P/C/B/U) with descriptions and typical causes, plus a search box</td><td>Any browser</td></tr>
+    <tr><td><code>service-log.csv</code></td><td>Template to log oil changes, filters, brakes, tires, battery, inspections for each vehicle</td><td>Any text editor / spreadsheet</td></tr>
+    <tr><td><code>mechanics.stackexchange.com_en_all_2026-10.zim</code></td><td>Motor Vehicle Mechanics Q&amp;A (2026-10 archive)</td><td>Kiwix Desktop (<code>/Kiwix</code>)</td></tr>
+    <tr><td><code>bicycles.stackexchange.com_en_all_2026-10.zim</code></td><td>Bicycles Q&amp;A (2026-10 archive)</td><td>Kiwix Desktop (<code>/Kiwix</code>)</td></tr>
+    <tr><td><code>/Maps</code></td><td>Offline map viewer (world + regional PMTiles), Organic Maps Android APK for phone maps</td><td><code>/Maps/Start-Maps.cmd</code></td></tr>
+    <tr><td><code>/Printing</code></td><td>Print a replacement knob, clip or bracket for the vehicle/bike</td><td><code>/Printing/README.html</code></td></tr>
+  </table>
+
+  <h2>Quick start</h2>
+  <ol>
+    <li><strong>Warning light on?</strong> Read the code (OBD-II scan tool or the vehicle's code reading), look it up in <code>OBD-II-Codes.html</code>, then evaluate safely.</li>
+    <li><strong>Doing a service:</strong> check <code>Mobility-Reference.html</code> &sect;2 (torque), &sect;3 (fluids), &sect;4 (intervals) &mdash; then write the date/mileage in <code>service-log.csv</code>.</li>
+    <li><strong>Flat tire / dead battery / overheating:</strong> &sect;5.</li>
+    <li><strong>Trail or road trip:</strong> bring the <code>/Maps</code> world/regional map and export a GPX track for your route (see &sect;6).</li>
+  </ol>
+
+  <h2>Notes and caveats</h2>
+  <ul>
+    <li><strong>Your vehicle's manual wins.</strong> Torque specs, oil grades, coolant type, fluid capacities and service intervals vary by make/model/engine; write yours into <code>service-log.csv</code> and a notes file while you can still read the label or manual.</li>
+    <li>OBD-II generic codes (P0xxx etc.) are standardised; manufacturer-specific codes (P1xxx etc.) differ by make &mdash; the mechanic ZIM and the vehicle's own service data (if present) are the reference for those.</li>
+    <li>A code identifies a <em>circuit/system</em>, not always the failed part. Diagnose before replacing expensive parts; clear the code only after fixing and test-drive.</li>
+    <li>Never disconnect the battery while the engine is running on modern vehicles; keep a memory-saver if you need to change the battery.</li>
+    <li>Route files: GPX tracks and MBTiles packs are operator-supplied (your own routes); the /Maps viewer and Organic Maps handle offline display. Do not rely on a single map file for an unfamiliar area.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content on this page and the Mobility reference pages is CC0-1.0. Third-party ZIM licensing is recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository.</p>
+</body>
+</html>

@@ -38,7 +38,13 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 | `/Docs` | First aid cards, planning aids, emergency phrasebook/translation document |
 | `/Dev` | Offline development platform: portable VS Code, PowerShell, Python, Git, Node.js, .NET SDK, w64devkit + CMake, Zeal docsets, offline docs, offline VSIX bundle, local docs-search MCP server (see [dev-platform.md](dev-platform.md)) |
 | `/Printing` | Offline 3D printing: OpenSCAD + BOSL2, FreeCAD, OrcaSlicer, MeshLab, Blender 4.5 LTS + 5.3, parametric OpenSCAD models, printing field guide (see [offline-3d-printing.md](offline-3d-printing.md)) |
-| `/Vault` | VeraCrypt container (default unmounted/locked) |
+| `/Comms` | RF/comms field pack: band plans, calling frequencies, APRS/Winlink/Meshtastic cheat sheets, antenna calculator, firmware/codeplug backup notes, connector pinouts, Amateur Radio Q&A ZIM, Meshtastic firmware zips (see [domain-packs.md](domain-packs.md)) |
+| `/Bench` | Electronics bench pack: common pinouts/datasheets notes, multimeter & oscilloscope cards, soldering guide, power-rail triage tree, component testing, Arduino & Raspberry Pi Q&A ZIMs |
+| `/Power` | Power/solar/thermal pack: load table, solar/battery/inverter/generator notes, wire gauge & fusing, thermal/cooling, calculators, generator-fuel log template |
+| `/Mobility` | Vehicle/bike pack: pre-trip checks, torque/fluids/service intervals, OBD-II code lookup, roadside procedures, route-file notes, Motor Vehicle Mechanics & Bicycles Q&A ZIMs |
+| `/FieldOps` | Medical/water/sanitation/food pack: water treatment + dosing calculator, sanitation & food storage, ration calculator, medical decision aids, NHS Medicines/Water/Food/Canning/Medical Sciences/Outdoors ZIMs |
+| `/Docs/Index` | Offline knowledge index: RFC corpus + instructions for the local FTS5 docs search / MCP server |
+| `/Vault` | VeraCrypt container (default unmounted/locked); manifest entry is operator-supplied (see [domain-packs.md](domain-packs.md)) |
 | root | `MANIFEST.sha256` |
 
 ## 3. Encryption (VeraCrypt)

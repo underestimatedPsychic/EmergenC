@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Antenna Calculator (offline)</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1000px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    label { display: inline-block; margin: 4px 14px 4px 0; font-weight: 600; }
+    input[type=number], select { font-size: 15px; padding: 3px 6px; width: 110px; }
+    button { font-size: 15px; padding: 4px 14px; margin-top: 6px; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    td.num { font-family: Consolas, "Courier New", monospace; white-space: nowrap; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    @media print { body { margin: 0; font-size: 10.5pt; } .noprint { display: none; } }
+  </style>
+</head>
+<body>
+  <h1>Antenna Calculator (offline)</h1>
+  <p class="sub">All calculation happens in this page &mdash; no network needed. Enter a frequency and read cut lengths for common wire antennas.</p>
+
+  <div class="notice">
+    <strong>Cut long, then trim.</strong> Formulas include the usual end effect for bare wire; insulation, wire diameter, height, ground and nearby objects all shift the resonant length. Cut 2&ndash;4&nbsp;% long, measure SWR, and trim in small steps.
+  </div>
+
+  <div class="noprint">
+    <label for="freq">Frequency (MHz):</label>
+    <input id="freq" type="number" value="146.520" min="0.1" max="6000" step="0.001" />
+    <label for="vf">Wire velocity factor:</label>
+    <input id="vf" type="number" value="1.00" min="0.5" max="1.0" step="0.01" />
+    <button id="calcBtn" type="button">Calculate</button>
+    <button id="preset2m" type="button">146.520</button>
+    <button id="preset70" type="button">446.000</button>
+    <button id="preset20" type="button">14.074</button>
+    <button id="presetcb" type="button">27.185</button>
+  </div>
+
+  <p id="error" class="warn"></p>
+
+  <h2>Lengths for <span id="freqLabel">&mdash;</span></h2>
+  <table id="results">
+    <tr><th>Antenna / section</th><th>Formula</th><th>Metric</th><th>Feet / inches</th></tr>
+    <tr><td>Wavelength (&lambda;)</td><td class="num">300 / f</td><td class="num" id="wl-m">&mdash;</td><td class="num" id="wl-ft">&mdash;</td></tr>
+    <tr><td>Half-wave dipole &mdash; total</td><td class="num">143 / f</td><td class="num" id="dip-m">&mdash;</td><td class="num" id="dip-ft">&mdash;</td></tr>
+    <tr><td>Half-wave dipole &mdash; each leg</td><td class="num">71.5 / f</td><td class="num" id="dipleg-m">&mdash;</td><td class="num" id="dipleg-ft">&mdash;</td></tr>
+    <tr><td>Quarter-wave vertical / radial</td><td class="num">71.5 / f</td><td class="num" id="qw-m">&mdash;</td><td class="num" id="qw-ft">&mdash;</td></tr>
+    <tr><td>5/8-wave vertical</td><td class="num">0.625 &times; 300 / f</td><td class="num" id="e58-m">&mdash;</td><td class="num" id="e58-ft">&mdash;</td></tr>
+    <tr><td>Full-wave loop (wire)</td><td class="num">306 / f</td><td class="num" id="loop-m">&mdash;</td><td class="num" id="loop-ft">&mdash;</td></tr>
+    <tr><td>Yagi reflector (approx.)</td><td class="num">1.05 &times; driven</td><td class="num" id="yref-m">&mdash;</td><td class="num" id="yref-ft">&mdash;</td></tr>
+    <tr><td>Yagi driven element (approx.)</td><td class="num">143 / f</td><td class="num" id="ydrv-m">&mdash;</td><td class="num" id="ydrv-ft">&mdash;</td></tr>
+    <tr><td>Yagi director 1/2/3/4 (approx.)</td><td class="num">0.95 / 0.93 / 0.91 / 0.89 &times; driven</td><td class="num" id="ydir-m">&mdash;</td><td class="num" id="ydir-ft">&mdash;</td></tr>
+    <tr><td>Coax length for &lambda;/4 (VF-adjusted)</td><td class="num">75 &times; VF / f</td><td class="num" id="qcoax-m">&mdash;</td><td class="num" id="qcoax-ft">&mdash;</td></tr>
+  </table>
+  <p class="small">VF = velocity factor (bare wire 1.00; insulated wire ~0.95&ndash;0.97; solid-PE coax 0.66; foam coax 0.78&ndash;0.82; PTFE 0.70). Yagi estimates are starting points &mdash; element spacing and director count change the tuning; use an antenna modelling tool or a published design for exact dimensions.</p>
+
+  <h2>Quick reference tables</h2>
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px;">
+    <div>
+      <h3>Common half-wave dipole lengths (bare wire)</h3>
+      <table>
+        <tr><th>Frequency</th><th>Total length</th></tr>
+        <tr><td>3.5 MHz (80 m)</td><td class="num">40.9 m / 134 ft</td></tr>
+        <tr><td>7.0 MHz (40 m)</td><td class="num">20.4 m / 67 ft</td></tr>
+        <tr><td>14.0 MHz (20 m)</td><td class="num">10.2 m / 33.5 ft</td></tr>
+        <tr><td>21.0 MHz (15 m)</td><td class="num">6.8 m / 22.3 ft</td></tr>
+        <tr><td>28.0 MHz (10 m)</td><td class="num">5.1 m / 16.8 ft</td></tr>
+        <tr><td>50.1 MHz (6 m)</td><td class="num">2.85 m / 9.4 ft</td></tr>
+        <tr><td>146.5 MHz (2 m)</td><td class="num">0.98 m / 3.2 ft</td></tr>
+        <tr><td>446.0 MHz (70 cm)</td><td class="num">0.32 m / 1.05 ft</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Coax loss (approx. dB / 100 ft at 100 &amp; 440 MHz)</h3>
+      <table>
+        <tr><th>Type</th><th>100 MHz</th><th>440 MHz</th></tr>
+        <tr><td>RG-174</td><td class="num">~8</td><td class="num">~19</td></tr>
+        <tr><td>RG-58</td><td class="num">~4.5</td><td class="num">~10.8</td></tr>
+        <tr><td>RG-8X</td><td class="num">~3.0</td><td class="num">~7</td></tr>
+        <tr><td>RG-213</td><td class="num">~1.8</td><td class="num">~4</td></tr>
+        <tr><td>LMR-400</td><td class="num">~1.0</td><td class="num">~2.2</td></tr>
+      </table>
+      <p class="small">3 dB = half power, 6 dB = quarter, 10 dB = one tenth. Receive loss equals transmit loss.</p>
+    </div>
+  </div>
+
+  <h2>Notes</h2>
+  <ul>
+    <li>Add ~5&nbsp;% for a folded dipole (it has a different impedance, ~300 &Omega;).</li>
+    <li>A quarter-wave ground-plane vertical needs 3&ndash;4 radials, each 1/4 &lambda; long, sloping down ~45&deg;.</li>
+    <li>Radials for a 5/8-wave vertical: 1/4 &lambda; each; the antenna needs a matching coil at the base.</li>
+    <li>For 2 m/70 cm handhelds a roll-up J-pole or tape-measure Yagi gives a large gain over a rubber duck.</li>
+    <li>Always check SWR and never transmit without an antenna connected.</li>
+  </ul>
+
+  <p class="small">Offline tool, original EmergenC content (CC0-1.0). Formulas are standard amateur-radio approximations.</p>
+
+<script>
+(function () {
+  var freqEl = document.getElementById('freq');
+  var vfEl = document.getElementById('vf');
+  var errEl = document.getElementById('error');
+
+  function fmtLen(metres) {
+    if (metres >= 1) { return metres.toFixed(3) + ' m'; }
+    return (metres * 100).toFixed(1) + ' cm';
+  }
+  function fmtFeet(metres) {
+    var totalIn = metres / 0.0254;
+    var feet = Math.floor(totalIn / 12);
+    var inches = totalIn - feet * 12;
+    return feet + ' ft ' + inches.toFixed(1) + ' in';
+  }
+  function set(id, metres, ftId) {
+    document.getElementById(id).textContent = fmtLen(metres);
+    if (ftId) { document.getElementById(ftId).textContent = fmtFeet(metres); }
+  }
+  function calc() {
+    var f = parseFloat(freqEl.value);
+    var vf = parseFloat(vfEl.value);
+    if (!isFinite(f) || f <= 0) { errEl.textContent = 'Enter a frequency above 0 MHz.'; return; }
+    if (!isFinite(vf) || vf <= 0 || vf > 1.01) { vf = 1.0; vfEl.value = '1.00'; }
+    errEl.textContent = '';
+    document.getElementById('freqLabel').textContent = f.toFixed(3) + ' MHz';
+
+    var wl = 300 / f;
+    var dip = vf * 143 / f;
+    var qw = vf * 71.5 / f;
+    var e58 = vf * 0.625 * 300 / f;
+    var loop = vf * 306 / f;
+    var ydrv = dip;
+    var yref = 1.05 * ydrv;
+    var ydirs = [0.95, 0.93, 0.91, 0.89].map(function (k) { return k * ydrv; });
+
+    set('wl-m', wl, 'wl-ft');
+    set('dip-m', dip, 'dip-ft');
+    set('dipleg-m', dip / 2, 'dipleg-ft');
+    set('qw-m', qw, 'qw-ft');
+    set('e58-m', e58, 'e58-ft');
+    set('loop-m', loop, 'loop-ft');
+    set('yref-m', yref, 'yref-ft');
+    set('ydrv-m', ydrv, 'ydrv-ft');
+    document.getElementById('ydir-m').textContent = ydirs.map(fmtLen).join(' / ');
+    document.getElementById('ydir-ft').textContent = ydirs.map(fmtFeet).join(' / ');
+    set('qcoax-m', 75 * vf / f, 'qcoax-ft');
+  }
+
+  document.getElementById('calcBtn').addEventListener('click', calc);
+  [freqEl, vfEl].forEach(function (el) { el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { calc(); } }); });
+  document.getElementById('preset2m').addEventListener('click', function () { freqEl.value = '146.520'; calc(); });
+  document.getElementById('preset70').addEventListener('click', function () { freqEl.value = '446.000'; calc(); });
+  document.getElementById('preset20').addEventListener('click', function () { freqEl.value = '14.074'; calc(); });
+  document.getElementById('presetcb').addEventListener('click', function () { freqEl.value = '27.185'; calc(); });
+  calc();
+}());
+</script>
+</body>
+</html>

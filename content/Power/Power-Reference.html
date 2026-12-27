@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Power Reference — Loads, Solar, Batteries, Inverters, Wiring, Thermal</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 24px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 16px 0 4px; font-size: 15px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    .toc { border: 1px solid #999; border-radius: 6px; padding: 8px 14px; margin: 10px 0 16px; background: #fafafa; }
+    .toc ol { margin: 4px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #444; border-radius: 6px; padding: 10px 12px; page-break-inside: avoid; break-inside: avoid; }
+    .card h3 { margin-top: 0; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    @media print { body { margin: 0; font-size: 10.5pt; } a { color: inherit; text-decoration: none; } .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Power Reference</h1>
+  <p class="sub">Loads, solar sizing, batteries and charging, inverters/transfer/generators, wire gauge and fusing, thermal and cooling. Formulas and rules of thumb for planning; equipment labels and local codes win.</p>
+
+  <div class="notice">
+    <strong>Electrical safety.</strong> Battery banks deliver hundreds of amps into a dead short. Use insulated tools, eye protection, and a fuse on every positive as close to the battery as practical. Generators: carbon monoxide kills &mdash; never run one indoors, in a garage, or near windows/doors. Inverters and generators: never connect to house wiring without a proper transfer switch/interlock &mdash; backfeeding can kill utility workers.
+  </div>
+
+  <div class="toc">
+    <strong>Contents</strong>
+    <ol>
+      <li><a href="#loads">Loads and energy basics</a></li>
+      <li><a href="#solar">Solar sizing</a></li>
+      <li><a href="#batteries">Batteries and charging</a></li>
+      <li><a href="#inverters">Inverters, transfer switches and generators</a></li>
+      <li><a href="#wiring">Wire gauge, fuses and connections</a></li>
+      <li><a href="#thermal">Thermal and cooling</a></li>
+    </ol>
+  </div>
+
+  <h2 id="loads">1. Loads and energy basics</h2>
+  <p><strong>Power (W) = V &times; A</strong>; <strong>Energy (Wh) = W &times; hours</strong>; <strong>Ah &times; V = Wh</strong>. A 100 Ah 12 V battery holds 1200 Wh nominal (usable less, depending on chemistry/DoD). An inverter/charger adds losses: assume 85&ndash;92 % efficiency for inverters, and include idle draw.</p>
+  <table>
+    <tr><th>Load</th><th>Typical power</th><th>Surge / notes</th></tr>
+    <tr><td>Phone charger / small electronics</td><td>5&ndash;15 W</td><td>USB; easy to run from 12 V</td></tr>
+    <tr><td>LED bulb</td><td>5&ndash;10 W</td><td>12 V LED bulbs avoid the inverter entirely</td></tr>
+    <tr><td>Laptop</td><td>30&ndash;65 W</td><td>USB-C PD can run from a 12 V adapter</td></tr>
+    <tr><td>Wi-Fi router / modem</td><td>5&ndash;20 W</td><td>12 V adapter often possible</td></tr>
+    <tr><td>Fan (room)</td><td>30&ndash;100 W</td><td>Motor surge 2&ndash;3&times;</td></tr>
+    <tr><td>Refrigerator (AC)</td><td>100&ndash;250 W running</td><td>Compressor surge 2&ndash;3&times; (up to 600&ndash;900 W); duty cycle ~25&ndash;50 %; defrost cycles use more</td></tr>
+    <tr><td>Freezer</td><td>100&ndash;200 W</td><td>Same motor surge logic</td></tr>
+    <tr><td>CPAP (without humidifier)</td><td>20&ndash;60 W</td><td>Many run on 12 V directly (check the adapter)</td></tr>
+    <tr><td>Microwave</td><td>1000&ndash;1500 W</td><td>High start current; short duty</td></tr>
+    <tr><td>Kettle / coffee maker</td><td>1500&ndash;3000 W</td><td>Resistive, no surge; gas is more efficient for heating water</td></tr>
+    <tr><td>Induction hob</td><td>1800&ndash;3500 W</td><td>High load; short use</td></tr>
+    <tr><td>Sump pump / well pump</td><td>500&ndash;1500 W</td><td>Surge 2&ndash;3&times; (induction motor); often 240 V</td></tr>
+    <tr><td>Space heater</td><td>1500 W</td><td>Huge load on batteries; propane/gas heating is usually better off-grid</td></tr>
+    <tr><td>Power tools (drill/grinder/saw)</td><td>400&ndash;1500 W</td><td>Surge 2&ndash;3&times; on motors; large table saw 1.5&ndash;2 kW</td></tr>
+    <tr><td>CPAP humidifier / medical devices</td><td>varies</td><td>Check the medical device's own battery backup first</td></tr>
+    <tr><td>12 V fridge (compressor)</td><td>40&ndash;60 W</td><td>Most efficient option for off-grid refrigeration</td></tr>
+  </table>
+  <p class="small">Measure real loads with a plug-in power meter (or clamp meter) when you can &mdash; labels are often worst-case. An everyday <strong>energy budget</strong> is &Sigma;(W &times; hours/day) per load, plus 10&ndash;20 % for inverter losses.</p>
+
+  <h2 id="solar">2. Solar sizing</h2>
+  <h3>Step 1 &mdash; daily energy</h3>
+  <p>Daily Wh = sum over loads of (watts &times; hours per day). Example: lights 10 W &times; 5 h = 50 Wh; laptop 50 W &times; 3 h = 150 Wh; fridge 150 W &times; 8 h duty = 1200 Wh &middot; total 1400 Wh/day.</p>
+  <h3>Step 2 &mdash; array size</h3>
+  <p><code>Array W = Daily Wh / (Peak Sun Hours &times; 0.75)</code>. The 0.75 factor covers wiring, charge controller, temperature and dirt losses.</p>
+  <table>
+    <tr><th>Latitude / season</th><th>Peak Sun Hours (clear day, southern exposure, latitude tilt)</th></tr>
+    <tr><td>Low latitude (tropics, ~20&deg;)</td><td>5&ndash;6.5 (winter ~5, summer ~6.5)</td></tr>
+    <tr><td>Mid latitude (~35&ndash;40&deg;)</td><td>Winter ~2.5&ndash;3.5; summer ~5.5&ndash;6.5</td></tr>
+    <tr><td>High latitude (~50&deg;+)</td><td>Winter ~1&ndash;2; summer ~4.5&ndash;6</td></tr>
+  </table>
+  <p class="small">Plan against winter values for an always-on system; summer for seasonal use. Shade: even a small shadow on one panel/string drops output far more than its area &mdash; clear shading or use micro-inverters/optimisers where available.</p>
+  <h3>Step 3 &mdash; battery size</h3>
+  <p><code>Battery Wh = Daily Wh &times; autonomy days / usable depth of discharge</code>. Usable DoD: LiFePO4 0.8&ndash;0.9; AGM/Gel/FLA 0.5 (or less for long life).</p>
+  <p>Example: 1400 Wh/day, 2 days autonomy, LiFePO4 at 0.85 DoD &rarr; 1400 &times; 2 / 0.85 = 3294 Wh &rarr; at 12.8 V that is ~257 Ah; choose e.g. 2&times; 12.8 V 150&nbsp;Ah in parallel (3.84 kWh) or a 25.6 V 150&nbsp;Ah pack.</p>
+  <h3>Step 4 &mdash; charge controller and system voltage</h3>
+  <ul>
+    <li><strong>MPPT vs PWM:</strong> MPPT extracts more energy, especially with panel voltage higher than the battery; PWM is cheaper but wastes the excess.</li>
+    <li><strong>Controller current:</strong> I = Array W &times; 1.25 / Battery V (choose the next size up). E.g. 400 W array on 12 V: &asymp;42 A; 24 V: 21 A; 48 V: 11 A.</li>
+    <li><strong>System voltage:</strong> 12 V for small loads &le;600&ndash;1000 W; 24 V beyond; 48 V for 3 kW+. Higher voltage = lower current = cheaper wire.</li>
+    <li><strong>Panel voltage:</strong> check Voc at cold temperatures (Voc rises as temperature drops) stays under the controller's max PV input.</li>
+    <li><strong>Tilt:</strong> latitude angle is standard; +10&ndash;15&deg; for winter; face the equator (south in the northern hemisphere).</li>
+    <li><strong>Wiring:</strong> keep PV-to-controller drop &lt; 2&ndash;3 % and battery-to-inverter drop &lt; 1&ndash;2 %; use the voltage-drop calculator.</li>
+  </ul>
+  <p class="small">Real-world yields: a 400 W array in mid-latitude winter (3 PSH) makes ~1.2 kWh/day nominal &times; 0.75 &asymp; 0.9 kWh; keep a generator or a second charging path as backup.</p>
+
+  <h2 id="batteries">3. Batteries and charging</h2>
+  <table>
+    <tr><th>Chemistry (per 12 V pack)</th><th>Nominal / full / empty</th><th>Charge profile</th><th>DoD &amp; cycles</th><th>Notes</th></tr>
+    <tr><td>Flooded lead-acid (FLA)</td><td>12.0 V nominal / 12.6&ndash;12.8 V rested fully charged / 10.5 V 100 % DoD (avoid)</td><td>Bulk 14.4&ndash;14.8 V (temp-compensated), absorption, float 13.2&ndash;13.5 V; equalise 14.8&ndash;15.5 V periodically</td><td>50 % DoD for long life (~500&ndash;1200 cycles)</td><td>Ventilates hydrogen; check specific gravity (1.265 full, 1.225 ~50 %); top up water; not in living space</td></tr>
+    <tr><td>AGM (sealed lead)</td><td>12.0 V / 12.8 V rested / 10.5 V</td><td>14.4&ndash;14.7 V absorb (0.2&times;C max), float 13.2&ndash;13.6 V</td><td>50 % DoD recommended (&asymp;300&ndash;800 cycles)</td><td>No water; faster charge than FLA; still sensitive to over-discharge</td></tr>
+    <tr><td>Gel</td><td>12.0 V / 12.8 V / 10.5 V</td><td>14.1&ndash;14.4 V, float 13.2&ndash;13.6 V; slow charge</td><td>50 % DoD</td><td>Never equalise or fast charge; slower acceptance</td></tr>
+    <tr><td>LiFePO4 (4S)</td><td>12.8 V nominal / 14.0&ndash;14.4 V full / 10.0&ndash;10.5 V empty</td><td>14.2&ndash;14.6 V absorb (CC/CV), float 13.5&ndash;13.8 V; BMS protects each cell</td><td>80&ndash;90 % DoD, 2000&ndash;5000+ cycles</td><td>Best for solar/off-grid; <span class="warn">never charge below 0 &deg;C</span>; thermal runaway risk if shorted/crushed</td></tr>
+    <tr><td>Lead-carbon</td><td>12.0 V / 12.8 V / 10.5 V</td><td>Like AGM (14.4&ndash;14.8 V)</td><td>60&ndash;80 % DoD, &asymp;1000+ cycles</td><td>Between AGM and LiFePO4 on cost/life</td></tr>
+    <tr><td>Li-ion NMC (12 V pack)</td><td>11.1&ndash;12.6 V / 12.6 V / 9.0 V</td><td>12.6 V CC/CV, 0.2&ndash;0.5C</td><td>80 % DoD, 300&ndash;800 cycles</td><td>Common in portable power stations; fire risk &mdash; never crush/overheat</td></tr>
+    <tr><td>NiMH (1.2 V cell)</td><td>1.2 V / 1.45 V charging / 1.0 V empty</td><td>0.1&ndash;0.5C, terminate on -&Delta;V or temp</td><td>Shallow discharge preferred</td><td>AA packs; self-discharge; not for big storage</td></tr>
+  </table>
+  <ul>
+    <li><strong>Series/parallel:</strong> series adds voltage (2&times;6 V = 12 V), parallel adds capacity (2&times;100 Ah = 200 Ah). Use identical batteries/cells of the same age/type. When paralleling, run equal-length, equal-gauge cables from each string to a common bus, fuse each string, and keep the bus bar clean.</li>
+    <li><strong>Temperature:</strong> lead-acid loses ~20&ndash;30 % capacity at 0 &deg;C and more below; LiFePO4 cannot be charged below 0 &deg;C (some BMS block it). Charge voltage should be temperature-compensated for lead (roughly &minus;3 to &minus;5 mV/&deg;C per cell).</li>
+    <li><strong>State of charge:</strong> voltage alone is a rough guide and must be measured rested (no load/charge for a few hours). Lead: 12.7 V ~100 %, 12.4 V ~75 %, 12.2 V ~50 %, 12.0 V ~25 %, 11.8 V ~0% (rested approximate). LiFePO4 is flat between 13.2 and 12.8 &mdash; use a shunt/BMS/coulomb counter.</li>
+    <li><strong>Low-voltage cutoff:</strong> use an LVD (or inverter/BMS cutoff) to stop damaging discharge; a 12 V lead battery below 10.5 V under load is nearly dead; LiFePO4 10.0&ndash;10.5 V.</li>
+    <li><strong>Fusing:</strong> a fuse/breaker at the battery positive for the cable size (see &sect;5); never rely on a BMS alone for short-circuit protection.</li>
+    <li><strong>Storage:</strong> Li-ion/LiFePO4 at 40&ndash;60 % charge in a cool dry place; lead fully charged and topped up monthly; never store a lead battery flat (sulfation).</li>
+  </ul>
+
+  <h2 id="inverters">4. Inverters, transfer switches and generators</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Inverter sizing</h3>
+      <ul>
+        <li>Continuous rating &ge; sum of running loads you'll use at once; surge rating &ge; starting surge of the largest motor (typically 2&ndash;3&times; running watts; compressors and pumps can be higher).</li>
+        <li>Plan load sequencing: start the biggest motor first, then the rest.</li>
+        <li><strong>Pure sine wave</strong> for motors, fridge compressors, anything with a PFC (switching) supply, audio and medical devices. Modified sine only for simple resistive heaters/lamps.</li>
+        <li>Idle/no-load draw 5&ndash;30 W; efficiency 85&ndash;92 % at part load; input cable sizing from &sect;5; fuse at the battery.</li>
+        <li>An inverter running on 12 V pulls huge current: 1000 W &asymp; 90 A at 12 V (plus losses). That decides your wire gauge and battery size.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Transfer switches and interlock</h3>
+      <ul>
+        <li>Never plug a generator/inverter into a wall outlet or dryer outlet ("backfeeding"). It can kill utility workers and destroy the generator.</li>
+        <li>Use a <strong>manual transfer switch</strong>, a panel interlock kit, or a listed automatic transfer switch (ATS). Break-before-make so grid and generator never overlap.</li>
+        <li>Neutral/ground bonding: most portable generators are bonded; inverter generators may be floating. A transfer switch must keep exactly one neutral-ground bond in the system &mdash; if unsure, have an electrician check.</li>
+        <li>Size the generator/inverter to the critical load; load-shedding panel with the essentials is simplest.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Generator operation</h3>
+      <ul>
+        <li>Run it outdoors, away from windows/doors/vents; CO kills with no smell. Use a CO alarm.</li>
+        <li>Check oil at every refuel; use fresh fuel; let it cool before fuelling.</li>
+        <li>Warm up 2&ndash;3 min, connect load gradually (60&ndash;80 % of rated load), disconnect before shutdown, cool down a minute.</li>
+        <li>Inverter generators give cleaner power for electronics but cost more. Check THD for sensitive gear.</li>
+        <li>Earth the generator per the manual; keep it dry and on a non-flammable surface.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Fuel storage</h3>
+      <ul>
+        <li>Gasoline (petrol): shelf life ~3&ndash;6 months untreated; 12&ndash;24 months with stabiliser; store in approved cans, full (less air), cool, away from the house; rotate stock.</li>
+        <li>Diesel: 6&ndash;12 months; watch for algae/water; treat with biocide/stabiliser for long storage.</li>
+        <li>Propane (LPG): indefinite storage; 4&times; the energy per kg of gasoline roughly; check bottle dates/valves.</li>
+        <li>Never store fuel near the generator or in living space; keep a class-B extinguisher nearby.</li>
+      </ul>
+    </section>
+  </div>
+  <p class="small">Generator fuel use: small inverter units typically ~0.4&ndash;0.9 L/h at half load; larger conventional units 1&ndash;2+ L/h. Record your actual rate in <code>generator-fuel-log.csv</code>.</p>
+
+  <h2 id="wiring">5. Wire gauge, fuses and connections</h2>
+  <p><strong>Voltage drop (two wires):</strong> <code>Vdrop = 2 &times; L &times; R &times; I</code>, where R is resistance per unit length of the conductor. Copper resistance per 1000 ft at 20 &deg;C: 18 AWG 6.39 &Omega;; 16 4.02; 14 2.52; 12 1.59; 10 0.998; 8 0.628; 6 0.395; 4 0.249; 2 0.156; 1 0.124; 1/0 0.098. Aluminium is ~1.64&times; copper.</p>
+  <p>Target voltage drop: &le; 3 % total for most circuits; &le; 2 % for solar PV; &le; 1&ndash;2 % battery&rarr;inverter. At 12 V 3 % = 0.36 V &mdash; that is why 12 V systems need fat wire.</p>
+  <table>
+    <tr><th>AWG (copper)</th><th>Typical safe continuous current (chassis/short run*)</th><th>Resistance &Omega;/1000 ft (20&deg;C)</th><th>Typical use</th></tr>
+    <tr><td>18</td><td>~1&ndash;3 A (signal/low power)</td><td>6.39</td><td>LEDs, sensors</td></tr>
+    <tr><td>16</td><td>~3&ndash;5 A</td><td>4.02</td><td>Small 12 V loads, short runs</td></tr>
+    <tr><td>14</td><td>~8&ndash;15 A</td><td>2.52</td><td>15 A branch circuits, small pumps</td></tr>
+    <tr><td>12</td><td>~10&ndash;20 A</td><td>1.59</td><td>20 A circuits, fridge supplies</td></tr>
+    <tr><td>10</td><td>~25&ndash;30 A</td><td>0.998</td><td>Solar arrays, 30 A circuits</td></tr>
+    <tr><td>8</td><td>~40&ndash;50 A</td><td>0.628</td><td>Inverter 500&ndash;800 W at 12 V</td></tr>
+    <tr><td>6</td><td>~55&ndash;65 A</td><td>0.395</td><td>Inverter 1000 W at 12 V</td></tr>
+    <tr><td>4</td><td>~70&ndash;85 A</td><td>0.249</td><td>Inverter 1500 W at 12 V, battery feeds</td></tr>
+    <tr><td>2</td><td>~95&ndash;115 A</td><td>0.156</td><td>Large inverter, battery interconnects</td></tr>
+    <tr><td>1/0</td><td>~125&ndash;150 A</td><td>0.098</td><td>Big banks, high-current inverters</td></tr>
+  </table>
+  <p class="small">*Ampacity depends on insulation rating, bundling, ambient temperature and whether the wire is in free air/engine bay. Use the cable's own rating and local code. For long runs, voltage drop forces a bigger gauge than ampacity alone. Fuse the wire, not the load: fuse/breaker rating &le; wire's ampacity and &ge; the load current.</p>
+  <ul>
+    <li>Fuse as close to the battery positive as practical (typically within ~7 in/18 cm of the terminal), on every feed.</li>
+    <li>Use stranded copper wire (not solid) for DC/Marine/Auto; ring terminals sized to the stud, crimped with a proper tool, heat-shrink, and a pull test.</li>
+    <li>Terminal torque: follow the terminal/device spec; a loose terminal heats and arcs. Check with a thermal camera under load if you can.</li>
+    <li>Battery interconnects: identical gauge and length for parallel strings; protect with a fuse per string.</li>
+    <li>Connectors: Anderson Powerpole for field 12 V (red +, black &minus;); XT60/XT90 for batteries/ESC; avoid alligator clips for permanent.</li>
+    <li>Use a main disconnect/breaker accessible near the battery; label wires and polarity (red &times; / black &ndash;).</li>
+    <li>A 12 V system with 100 A loads needs a lot of copper: consider 24 V to halve the current.</li>
+  </ul>
+
+  <h2 id="thermal">6. Thermal and cooling</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Airflow and heat load</h3>
+      <p>To move heat out of an enclosure/room: <code>CFM &asymp; 1.76 &times; Q(W) / &Delta;T(&deg;F)</code>; metric <code>m&sup3;/h &asymp; 3 &times; Q(W) / &Delta;T(&deg;C)</code>.</p>
+      <p>Example: 200 W of equipment, 10 &deg;C (18 &deg;F) rise &rarr; &asymp; 60 m&sup3;/h (35 CFM).</p>
+      <ul>
+        <li>Place vents low and high (stack effect) and avoid recirculating hot air back into the intake.</li>
+        <li>Fans: a 120 mm 12 V PC fan moves 70&ndash;140 m&sup3;/h (40&ndash;80 CFM) at 1&ndash;3 W; keep the intake clean, and filter if dusty.</li>
+        <li>Power electronics (inverters/charge controllers) derate when hot &mdash; mount them with clear air space and shade; never enclose them in a sealed box.</li>
+        <li>Batteries: keep them cool (15&ndash;25 &deg;C is ideal for life); do not charge Li below 0 &deg;C; deep-discharge lead batteries lose capacity when cold.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Keeping a space cool without grid power</h3>
+      <ul>
+        <li>Block direct sun (external shade/awnings are far better than blinds), ventilate at night, close up (with curtains/blinds) during hot daytime.</li>
+        <li>Evaporative (swamp) cooling works in dry air only &mdash; it raises humidity and fails in humid climates.</li>
+        <li>Thermal mass: a stone/concrete/water mass cooled at night holds temperature; an underground/sheltered room stays cooler.</li>
+        <li>Reduce internal heat: cook outdoors, switch off heat-generating appliances, shade equipment.</li>
+        <li>Wet cloth / fan / cool shower for people (heat stress): heat exhaustion is a medical emergency first &mdash; see <code>/Docs</code> first aid and <code>/FieldOps</code>.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Fridge and freezer during an outage</h3>
+      <ul>
+        <li>Keep doors closed: a fridge holds safe temperature roughly 4 h; a full freezer ~48 h (half full ~24 h).</li>
+        <li>Keep a thermometer in the fridge and freezer; keep ice packs/blocks in the freezer.</li>
+        <li>Discard perishable food above 4 &deg;C (40 &deg;F) for more than 2 h; refreeze food only if it still has ice crystals or came from &lt;= 4 &deg;C.</li>
+        <li>A 12 V compressor fridge/freezer is the most efficient off-grid option for long outages; a generator or solar-connected fridge can bridge multi-day events.</li>
+        <li>Cooling a small room with a 12 V fan is cheaper than air conditioning; plan shade and ventilation first.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Heat stress quick table</h3>
+      <table>
+        <tr><th>Temperature</th><th>Risk (with humidity)</th></tr>
+        <tr><td>27&ndash;32 &deg;C (80&ndash;90 &deg;F)</td><td>Caution in sun; hydrate</td></tr>
+        <tr><td>32&ndash;40 &deg;C (90&ndash;104 &deg;F)</td><td>Extreme caution; limit exertion, watch cramps/heat exhaustion</td></tr>
+        <tr><td>&gt; 40 &deg;C (104 &deg;F)</td><td>Danger; heat stroke possible; stay in shade, cool aggressively</td></tr>
+      </table>
+      <p class="small">Humidity reduces sweat evaporation; use wet-bulb/sensible heat if you can. Never leave children/pets in vehicles; never work alone in extreme heat.</p>
+    </section>
+  </div>
+
+  <p class="small">Offline reference, original EmergenC content (CC0-1.0). Values are planning approximations based on common off-grid practice; follow equipment manuals, local electrical codes and your own measurements. Safety notes are a minimum, not a complete code.</p>
+</body>
+</html>

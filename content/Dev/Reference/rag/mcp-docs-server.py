@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
 """EmergenC offline docs search and MCP stdio server.
 
-Indexes the offline reference set next to this script's folder (..\\tldr,
-..\\PowerShell-docs, ..\\Python-Doc) into a local SQLite FTS5 database and exposes
-it two ways:
+Indexes the offline documentation on the drive into a local SQLite FTS5 database
+and exposes it two ways:
 
 1. As a Model Context Protocol server over stdio (newline-delimited JSON-RPC 2.0),
    with the tools search_docs, read_doc and list_sources.
 2. As a command line tool for quick lookups (see --search / --stats).
 
-Everything stays on the drive: the index is written next to this script as
-docs-index.sqlite and nothing is downloaded.
+Corpora indexed (when present):
+  - Dev/Reference/tldr, PowerShell-docs, Python-Doc  (reference docs next to this script)
+  - Docs/Index/rfc                                   (plain-text RFCs and rfc-index.txt)
+  - Docs, Comms, Bench, Power, Mobility, FieldOps, Recovery, Printing
+                                                     (the authored HTML/markdown field guides)
+
+HTML files are converted to text with their headings preserved, so the same chunker
+works for both markdown and HTML. Everything stays on the drive: the index is written
+next to this script as docs-index.sqlite and nothing is downloaded.
 
 Examples
 --------
     python mcp-docs-server.py --search "git commit amend"
+    python mcp-docs-server.py --search "water treatment chlorine dose"
     python mcp-docs-server.py --rebuild-index
     python mcp-docs-server.py --stats
 """
@@ -22,6 +29,7 @@ Examples
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import re
@@ -30,29 +38,43 @@ import sys
 from pathlib import Path
 
 SERVER_NAME = "emergenc-docs"
-SERVER_VERSION = "1.0.0"
+SERVER_VERSION = "1.1.0"
 PROTOCOL_FALLBACK = "2024-11-05"
+INDEX_VERSION = "2"
 
 RAG_DIR = Path(__file__).resolve().parent
 REFERENCE_ROOT = RAG_DIR.parent
+DRIVE_ROOT = REFERENCE_ROOT.parent.parent
 INDEX_PATH = RAG_DIR / "docs-index.sqlite"
-CORPORA = ("tldr", "PowerShell-docs", "Python-Doc")
-DOC_EXTENSIONS = {".md", ".rst", ".txt"}
+
+# Corpus names resolved under this script's Reference folder.
+REFERENCE_CORPORA = ("tldr", "PowerShell-docs", "Python-Doc")
+# Authored documentation folders resolved from the drive root.
+DRIVE_CORPORA = ("Docs", "Comms", "Bench", "Power", "Mobility", "FieldOps", "Recovery", "Printing")
+# Extra corpora with a custom base directory: name -> base (relative paths start here).
+EXTRA_CORPORA = {"rfc": DRIVE_ROOT / "Docs" / "Index"}
+DOC_EXTENSIONS = {".md", ".rst", ".txt", ".html", ".htm"}
+HTML_EXTENSIONS = {".html", ".htm"}
 MAX_INDEXED_FILE_BYTES = 2 * 1024 * 1024
 MAX_CHUNK_CHARS = 1800
 MAX_READ_CHARS = 20000
 
 MD_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 RST_UNDERLINE_RE = re.compile(r"^[=\-~^\"'`#*+]{3,}\s*$")
+HTML_SCRIPT_STYLE_RE = re.compile(r"(?is)<(script|style)\b.*?</\1>")
+HTML_HEADING_RE = re.compile(r"(?is)<h([1-3])\b[^>]*>(.*?)</h\1>")
+HTML_BREAK_RE = re.compile(r"(?is)<br\s*/?>")
+HTML_BLOCK_END_RE = re.compile(r"(?is)</(p|div|li|tr|td|th|h[1-6]|table|thead|tbody|ul|ol|section|article|pre|blockquote)>")
+HTML_TAG_RE = re.compile(r"(?s)<[^>]+>")
 
 TOOLS = [
     {
         "name": "search_docs",
-        "description": "Full-text search the offline reference set (tldr pages, PowerShell docs, Python Doc sources). Returns the best matching chunks with their file paths.",
+        "description": "Full-text search the offline documentation set (tldr pages, PowerShell docs, Python Doc sources, RFCs, and the authored Comms/Bench/Power/Mobility/FieldOps/Printing/Docs/Recovery field guides). Returns the best matching chunks with their file paths.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Search terms, for example 'git commit amend' or 'Start-Process wait'."},
+                "query": {"type": "string", "description": "Search terms, for example 'git commit amend', 'Start-Process wait' or 'water treatment chlorine dose'."},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 25, "description": "Maximum number of results (default 8)."},
             },
             "required": ["query"],
@@ -60,11 +82,11 @@ TOOLS = [
     },
     {
         "name": "read_doc",
-        "description": "Read a document from the offline reference set by its path as returned by search_docs (for example 'PowerShell-docs/reference/7.7/Microsoft.PowerShell.Management/Get-ChildItem.md').",
+        "description": "Read a document from the offline documentation set by its path as returned by search_docs (for example 'PowerShell-docs/reference/7.7/Microsoft.PowerShell.Management/Get-ChildItem.md', 'rfc/rfc1918.txt' or 'Comms/Comms-Reference.html').",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "path": {"type": "string", "description": "Path relative to the Reference folder."},
+                "path": {"type": "string", "description": "Path as returned by search_docs (relative to the Reference folder or the drive root)."},
                 "max_chars": {"type": "integer", "minimum": 1, "maximum": 100000, "description": "Truncate the output after this many characters (default 20000)."},
             },
             "required": ["path"],
@@ -72,7 +94,7 @@ TOOLS = [
     },
     {
         "name": "list_sources",
-        "description": "List the document corpora in the offline reference set and how many files each one has.",
+        "description": "List the document corpora in the offline documentation index and how many documents/chunks each one has.",
         "inputSchema": {"type": "object", "properties": {}},
     },
 ]
@@ -81,21 +103,62 @@ TOOLS = [
 # --------------------------------------------------------------------------- #
 # Indexing
 # --------------------------------------------------------------------------- #
+def corpus_roots():
+    """Return (corpus, base_directory, root_directory) for every indexable corpus."""
+    entries = []
+    for name in REFERENCE_CORPORA:
+        entries.append((name, REFERENCE_ROOT, REFERENCE_ROOT / name))
+    for name in DRIVE_CORPORA:
+        entries.append((name, DRIVE_ROOT, DRIVE_ROOT / name))
+    for name, base in EXTRA_CORPORA.items():
+        entries.append((name, base, base / name))
+    return entries
+
+
+def html_to_text(markup):
+    """Convert an HTML document to plain text, keeping h1-h3 as markdown headings."""
+    text = HTML_SCRIPT_STYLE_RE.sub(" ", markup)
+
+    def heading(match):
+        level = int(match.group(1))
+        inner = HTML_TAG_RE.sub(" ", match.group(2))
+        inner = re.sub(r"\s+", " ", html.unescape(inner)).strip()
+        return "\n\n" + ("#" * level) + " " + inner + "\n\n"
+
+    text = HTML_HEADING_RE.sub(heading, text)
+    text = HTML_BREAK_RE.sub("\n", text)
+    text = HTML_BLOCK_END_RE.sub("\n", text)
+    text = HTML_TAG_RE.sub(" ", text)
+    text = html.unescape(text)
+    text = text.replace("\u00a0", " ")
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n[ \t]+", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
 def iter_corpus_files():
-    """Yield (corpus, path) for every indexable reference file."""
-    for corpus in CORPORA:
-        root = REFERENCE_ROOT / corpus
+    """Yield (corpus, relative_posix_path, path) for every indexable document."""
+    extra_roots = [(base / name).resolve() for name, base in EXTRA_CORPORA.items()]
+    for corpus, base, root in corpus_roots():
         if not root.is_dir():
             continue
+        root_resolved = root.resolve()
+        is_extra_corpus = root_resolved in extra_roots
         for path in sorted(root.rglob("*")):
             try:
                 if not path.is_file() or path.suffix.lower() not in DOC_EXTENSIONS:
                     continue
                 if path.stat().st_size > MAX_INDEXED_FILE_BYTES:
                     continue
-            except OSError:
+                if not is_extra_corpus:
+                    resolved = path.resolve()
+                    if any(resolved == extra or extra in resolved.parents for extra in extra_roots):
+                        continue
+                relative = path.relative_to(base).as_posix()
+            except (OSError, ValueError):
                 continue
-            yield corpus, path
+            yield corpus, relative, path
 
 
 def chunk_document(text):
@@ -115,10 +178,18 @@ def chunk_document(text):
         size = 0
 
     index = 0
+    in_fence = False
     while index < len(lines):
         raw = lines[index].rstrip()
+        stripped = raw.strip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            in_fence = not in_fence
+            buffer.append(raw)
+            size += len(raw) + 1
+            index += 1
+            continue
         match = MD_HEADING_RE.match(raw)
-        if match and len(match.group(1)) <= 3:
+        if not in_fence and match and len(match.group(1)) <= 3:
             flush()
             if len(match.group(1)) <= 2:
                 title = match.group(2).strip()
@@ -128,7 +199,7 @@ def chunk_document(text):
             continue
 
         next_line = lines[index + 1].rstrip() if index + 1 < len(lines) else ""
-        if raw.strip() and RST_UNDERLINE_RE.match(next_line):
+        if not in_fence and raw.strip() and RST_UNDERLINE_RE.match(next_line):
             flush()
             title = raw.strip()
             buffer.append(raw)
@@ -166,13 +237,14 @@ def rebuild_index(quiet=False):
             "corpus UNINDEXED, path UNINDEXED, title, content, tokenize='unicode61')"
         )
         connection.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
-        for corpus, path in iter_corpus_files():
+        for corpus, relative, path in iter_corpus_files():
             try:
                 text = path.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
+            if path.suffix.lower() in HTML_EXTENSIONS:
+                text = html_to_text(text)
             documents += 1
-            relative = path.relative_to(REFERENCE_ROOT).as_posix()
             for title, body in chunk_document(text):
                 connection.execute(
                     "INSERT INTO docs (corpus, path, title, content) VALUES (?, ?, ?, ?)",
@@ -181,6 +253,7 @@ def rebuild_index(quiet=False):
                 chunks += 1
         connection.execute("INSERT INTO meta (key, value) VALUES ('documents', ?)", (str(documents),))
         connection.execute("INSERT INTO meta (key, value) VALUES ('chunks', ?)", (str(chunks),))
+        connection.execute("INSERT INTO meta (key, value) VALUES ('version', ?)", (INDEX_VERSION,))
         connection.commit()
     finally:
         connection.close()
@@ -191,8 +264,22 @@ def rebuild_index(quiet=False):
     return documents, chunks
 
 
-def ensure_index():
+def index_is_current():
     if not INDEX_PATH.exists() or INDEX_PATH.stat().st_size < 4096:
+        return False
+    try:
+        connection = sqlite3.connect(str(INDEX_PATH))
+        try:
+            row = connection.execute("SELECT value FROM meta WHERE key = 'version'").fetchone()
+        finally:
+            connection.close()
+    except sqlite3.Error:
+        return False
+    return bool(row and row[0] == INDEX_VERSION)
+
+
+def ensure_index():
+    if not index_is_current():
         rebuild_index()
 
 
@@ -239,12 +326,18 @@ def search(query, limit=8):
 
 def resolve_doc_path(relative_path):
     cleaned = str(relative_path or "").replace("\\", "/").lstrip("/")
-    target = (REFERENCE_ROOT / cleaned).resolve()
-    try:
-        target.relative_to(REFERENCE_ROOT.resolve())
-    except ValueError:
+    if not cleaned:
         return None
-    return target
+    bases = [REFERENCE_ROOT, DRIVE_ROOT] + list(EXTRA_CORPORA.values())
+    for base in bases:
+        try:
+            target = (base / cleaned).resolve()
+            target.relative_to(base.resolve())
+        except (OSError, ValueError):
+            continue
+        if target.is_file():
+            return target
+    return None
 
 
 def read_doc(relative_path, max_chars=MAX_READ_CHARS):
@@ -282,7 +375,7 @@ def call_tool(name, arguments):
         max_chars = int(arguments.get("max_chars") or MAX_READ_CHARS)
         text = read_doc(str(arguments.get("path", "")), max_chars)
         if text is None:
-            return "Document not found under the Reference folder: {0}".format(arguments.get("path", "")), True
+            return "Document not found in the offline index: {0}".format(arguments.get("path", "")), True
         return text, False
     if name == "list_sources":
         stats = index_stats()
@@ -310,7 +403,7 @@ def handle_message(message):
             "protocolVersion": params.get("protocolVersion") or PROTOCOL_FALLBACK,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
-            "instructions": "Offline documentation search for the EmergenC drive: tldr pages, PowerShell 7.7 docs and CPython Doc sources.",
+            "instructions": "Offline documentation search for the EmergenC drive: tldr pages, PowerShell 7.7 docs, CPython Doc sources, RFCs, and the Comms/Bench/Power/Mobility/FieldOps/Printing/Docs/Recovery field guides.",
         }
         return None if message_id is None else ok_response(message_id, result)
 
@@ -357,6 +450,11 @@ def serve():
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     parser = argparse.ArgumentParser(description="EmergenC offline docs search (MCP stdio server)")
     parser.add_argument("--search", help="search the reference set and print the results")
     parser.add_argument("--limit", type=int, default=8, help="maximum results for --search")

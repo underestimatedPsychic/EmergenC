@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Comms Reference — Bands, APRS, Winlink, Meshtastic, Antennas, Backups</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 24px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 16px 0 4px; font-size: 15px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    .toc { border: 1px solid #999; border-radius: 6px; padding: 8px 14px; margin: 10px 0 16px; background: #fafafa; }
+    .toc ol { margin: 4px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #444; border-radius: 6px; padding: 10px 12px; page-break-inside: avoid; break-inside: avoid; }
+    .card h3 { margin-top: 0; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    @media print { body { margin: 0; font-size: 10.5pt; } a { color: inherit; text-decoration: none; } .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Comms Reference</h1>
+  <p class="sub">Bands and calling frequencies, operating basics, APRS, Winlink, Meshtastic, antennas/feedlines/connectors, firmware and codeplug backups, RF safety. Offline field reference &mdash; always verify against current regulations.</p>
+
+  <div class="notice">
+    <strong>Read this first.</strong> Frequencies and privileges shown are common US values for orientation. Your country, licence class and current rules decide what you may transmit on. Licence-free services (FRS, MURS, CB, PMR446, ISM/LoRa) have strict power and antenna limits. Never transmit on an unknown frequency; never interfere with emergency traffic; when in doubt, listen only. Nothing here replaces official training.
+  </div>
+
+  <div class="toc">
+    <strong>Contents</strong>
+    <ol>
+      <li><a href="#bands">Band plans, calling frequencies and services</a></li>
+      <li><a href="#operating">Operating basics, phonetics and Q-codes</a></li>
+      <li><a href="#aprs">APRS cheat sheet</a></li>
+      <li><a href="#winlink">Winlink cheat sheet</a></li>
+      <li><a href="#meshtastic">Meshtastic cheat sheet</a></li>
+      <li><a href="#antennas">Antennas, feedlines and connectors</a></li>
+      <li><a href="#backups">Firmware and codeplug backups</a></li>
+      <li><a href="#safety">RF safety, duty cycle and batteries</a></li>
+    </ol>
+  </div>
+
+  <h2 id="bands">1. Band plans, calling frequencies and services</h2>
+
+  <h3>1.1 US amateur bands (FCC Part 97 reference)</h3>
+  <table>
+    <tr><th>Band</th><th>Frequency range</th><th>Typical use / notes</th></tr>
+    <tr><td>160 m</td><td>1.800 &ndash; 2.000 MHz</td><td>Night-time HF, CW 1.800&ndash;2.000; phone 1.843+</td></tr>
+    <tr><td>80 m</td><td>3.500 &ndash; 4.000 MHz</td><td>Regional night HF; CW 3.5&ndash;3.6, digital 3.573 (FT8)</td></tr>
+    <tr><td>60 m</td><td>5.332, 5.348, 5.3585, 5.373, 5.405 MHz (channelised)</td><td>USB, low power; check current FCC channel rules</td></tr>
+    <tr><td>40 m</td><td>7.000 &ndash; 7.300 MHz</td><td>Reliable day/evening HF; FT8 7.074, phone 7.125&ndash;7.300</td></tr>
+    <tr><td>30 m</td><td>10.100 &ndash; 10.150 MHz</td><td>CW/digital only; FT8 10.136</td></tr>
+    <tr><td>20 m</td><td>14.000 &ndash; 14.350 MHz</td><td>Daytime long-haul; FT8 14.074, phone 14.150&ndash;14.350</td></tr>
+    <tr><td>17 m</td><td>18.068 &ndash; 18.168 MHz</td><td>WARC band; FT8 18.100</td></tr>
+    <tr><td>15 m</td><td>21.000 &ndash; 21.450 MHz</td><td>Daytime HF; FT8 21.074</td></tr>
+    <tr><td>12 m</td><td>24.890 &ndash; 24.990 MHz</td><td>WARC band</td></tr>
+    <tr><td>10 m</td><td>28.000 &ndash; 29.700 MHz</td><td>HF when sunspot activity is good; FM 29.600; FT8 28.074</td></tr>
+    <tr><td>6 m</td><td>50.0 &ndash; 54.0 MHz</td><td>VHF "magic band"; SSB calling 50.125, DX 50.110, FT8 50.313</td></tr>
+    <tr><td>2 m</td><td>144.0 &ndash; 148.0 MHz</td><td>FM simplex calling 146.520; repeaters 145.1&ndash;145.5 / 146.6&ndash;147.0 outputs</td></tr>
+    <tr><td>1.25 m</td><td>222 &ndash; 225 MHz</td><td>Simplex calling 223.500</td></tr>
+    <tr><td>70 cm</td><td>420 &ndash; 450 MHz</td><td>FM simplex calling 446.000; repeaters 440&ndash;445 outputs</td></tr>
+    <tr><td>33 cm</td><td>902 &ndash; 928 MHz</td><td>Shared ISM band; weak-signal / links</td></tr>
+    <tr><td>23 cm</td><td>1240 &ndash; 1300 MHz</td><td>Microwave; ATV, links</td></tr>
+    <tr><td>13 cm</td><td>2300 &ndash; 2450 MHz</td><td>Microwave (shared with Wi-Fi band)</td></tr>
+  </table>
+  <p class="small">Licence classes: Technician (all VHF/UHF and above, limited HF), General (most HF), Amateur Extra (all). Always check the current ARRL/FCC band plan for sub-band and mode boundaries and for your country's band plan (IARU Regions 1/2/3 differ).</p>
+
+  <h3>1.2 Repeater offsets and common CTCSS tones</h3>
+  <table>
+    <tr><th>Band</th><th>Standard offset (US)</th><th>Common output ranges</th></tr>
+    <tr><td>6 m</td><td>+1 MHz</td><td>51.0&ndash;53.98 MHz</td></tr>
+    <tr><td>2 m</td><td>&plusmn;600 kHz</td><td>145.1&ndash;145.5, 146.6&ndash;147.0 MHz</td></tr>
+    <tr><td>1.25 m</td><td>+1.6 MHz</td><td>224.0&ndash;224.98 MHz</td></tr>
+    <tr><td>70 cm</td><td>+5 MHz (some areas &minus;5)</td><td>440&ndash;445 MHz</td></tr>
+    <tr><td>23 cm</td><td>+12 MHz (varies)</td><td>1282&ndash;1286 MHz</td></tr>
+  </table>
+  <p>Common CTCSS tones (Hz): 100.0, 103.5, 107.2, 114.8, 123.0, 127.3, 131.8, 136.5, 141.3, 146.2, 151.4, 156.7, 162.2, 167.9, 173.8, 179.9, 186.2, 192.8, 203.5, 210.7, 218.1, 225.7, 233.6, 241.8, 250.3. DCS codes are three-digit (e.g. 023, 754); record whichever your repeater uses.</p>
+
+  <h3>1.3 Licence-free and public services (common values)</h3>
+  <table>
+    <tr><th>Service</th><th>Frequencies</th><th>Notes</th></tr>
+    <tr><td>NOAA Weather Radio (US/Canada)</td><td>WX1 162.550, WX2 162.400, WX3 162.475, WX4 162.425, WX5 162.450, WX6 162.500, WX7 162.525 MHz</td><td>Continuous weather broadcast; receive only. Up to 7 channels; each transmitter uses one of the seven.</td></tr>
+    <tr><td>FRS (Family Radio Service)</td><td>462.5500&ndash;462.7250 and 467.5625&ndash;467.7125 MHz (22 channels)</td><td>No licence (US); handheld only, low power, fixed antenna. Ch 8&ndash;14 are FRS-only at 0.5 W.</td></tr>
+    <tr><td>GMRS (General Mobile Radio Service)</td><td>Same 22 channels; repeater inputs 467.5500&ndash;467.7250 MHz</td><td>US licence required (no exam, fee); up to 50 W; repeaters permitted. Ch 1&ndash;7 and 15&ndash;22 share FRS.</td></tr>
+    <tr><td>MURS</td><td>151.820, 151.880, 151.940, 154.570, 154.600 MHz</td><td>Licence-free (US), up to 2 W, voice/data/paging.</td></tr>
+    <tr><td>CB (Citizens Band)</td><td>26.965&ndash;27.405 MHz (40 channels, 10 kHz spacing)</td><td>Ch 9 = 27.065 emergency, ch 19 = 27.185 highway/truckers; AM/FM/SSB.</td></tr>
+    <tr><td>PMR446 (Europe)</td><td>446.00625&ndash;446.19375 MHz (16 channels)</td><td>Licence-free EU; 0.5 W ERP, fixed antenna.</td></tr>
+    <tr><td>Marine VHF</td><td>Ch 16 = 156.800 MHz (distress, calling); ch 6, 9, 13, 22A; DSC ch 70 = 156.525 MHz</td><td>Licensed/operator rules apply; ch 16 for distress only. Weather broadcasts 162.4&ndash;162.55 MHz (US).</td></tr>
+    <tr><td>Aviation emergency</td><td>121.5 MHz (civil guard), 243.0 MHz (military); ELT 406 MHz satellite</td><td>Airband is 118&ndash;137 MHz AM; do not transmit unless authorised.</td></tr>
+    <tr><td>ISM / LoRa / Meshtastic</td><td>US 902&ndash;928 MHz (915); EU 863&ndash;870 (868); AU 915&ndash;928; 433.92 MHz ISM</td><td>Licence-free with power/duty limits. Meshtastic uses LoRa in these bands. See &sect;5.</td></tr>
+    <tr><td>Wi-Fi / Bluetooth / Zigbee</td><td>2.4 GHz ISM (2400&ndash;2483.5 MHz); 5 GHz U-NII; 908/868 MHz Z-Wave</td><td>Short range, local networking &mdash; not a long-range emergency channel.</td></tr>
+  </table>
+  <p class="small">Recording a local emergency plan: write your local repeater, county emergency net and ARES/RACES frequencies on paper and in <code>radio-inventory.csv</code>. Nets change; the paper copy still works when the file is stale.</p>
+
+  <h2 id="operating">2. Operating basics, phonetics and Q-codes</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>NATO phonetic alphabet</h3>
+      <p>Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliet Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu</p>
+      <p>Digits are sometimes spoken as: tree (3), fower (4), fife (5), niner (9). Say each digit separately: "one two zero point five" not "one hundred twenty point five".</p>
+    </section>
+    <section class="card">
+      <h3>Pro-words</h3>
+      <ul>
+        <li><strong>Mayday</strong> (&times;3): distress, life at risk; then callsign, position, problem.</li>
+        <li><strong>Pan-pan</strong> (&times;3): urgent but not life-threatening.</li>
+        <li><strong>Securit&eacute;</strong> (&times;3): safety information.</li>
+        <li><strong>Over</strong> = my transmission ended, reply expected. <strong>Out</strong> = do not reply. <strong>Roger</strong> = received.</li>
+        <li><strong>Say again</strong> = repeat. <strong>Break</strong> = separation between message parts.</li>
+        <li><strong>Stand by</strong> = wait. <strong>Clear</strong> = leaving frequency.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Q-codes (common)</h3>
+      <table>
+        <tr><th>Code</th><th>Meaning</th></tr>
+        <tr><td>QTH</td><td>My location</td></tr>
+        <tr><td>QSO</td><td>Contact / conversation</td></tr>
+        <tr><td>QSL</td><td>Received / acknowledged</td></tr>
+        <tr><td>QSY</td><td>Change frequency</td></tr>
+        <tr><td>QRM</td><td>Man-made interference</td></tr>
+        <tr><td>QRN</td><td>Static / natural noise</td></tr>
+        <tr><td>QRP / QRO</td><td>Low power / high power</td></tr>
+        <tr><td>QRT</td><td>Stopping transmission</td></tr>
+        <tr><td>QRL</td><td>Frequency in use</td></tr>
+        <tr><td>QSB</td><td>Signal fading</td></tr>
+        <tr><td>QRM?</td><td>Are you interfered with?</td></tr>
+      </table>
+    </section>
+    <section class="card">
+      <h3>Signal reports and practical range</h3>
+      <p><strong>RST</strong>: Readability 1&ndash;5, Strength 1&ndash;9, Tone 1&ndash;9 (CW). "59" = perfect copy on phone.</p>
+      <p><strong>Power vs antenna</strong>: +3 dB = 2&times; power. Raising an antenna from 2 m to 8 m in clear line of sight can add ~6&ndash;12 dB &mdash; height and a clear path usually beat extra watts. A 5 W handheld with a stock rubber antenna typically reaches 0.5&ndash;2 km in buildings and 5&ndash;20 km hill-to-hill; a repeater on a hill extends that much further.</p>
+    </section>
+  </div>
+  <p>Etiquette: listen before transmitting, identify with your callsign (at the end and at least every 10 minutes), keep transmissions short, give priority to emergency/priority traffic, and never transmit music, broadcasts or profanity. If a repeater is busy with emergency traffic, stay off.</p>
+
+  <h2 id="aprs">3. APRS cheat sheet</h2>
+  <p>APRS (Automatic Packet Reporting System) sends short position, weather, status and message packets over packet radio, and is relayed by digipeaters and iGates onto the APRS-IS internet network.</p>
+  <table>
+    <tr><th>Item</th><th>Value / note</th></tr>
+    <tr><td>Frequency</td><td><strong>144.390 MHz</strong> North America (1200 baud AFSK). Europe 144.800 MHz; Australia 145.175 MHz; Japan 144.660 MHz; check your country.</td></tr>
+    <tr><td>Modulation</td><td>Bell 202 AFSK, 1200 baud, ~3 kHz deviation; AX.25 UI frames</td></tr>
+    <tr><td>Path</td><td><code>WIDE1-1,WIDE2-1</code> (max 2 hops). Use fewer hops in busy areas; never use WIDE2-2 or longer in North America.</td></tr>
+    <tr><td>SSIDs</td><td>Callsign-SSID (e.g. <code>N0CALL-9</code> mobile, -1, -2, -5, -7 HT, -10 iGate, -15). SSID is not a licence, it identifies the station type.</td></tr>
+    <tr><td>Frame shape</td><td><code>N0CALL-9&gt;APRS,WIDE1-1,WIDE2-1:!4903.50N/07201.75W&gt;Mobile</code></td></tr>
+    <tr><td>Position format</td><td><code>ddmm.mmN/dddmm.mmW</code> (degrees + decimal minutes, 4-digit minutes). Uncompressed starts with <code>!</code> or <code>=</code>; timestamps <code>/</code> or <code>@</code>.</td></tr>
+    <tr><td>Messages</td><td><code>:N0CALL   :text here{1</code> &mdash; recipient callsign padded to 9 chars, message number for ack.</td></tr>
+    <tr><td>Status</td><td><code>&gt;Status text</code> (e.g. battery, location, situation).</td></tr>
+    <tr><td>Weather</td><td>Starts with <code>_</code> (e.g. <code>_.../...g...t...</code>); many weather stations also send to CWOP.</td></tr>
+    <tr><td>Beacon timing</td><td>Smart beaconing: 1&ndash;3 minutes while moving, 20&ndash;60 minutes stationary. Long fixed intervals (30+ min) if static.</td></tr>
+    <tr><td>APRS-IS</td><td>Internet network fed by iGates; view at <code>aprs.fi</code> (needs internet). iGates relay RF to IS; set your iGate so it does not gate the whole world.</td></tr>
+    <tr><td>Equipment</td><td>Radio with built-in APRS (Kenwood/Yaesu), or any FM transceiver + TNC (e.g. Mobilinkd) and an app. A Baofeng with a cable can do APRS via software TNC on a phone/PC (audio levels matter).</td></tr>
+  </table>
+  <p class="small">Keep transmissions short: every APRS packet occupies the shared 144.39 MHz channel for ~0.5 s. Too many hops or fast beacons congest the channel for everyone.</p>
+
+  <h2 id="winlink">4. Winlink cheat sheet</h2>
+  <p>Winlink is an email system over amateur radio (HF and VHF/UHF), letting you exchange plain internet email through a network of gateway stations (<strong>RMS</strong>).</p>
+  <table>
+    <tr><th>Item</th><th>Detail</th></tr>
+    <tr><td>Client software</td><td>Winlink Express (Windows), Pat (cross-platform), RadioMail (iOS). Needs a TNC/soundcard interface (VARA, ARDOP, PACTOR, packet, robust packet).</td></tr>
+    <tr><td>Modes</td><td><strong>VARA HF</strong> (fast, needs PC), <strong>VARA FM</strong> (VHF/UHF), <strong>ARDOP</strong> (free), <strong>PACTOR</strong> (proprietary modem), <strong>Packet</strong> 1200/9600 baud VHF, <strong>Robust Packet</strong>.</td></tr>
+    <tr><td>Gateways</td><td>RMS gateways are listed in the client (and at winlink.org). HF channel centres vary by region; common dial frequencies include 3596, 7104, 10145, 14097 kHz &mdash; always use the gateway's published list, not a guess.</td></tr>
+    <tr><td>VHF packet</td><td>Local 2 m/70 cm packet gateways (often 1200 baud, 145.x MHz); good for short local mail.</td></tr>
+    <tr><td>Peer-to-peer</td><td>If no gateway is reachable, two Winlink stations can exchange messages directly (P2P) &mdash; both need compatible modes/frequencies.</td></tr>
+    <tr><td>Message format</td><td>Plain text and attachments (keep tiny, plain text preferred). ICS-213 general message and standard templates (check-in, request for assistance) are built in.</td></tr>
+    <tr><td>Licence &amp; etiquette</td><td>Amateur licence required (country-specific); no encrypted traffic/PHI in Winlink; listen before transmitting; keep sessions short and don't hog a gateway.</td></tr>
+    <tr><td>Alternatives</td><td>Satellite messengers (Garmin inReach, Zoleo), cell SMS, Meshtastic messaging, or a phone call &mdash; use whatever is reachable; there is no Winlink on the drive itself (software needs installing or running from a PC).</td></tr>
+  </table>
+
+  <h2 id="meshtastic">5. Meshtastic cheat sheet</h2>
+  <p>Meshtastic is open-source firmware for low-power LoRa boards that form a self-healing text mesh (no internet, no licence on ISM bands with power/duty limits) with optional GPS position sharing.</p>
+  <table>
+    <tr><th>Topic</th><th>Details</th></tr>
+    <tr><td>Status of the drive</td><td>Firmware zips in <code>Meshtastic\</code> are the official release v2.7.26 per chip family: esp32, esp32c3, esp32c6, esp32s3, nrf52840, rp2040, rp2350, stm32, plus <code>firmware-2.7.26.54e0d8d.json</code>.</td></tr>
+    <tr><td>Frequency</td><td>Region-based: US 902&ndash;928 MHz (915); EU 868; AU/NZ 915&ndash;928; don't change region to get "more range" &mdash; it breaks legality and other nodes.</td></tr>
+    <tr><td>Default channel</td><td>Primary channel <code>LongFast</code> with the default PSK is the public default &mdash; anyone can read it. For a private net set your own PSK (AES-256) and share it only with your team (QR code / channel URL).</td></tr>
+    <tr><td>Presets</td><td>LongFast (default, balanced), LongSlow, LongModerate, MediumFast/Slow, ShortFast/Slow/Turbo, VeryLongSlow. Slower = more range, less throughput; all nodes must use the same preset to talk.</td></tr>
+    <tr><td>Roles</td><td>CLIENT (normal handheld), CLIENT_MUTE (receives only), ROUTER (always listening, mains/solar powered), REPEATER (range extender), SENSOR, TRACKER. Avoid setting many ROUTERs; use ROUTER only on a fixed node with good elevation/power.</td></tr>
+    <tr><td>Hops</td><td>Default 3. More hops = more range and more airtime; 2&ndash;3 is typical.</td></tr>
+    <tr><td>Airtime discipline</td><td>Position broadcast interval 30&ndash;60 min, telemetry slow/off, Smart Broadcast enabled. Long position intervals keep the mesh usable for messages.</td></tr>
+    <tr><td>Bluetooth</td><td>Phone app pairs with default PIN <code>123456</code>; change it for private nodes. Serial CLI <code>meshtastic --info</code> etc. (Python CLI in <code>/Dev/Python</code> if you install it; the app can do most tasks).</td></tr>
+    <tr><td>Antenna</td><td>Never transmit without an antenna; use 915 MHz (or region) antenna; higher/better antenna beats more power; outdoor elevated node gives big range.</td></tr>
+    <tr><td>Power</td><td>ESP32 nodes draw 30&ndash;150 mA average (radio TX bursts up to ~700 mA); nRF52840 much lower. Solar node: 5&ndash;10 W panel + 18650/LiFePO4 + charge controller; measure your node.</td></tr>
+    <tr><td>Flashing offline</td><td>From the drive: unzip the chip-family zip, find the file matching your board. nRF52/RP2040/RP2350: drag the <code>.uf2</code>/OTA file in bootloader mode or use the app's OTA over Bluetooth. ESP32/ESP32-S3/C3/C6: use the web flasher or <code>esptool</code> (e.g. <code>python -m esptool --chip esp32s3 --port COMx write_flash 0x0 firmware-file.bin</code> &mdash; board image names/offsets as in the zip). When in doubt, use the browser flasher while online or the app OTA.</td></tr>
+    <tr><td>Config backup</td><td>Export config in the app (or CLI <code>--export-config</code>) after setting up; keep a copy on the drive with the firmware. Firmware version + config file = restore path.</td></tr>
+    <tr><td>MQTT</td><td>Optional internet bridging; leave off for a closed emergency mesh.</td></tr>
+  </table>
+
+  <h2 id="antennas">6. Antennas, feedlines and connectors</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Formulas (f in MHz, lengths in metres)</h3>
+      <ul>
+        <li>Wavelength: <code>&lambda;(m) = 300 / f</code>; feet = <code>984 / f</code>.</li>
+        <li>Half-wave dipole (end effect included): <code>L = 143 / f</code> m (<code>468 / f</code> ft), each leg half.</li>
+        <li>Quarter-wave vertical: <code>L = 71.5 / f</code> m (<code>234 / f</code> ft).</li>
+        <li>5/8-wave vertical: <code>L = 0.625 &times; 300 / f</code> &asymp; <code>187 / f</code> m.</li>
+        <li>Full-wave loop: <code>L &asymp; 306 / f</code> m (<code>1005 / f</code> ft).</li>
+        <li>Physical length in coax = free-space &times; velocity factor (0.66 solid PE, 0.78&ndash;0.82 foam, 0.70 PTFE).</li>
+      </ul>
+      <p>Use <a href="Antenna-Calculator.html">Antenna-Calculator.html</a> to compute these for your frequency.</p>
+    </section>
+    <section class="card">
+      <h3>Coax loss (approximate dB per 100 ft / 30 m)</h3>
+      <table>
+        <tr><th>Type</th><th>100 MHz</th><th>440 MHz</th></tr>
+        <tr><td>RG-174 (thin)</td><td>~8</td><td>~19</td></tr>
+        <tr><td>RG-58</td><td>~4.5</td><td>~10.8</td></tr>
+        <tr><td>RG-8X</td><td>~3.0</td><td>~7</td></tr>
+        <tr><td>RG-213</td><td>~1.8</td><td>~4</td></tr>
+        <tr><td>LMR-400</td><td>~1.0</td><td>~2.2</td></tr>
+      </table>
+      <p>3 dB = half power, 6 dB = quarter, 10 dB = one tenth. Loss on receive is the same as on transmit: a long thin feedline kills weak-signal performance. Keep VHF/UHF runs short and use good coax.</p>
+    </section>
+    <section class="card">
+      <h3>Common connectors</h3>
+      <ul>
+        <li><strong>SO-239 / PL-259</strong> (UHF) &mdash; HF standard, not constant 50 &Omega; at 70 cm.</li>
+        <li><strong>BNC</strong> &mdash; bayonet, good to UHF, common on radios and test gear.</li>
+        <li><strong>N</strong> &mdash; weatherproof; outdoor VHF/UHF and microwave.</li>
+        <li><strong>SMA</strong> &mdash; small threaded (handhelds/Meshtastic boards); <strong>RP-SMA</strong> = reversed pin/socket used by Wi-Fi gear.</li>
+        <li><strong>F-type</strong> &mdash; 75 &Omega; TV/satellite; don't mix with 50 &Omega; radios.</li>
+        <li><strong>3.5 mm / 2.5 mm TRS</strong> &mdash; earphone/PTT and some programming cables; <strong>Kenwood 2-pin</strong> (K1) on many handhelds.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Antenna tips</h3>
+      <ul>
+        <li>Height and line of sight dominate VHF/UHF range; higher is better.</li>
+        <li>Check SWR with a meter: dip the frequency by trimming slightly; never transmit without load.</li>
+        <li>A quarter-wave ground plane (radials 1/4 &lambda;) is simple and effective.</li>
+        <li>For portable HF, a wire dipole or end-fed half-wave up 6&ndash;10 m works; use a balun/choke to keep RF off the coax.</li>
+        <li>Keep antennas away from your body and metal; foldable/tape-measure Yagis for 2 m/70 cm are easy to make.</li>
+        <li>Write down measured cut lengths and SWR results for each antenna you build.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2 id="backups">7. Firmware and codeplug backups</h2>
+  <p>Before you change anyone's radio: read it, save it, verify it. Log every radio in <code>radio-inventory.csv</code>.</p>
+  <ol>
+    <li><strong>CHIRP radios (Baofeng and many others):</strong> install/run CHIRP from <code>/Radio/CHIRP</code>; <em>Radio &rarr; Download from Radio</em> (pick port/radio model) &rarr; <em>File &rarr; Save</em> as <code>&lt;model&gt;-&lt;date&gt;.img</code>. Export a CSV copy too. Test a change by uploading and reading back; keep the original image as "restore".</li>
+    <li><strong>No read-back radios:</strong> some models cannot be read back &mdash; keep the vendor programming file, a CSV export and a written list of settings (channel, frequency, tone, power). Do not cross-flash firmware between models.</li>
+    <li><strong>Vendor software radios (Yaesu, ICOM, Kenwood...):</strong> use their codeplug software, save the data file and, if available, an SD-card backup. Note the firmware version in the inventory.</li>
+    <li><strong>Meshtastic:</strong> after configuration use the app's <em>Export config</em> (or CLI) and keep the JSON next to the matching firmware zip; record the firmware version.</li>
+    <li><strong>Verify:</strong> copy the backup off the drive as well (second USB/PC), and record a SHA-256 in <code>MANIFEST.sha256</code> or your notes.</li>
+    <li><strong>Restore procedure:</strong> connect the same model, <em>Upload to radio</em> the saved image; re-read to confirm; check frequencies/tone/power. Reset the radio first only if you know the reset code and have the backup.</li>
+  </ol>
+  <p class="small">Keep a written "if all else fails" card with the radio: model, callsign, backup file name and where the backup lives.</p>
+
+  <h2 id="safety">8. RF safety, duty cycle and batteries</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Duty cycle &amp; batteries</h3>
+      <ul>
+        <li>A 5 W handheld draws ~1&ndash;1.5 A on transmit (up to 2 A), ~30&ndash;100 mA on receive. Battery life (h) &asymp; capacity (mAh) / average current (mA).</li>
+        <li>Don't hold PTT for long periods: typical handheld duty is 5&ndash;20 % over time; continuous transmission overheats the PA and flattens the battery.</li>
+        <li>Spare batteries: store at ~40&ndash;60 % charge for Li-ion; never charge unattended; retire swollen cells.</li>
+        <li>External power: 12 V lead-acid or LiFePO4 via the right adapter; check polarity before plugging in.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>RF exposure</h3>
+      <ul>
+        <li>Do not touch or stand against an antenna while transmitting (RF burns, especially at HF/high power).</li>
+        <li>Hold a handheld so the antenna is away from your head/body; use a speaker mic for long sessions.</li>
+        <li>Higher power = larger separation distances; follow the radio's safety guide and your national MPE limits.</li>
+        <li>Never operate during lightning near the antenna; disconnect antennas and unplug radios.</li>
+      </ul>
+    </section>
+  </div>
+  <p class="small">Sources: FCC Part 97 and 47 CFR, NOAA/NWS weather radio channel list, ARRL/ARES guidance, Winlink and APRS documentation, Meshtastic documentation. This page is a field summary (CC0-1.0); verify current rules and equipment manuals before use.</p>
+</body>
+</html>

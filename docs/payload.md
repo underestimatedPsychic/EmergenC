@@ -1,6 +1,6 @@
 # Stage 6 — Offline Payload Manifest
 
-Status: **`/Apps` portable set (27 items) pinned, verified, and host smoke-tested (2026-12-25/26); `/Maps`, `/Radio`, and `/Docs` content pinned/built (2026-12-26); `/Dev` development platform pinned, extracted, and host smoke-tested (2026-12-26); `/Printing` 3D printing slice pinned, extracted, and host smoke-tested (2026-12-27); remaining payload (ISOs, ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md), [offline-content.md](offline-content.md), [dev-platform.md](dev-platform.md), and [offline-3d-printing.md](offline-3d-printing.md).
+Status: **`/Apps` portable set (27 items) pinned, verified, and host smoke-tested (2026-12-25/26); `/Maps`, `/Radio`, and `/Docs` content pinned/built (2026-12-26); `/Dev` development platform pinned, extracted, and host smoke-tested (2026-12-26); `/Printing` 3D printing slice pinned, extracted, and host smoke-tested (2026-12-27); `/Comms`, `/Bench`, `/Power`, `/Mobility`, `/FieldOps` domain packs (11 Kiwix ZIMs, 9 Meshtastic firmware files, 25 RFCs + index, 22 authored field guides) and `/Docs/Index` + `/Recovery` continuity docs (22 authored files) pinned and staged (2026-12-27); remaining payload (ISOs, big ZIMs, models, ESP32) pending** (the 1 TB target SSD is on order; the 119 GB Wikipedia ZIM and full ISOs are not downloaded yet). See [portable-apps.md](portable-apps.md), [offline-content.md](offline-content.md), [dev-platform.md](dev-platform.md), [offline-3d-printing.md](offline-3d-printing.md), and [domain-packs.md](domain-packs.md).
 
 The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/EmergenC.PayloadManifest.json). This page is the human summary.
 
@@ -113,6 +113,16 @@ Sources/versions checked 2026-12-23/24. Re-check at download and record checksum
 | `/Printing` | Blender LTS (mesh modeling/sculpting) | 4.5.18 | download.blender.org/release/Blender4.5 | 380 MB dl / 880 MB installed | GPL-3.0-or-later | **pinned** — `zip` (strip root, preserves `data`, launcher); publisher `.sha256` matched; sha256 `a3071355…572a6c34` |
 | `/Printing` | Blender (current release line) | 5.3.1 | download.blender.org/release/Blender5.3 | 406 MB dl / 947 MB installed | GPL-3.0-or-later | **pinned** — `zip` (strip root, preserves `data`, launcher); publisher `.sha256` matched; sha256 `7545c1e6…34b8005` |
 | `/Printing` | Printing helper content: `README.html`, `Printing-Guide.html`, `Start-Here.cmd`, 5 OpenSCAD models, `Models/README.md`, 6 per-app `Start-*.cmd` launchers | 1.0 | repo-authored (`content/Printing`) | ~35 KB | CC0-1.0 | **repo** — staged from `content/Printing`, SHA-256 in manifest |
+| `/Comms` | Amateur Radio Q&A ZIM (`ham.stackexchange.com_en_all_2026-10.zim`) | 2026-10 | download.kiwix.org/zim/stack_exchange | 73.5 MB | CC-BY-SA-4.0 (Stack Exchange) | **pinned** — publisher `.sha256` matched; `urlRegex` update check |
+| `/Comms/Meshtastic` | Meshtastic firmware v2.7.26.54e0d8d: `firmware-{esp32,esp32c3,esp32c6,esp32s3,nrf52840,rp2040,rp2350,stm32}-*.zip` + `firmware-*.json` | 2.7.26.54e0d8d | github.com/meshtastic/firmware/releases | ~260 MB | GPL-3.0 | **pinned** — 9 items, sha256 computed at pin, per-chip `github` update checks |
+| `/Comms`, `/Bench`, `/Power`, `/Mobility`, `/FieldOps` | Authored field guides and templates: READMEs, Comms-Reference, Antenna-Calculator, Pinouts-Datasheets, Bench-HowTo, Power-Reference, Circuit-Calc, Mobility-Reference, OBD-II-Codes, Water-Treatment, FieldOps-Reference, CSVs | 1.0 | repo-authored (`content/`) | ~220 KB | CC0-1.0 | **repo** — 22 items, staged from `content/`, SHA-256 in manifest |
+| `/Bench` | Arduino Q&A ZIM (`arduino.stackexchange.com_en_all_2026-10.zim`), Raspberry Pi Q&A ZIM (`raspberrypi.stackexchange.com_en_all_2026-10.zim`) | 2026-10 | download.kiwix.org/zim/stack_exchange | 247.6 MB + 284.7 MB | CC-BY-SA-4.0 | **pinned** — publisher `.sha256` matched |
+| `/Mobility` | Motor Vehicle Mechanics Q&A ZIM, Bicycles Q&A ZIM | 2026-10 | download.kiwix.org/zim/stack_exchange | 325.8 MB + 476.1 MB | CC-BY-SA-4.0 | **pinned** — publisher `.sha256` matched |
+| `/FieldOps` | NHS Medicines A to Z (14.6 MB), Water Treatment Library (20 MB), Food for Preppers (93.3 MB), USDA Guide to Home Canning (18.9 MB), Medical Sciences Q&A (57.8 MB), The Great Outdoors Q&A (135.3 MB) | 2026-09b / 2024-08 / 2025-04 / 2025-04 / 2026-10 / 2026-10 | download.kiwix.org/zim (`zimit`, `other`, `stack_exchange`) | ~340 MB | OGL-3.0 (NHS) / USDA public domain / CC-BY-SA-4.0 / verify (zimgit) | **pinned** — publisher `.sha256` matched; `urlRegex` update checks |
+| `/Docs/Index/rfc` | RFC index + 25 core RFCs (`rfc-index.txt`, `rfc{768,791,792,793,826,854,1034,1035,1180,1918,2131,2132,2460,3339,3550,3986,4122,5321,5322,7252,8446,9110,9111,9112,9293}.txt`) | 2026-12-27 snapshot | rfc-editor.org/rfc | ~5 MB | IETF Trust / RFC Editor | **pinned** — 26 items, sha256 computed at pin |
+| `/Docs/Index` | `README.md` — offline index instructions, corpora, provenance | 1.0 | repo-authored (`content/Docs/Index`) | ~3 KB | CC0-1.0 | **repo** |
+| `/Recovery` | `Restore-Runbook.md`, `Continuity-Plan.md` (non-sensitive restore/continuity runbooks; vault checklist) | 1.0 | repo-authored (`content/Recovery`) | ~11 KB | CC0-1.0 | **repo** |
+| `/Vault` | `EmergenC-Vault.hc` (encrypted container) | operator | operator-supplied | — | — | **operator-supplied** — never downloaded or committed |
 
 Fallback ZIMs if layout must shrink: `wikipedia_en_all_nopic_2026-06.zim` (49 G) or `wikipedia_en_all_mini_2026-09.zim` (13 G).
 
@@ -135,12 +145,13 @@ Others: record the publisher checksum at download and update the manifest.
 | Apps/utilities (27 portable items incl. diagnostics/recovery) | ~1.9 GB download / ~4.6 GB installed |
 | Dev platform (9 toolchains + 5 docsets + 3 reference sets + 10 VSIX) | ~1.6 GB download / ~4.0 GB installed |
 | 3D printing (OpenSCAD + BOSL2, FreeCAD, OrcaSlicer, MeshLab, Blender 4.5 + 5.3) | ~1.5 GB download / ~4.6 GB installed |
+| Domain packs (11 ZIMs ~1.74 GB + Meshtastic firmware ~0.26 GB + RFCs ~0.005 GB + authored ~0.2 MB) | ~2.0 GB download (ZIMs/firmware stored as-is) |
 | Maps (viewer + world z5 + tools + Organic Maps APK; before regional extracts) | ~95 MB |
 | Docs + Radio (cards/planning/phrases, CHIRP guide/CSVs, CHIRP zip when downloaded) | ~30 MB |
 | VeraCrypt + ESP32 kit | ~2–3 GB |
-| **Estimated used** | **~165–191 GB** (plus regional map extracts) |
+| **Estimated used** | **~167–193 GB** (plus regional map extracts) |
 | Headroom 15–20% (~140–186 GiB) | ~140–186 GiB |
-| Remaining for documents/vault + growth | ~567–637 GiB |
+| Remaining for documents/vault + growth | ~565–635 GiB |
 
 ## Validation So Far
 
@@ -153,6 +164,8 @@ On 2026-12-26 the `/Maps` viewer was built (MapLibre GL JS 6.23.1 + PMTiles JS 4
 On 2026-12-26 the `/Dev` development platform (39 manifest items: 9 toolchains, 5 Zeal docsets, 3 reference sets, 10 VSIX, 12 repo-authored helpers) was pinned with SHA-256, staged with `Get-EmergenCPayload.ps1 -Download`, extracted with `Update-EmergenCPortableTools.ps1 -Destination C:\ec-dev-test -Folder Dev -Apply` (17 tool/reference items extracted, `tools-manifest.json` written), and host smoke-tested. See [dev-platform.md](dev-platform.md).
 
 On 2026-12-27 the `/Printing` 3D printing slice (7 archives: OpenSCAD 2026.11-RC1, BOSL2 2.0.794, FreeCAD 26.3, OrcaSlicer 2.5.5, MeshLab 2025.07d, Blender 4.5.18 and 5.3.1; plus 15 repo-authored guide/model/launcher files) was pinned with SHA-256 (publisher/GitHub digests matched for the six downloadable archives), staged with `Get-EmergenCPayload.ps1 -ItemId printing-* -Download`, extracted with `Update-EmergenCPortableTools.ps1 -Destination C:\ec-print-test -Folder Printing -Apply`, and host smoke-tested (OpenSCAD rendered all five models plus a BOSL2 include; FreeCAD/Blender CLI versions verified with user dirs redirected to the drive; OrcaSlicer and MeshLab launched with no app config in AppData; launchers and data dirs survived re-extraction). See [offline-3d-printing.md](offline-3d-printing.md).
+
+On 2026-12-27 the six operational domain packs were added: 11 Kiwix ZIMs (amateur radio, mechanics, bicycles, Arduino, Raspberry Pi, NHS Medicines, water treatment, food preparation, USDA canning, medical sciences, outdoors — publisher `.sha256` matched for all), 9 Meshtastic firmware assets (v2.7.26.54e0d8d, sha256 computed at pin), 25 core RFCs + `rfc-index.txt` (sha256 computed at pin), 22 repo-authored field-guide/template files (guides, calculators, CSVs) and an `operator-supplied` `/Vault` entry; `Recovery/Restore-Runbook.md` + `Recovery/Continuity-Plan.md` added. The local docs index (`mcp-docs-server.py` v1.1.0) now indexes the RFC corpus and all authored domain folders (HTML converted to text with headings preserved) alongside `/Dev/Reference`. Validation: manifest/Pester suite, docs index build with the new corpora, and repo content staging via `Get-EmergenCPayload.ps1 -Download`. See [domain-packs.md](domain-packs.md).
 
 ## Stage Gate
 

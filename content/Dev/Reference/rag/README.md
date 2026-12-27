@@ -1,9 +1,23 @@
 # Offline docs search (RAG) and MCP server
 
-`mcp-docs-server.py` indexes the offline reference set next to this folder
-(`..\tldr`, `..\PowerShell-docs`, `..\Python-Doc`) into a local SQLite FTS5
-database and exposes it as a Model Context Protocol (MCP) stdio server and as
-a small command-line search tool.
+`mcp-docs-server.py` indexes the offline documentation on the drive into a local
+SQLite FTS5 database and exposes it as a Model Context Protocol (MCP) stdio
+server and as a small command-line search tool.
+
+Corpora indexed (when present):
+
+| Corpus | Source folder |
+|---|---|
+| `tldr` | `Dev\Reference\tldr` (tldr-pages markdown) |
+| `PowerShell-docs` | `Dev\Reference\PowerShell-docs` (PowerShell 7.7 markdown) |
+| `Python-Doc` | `Dev\Reference\Python-Doc` (CPython `Doc\**\*.rst`) |
+| `rfc` | `Docs\Index\rfc` (plain-text RFCs + `rfc-index.txt`) |
+| `Docs`, `Comms`, `Bench`, `Power`, `Mobility`, `FieldOps`, `Recovery`, `Printing` | the authored HTML/markdown field guides in those top-level folders |
+
+HTML files are converted to text with their h1&ndash;h3 headings preserved, so the
+same chunker works for markdown, reStructuredText and HTML. Sample queries:
+`--search "git commit amend"`, `--search "water treatment chlorine dose"`,
+`--search "torque spec"`, `--search "1918 private address"`.
 
 It uses only the Python standard library, so it runs with the portable Python
 on this drive (`..\..\Python\python.exe`) and nothing is downloaded.
@@ -18,8 +32,8 @@ python ..\Reference\rag\mcp-docs-server.py --rebuild-index
 ```
 
 The first run builds `docs-index.sqlite` here (a few seconds, a few MB). The
-index is not rebuilt automatically after reference updates; run
-`--rebuild-index` (or delete the .sqlite file) after updating the docs.
+index version is stored in the database; after documentation updates run
+`--rebuild-index` (or delete the `.sqlite` file) and the next run rebuilds it.
 
 ## Tools exposed over MCP
 
@@ -69,8 +83,9 @@ servers list. Existing entries in those files are preserved; only the
 - FTS5 is used for ranking (bm25); queries are OR-ed quoted tokens, so extra
   words widen the search. Use a few specific terms for best results.
 - Corpus contents: tldr pages (CC-BY-4.0), PowerShell 7.7 cmdlet/conceptual
-  markdown (CC-BY-4.0), CPython `Doc/**/*.rst` (PSF-2.0). Zeal docsets are
-  SQLite/HTML archives and are not indexed here - use Zeal for those.
+  markdown (CC-BY-4.0), CPython `Doc/**/*.rst` (PSF-2.0), RFCs (IETF/editor
+  documents), and the EmergenC-authored field guides (CC0-1.0). Kiwix ZIM
+  archives and Zeal docsets are not indexed here - use Kiwix/Zeal for those.
 - The index database lives on the drive (`docs-index.sqlite`). Delete it to
   reset; it is rebuilt on the next run.
 

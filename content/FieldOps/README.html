@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC FieldOps — Medical, Water, Sanitation &amp; Food Prep</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>FieldOps — Medical, Water, Sanitation &amp; Food Prep</h1>
+  <p class="sub">Offline field references for staying healthy without infrastructure: water treatment and dosing, sanitation and hygiene, food storage and ration planning, and medical decision aids. Dated reference material &mdash; not a substitute for professional care.</p>
+
+  <div class="notice">
+    <strong>Medical disclaimer.</strong> These pages are general public-health reference material, not medical advice, diagnosis or treatment, and not a substitute for trained clinical care. Dosing tables are for reference only &mdash; follow product labels and local public-health guidance. In an emergency, call your local emergency number. The bundled medicines ZIMs are dated snapshots and may not reflect current guidance or your local formulary.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>File / folder</th><th>What it is</th><th>Open with</th></tr>
+    <tr><td><code>Water-Treatment.html</code></td><td>Making water safe: boiling, filtration, chlorine/bleach dosing (with a calculator), iodine, UV, SODIS, storage and disinfecting containers</td><td>Any browser</td></tr>
+    <tr><td><code>FieldOps-Reference.html</code></td><td>Sanitation and hygiene (latrines, handwashing, waste, dishwashing), food storage and shelf life, ration/calorie planning (with a calculator), medical decision aids and medicine notes</td><td>Any browser</td></tr>
+    <tr><td><code>med-list-template.csv</code></td><td>Template for your household's medicines and doses (fill in while you have labels/pharmacy access)</td><td>Text editor / spreadsheet</td></tr>
+    <tr><td><code>nhs.uk_en_medicines_2026-09b.zim</code></td><td>NHS Medicines A to Z (2026-09 archive) &mdash; drug reference</td><td>Kiwix Desktop (<code>/Kiwix</code>)</td></tr>
+    <tr><td><code>zimgit-medicine_en_2024-08.zim</code> (in <code>/Kiwix</code>)</td><td>Medical Library (WikiMed) ZIM</td><td>Kiwix Desktop</td></tr>
+    <tr><td><code>zimgit-water_en_2024-08.zim</code></td><td>Water Treatment Library ZIM</td><td>Kiwix Desktop</td></tr>
+    <tr><td><code>zimgit-food-preparation_en_2025-04.zim</code></td><td>Food for Preppers ZIM</td><td>Kiwix Desktop</td></tr>
+    <tr><td><code>usda-2015_en_2025-04.zim</code></td><td>USDA Complete Guide to Home Canning (2015) ZIM</td><td>Kiwix Desktop</td></tr>
+    <tr><td><code>medicalsciences.stackexchange.com_en_all_2026-10.zim</code></td><td>Medical Sciences Q&amp;A (2026-10 archive)</td><td>Kiwix Desktop</td></tr>
+    <tr><td><code>outdoors.stackexchange.com_en_all_2026-10.zim</code></td><td>The Great Outdoors Q&amp;A (2026-10 archive)</td><td>Kiwix Desktop</td></tr>
+    <tr><td><code>/Docs</code></td><td>First aid cards, planning aids, emergency phrasebook</td><td><code>/Docs/FirstAidCards.html</code></td></tr>
+  </table>
+
+  <h2>Quick start</h2>
+  <ol>
+    <li><strong>Is this water safe?</strong> <code>Water-Treatment.html</code> &mdash; boiling is the most reliable; chemical dosing needs clear water, correct concentration and contact time.</li>
+    <li><strong>Sanitation:</strong> <code>FieldOps-Reference.html</code> &sect;1 (latrine siting, handwashing, waste, cleaning).</li>
+    <li><strong>Food:</strong> &sect;2 (storage times, canning, power-outage rules) and &sect;3 (ration calculator).</li>
+    <li><strong>Someone is ill or hurt:</strong> use <code>/Docs/FirstAidCards.html</code> for immediate first aid; &sect;4 has decision aids and red flags; search the medicine ZIM for drug information; call emergency services when indicated.</li>
+    <li><strong>Your household's medicines:</strong> fill in <code>med-list-template.csv</code> now with names, doses and quantities, and put a printed copy with your first aid kit.</li>
+  </ol>
+
+  <h2>Notes and caveats</h2>
+  <ul>
+    <li>All medical content is a dated, read-only reference. Local clinical guidance and a doctor/pharmacist override anything on this drive.</li>
+    <li>Water dosing: bleach strength varies (5.25 %, 6 %, 8.25 %); use the percentage on the label, not the calculator's default. Cloudy water needs filtering first.</li>
+    <li>Canning and preserving: botulism risk &mdash; follow tested, current recipes (the USDA guide ZIM is the reference). When in doubt, boil before eating; never taste suspect canned food.</li>
+    <li>Drug interactions and dosing depend on the individual, age, weight, pregnancy, kidney/liver function; the ZIMs are reference only.</li>
+    <li>If you have chronic conditions or depend on medication, keep a supply and a written plan; this drive cannot replace it.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content on this page and the FieldOps reference pages is CC0-1.0. Third-party ZIM licensing is recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository.</p>
+</body>
+</html>

@@ -37,7 +37,7 @@ Describe 'EmergenC.PayloadManifest.json' {
     }
 
     It 'targets only approved top-level folders' {
-        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing')
+        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing', 'Comms', 'Bench', 'Power', 'Mobility', 'FieldOps', 'Vault')
         foreach ($item in $script:Manifest.items) {
             $top = ($item.folder -split '/')[0]
             $allowedTop | Should -Contain $top
@@ -806,5 +806,62 @@ Describe 'Update-EmergenCAll.ps1 tag-archive update source' {
         $text | Should -Match 'demo-lib\s+1\.0\.0 -> 1\.1\.0'
         $text | Should -Match 'GitHub org/lib tag v1\.1\.0 \(source archive\)'
         Test-Path -LiteralPath $staging | Should -BeFalse
+    }
+}
+
+Describe 'Domain packs (Comms, Bench, Power, Mobility, FieldOps, Docs/Index)' {
+    BeforeAll {
+        $script:DomManifest = Get-Content -LiteralPath $script:ManifestPath -Raw | ConvertFrom-Json
+    }
+
+    It 'has a README field guide in every new top-level domain folder' {
+        foreach ($folder in @('Comms', 'Bench', 'Power', 'Mobility', 'FieldOps')) {
+            $found = @($script:DomManifest.items | Where-Object { $_.status -eq 'repo' -and $_.folder -eq $folder -and $_.fileName -eq 'README.html' })
+            $found.Count | Should -Be 1
+        }
+    }
+
+    It 'pins Kiwix ZIM packs with directory-based update checks' {
+        $zims = @($script:DomManifest.items | Where-Object { $_.status -eq 'pinned' -and $_.fileName -like '*.zim' })
+        $zims.Count | Should -BeGreaterOrEqual 11
+        foreach ($zim in $zims) {
+            $zim.url | Should -Match 'download\.kiwix\.org'
+            $zim.sha256 | Should -Match '^[0-9a-f]{64}$'
+            $zim.updateCheck.type | Should -Be 'urlRegex'
+            $zim.updateCheck.url | Should -Match '^https://download\.kiwix\.org/zim/'
+        }
+    }
+
+    It 'pins the Meshtastic firmware set with per-chip github update checks' {
+        $firmware = @($script:DomManifest.items | Where-Object { $_.id -like 'comms-meshtastic-firmware-*' })
+        $firmware.Count | Should -Be 9
+        foreach ($item in $firmware) {
+            $item.folder | Should -Be 'Comms/Meshtastic'
+            $item.sha256 | Should -Match '^[0-9a-f]{64}$'
+            $item.updateCheck.repo | Should -Be 'meshtastic/firmware'
+        }
+    }
+
+    It 'ships a plain-text RFC corpus under Docs/Index/rfc' {
+        $rfcs = @($script:DomManifest.items | Where-Object { $_.folder -eq 'Docs/Index/rfc' })
+        $rfcs.Count | Should -BeGreaterOrEqual 26
+        foreach ($rfc in $rfcs) {
+            $rfc.url | Should -Match '^https://www\.rfc-editor\.org/rfc/'
+            $rfc.fileName | Should -Match '^rfc(-index|[\d]+)\.txt$'
+        }
+    }
+
+    It 'has an operator-supplied vault container entry with no download URL' {
+        $vault = @($script:DomManifest.items | Where-Object { $_.folder -eq 'Vault' })
+        $vault.Count | Should -Be 1
+        $vault[0].status | Should -Be 'operator-supplied'
+        $vault[0].url | Should -BeNullOrEmpty
+    }
+
+    It 'has recovery continuity runbooks as repo items' {
+        foreach ($name in @('Restore-Runbook.md', 'Continuity-Plan.md')) {
+            $found = @($script:DomManifest.items | Where-Object { $_.status -eq 'repo' -and $_.folder -eq 'Recovery' -and $_.fileName -eq $name })
+            $found.Count | Should -Be 1
+        }
     }
 }

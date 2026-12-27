@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Mobility Reference — Torque, Fluids, Service, Roadside, OBD-II, Routes</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 24px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 16px 0 4px; font-size: 15px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    .toc { border: 1px solid #999; border-radius: 6px; padding: 8px 14px; margin: 10px 0 16px; background: #fafafa; }
+    .toc ol { margin: 4px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #444; border-radius: 6px; padding: 10px 12px; page-break-inside: avoid; break-inside: avoid; }
+    .card h3 { margin-top: 0; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    @media print { body { margin: 0; font-size: 10.5pt; } a { color: inherit; text-decoration: none; } .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Mobility Reference</h1>
+  <p class="sub">Torque tables, fluid types and capacities, service intervals, roadside procedures, OBD-II basics and route files. Generic industry references &mdash; the vehicle's owner manual is authoritative for your exact model.</p>
+
+  <div class="notice">
+    <strong>Read before working.</strong> Never work under a vehicle supported only by a jack &mdash; use rated jack stands on level, solid ground. Hot coolant/exhaust burn; batteries produce explosive hydrogen (no sparks, eye protection); airbags and EV/hybrid high-voltage systems (orange cables) require training. This page gives typical ranges; verify with your vehicle's manual before applying a torque or fluid.
+  </div>
+
+  <div class="toc">
+    <strong>Contents</strong>
+    <ol>
+      <li><a href="#pretrip">Pre-trip and walkaround checklist</a></li>
+      <li><a href="#torque">Torque tables</a></li>
+      <li><a href="#fluids">Fluids, capacities and grades</a></li>
+      <li><a href="#intervals">Service intervals</a></li>
+      <li><a href="#roadside">Roadside procedures (battery, tire, overheating)</a></li>
+      <li><a href="#obd">OBD-II overview</a></li>
+      <li><a href="#routes">Route files (GPX / MBTiles)</a></li>
+    </ol>
+  </div>
+
+  <h2 id="pretrip">1. Pre-trip and walkaround checklist</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Vehicle</h3>
+      <ul>
+        <li>Tyres: pressure (cold, per door placard), tread depth &ge;1.6 mm (2/32"), sidewall damage, spare pressure and tools/jack present.</li>
+        <li>Lights: head, tail, brake, indicators, hazards.</li>
+        <li>Fluids: engine oil, coolant, brake, washer; look for leaks under the vehicle.</li>
+        <li>Belts/hoses: cracks, fraying, glazing, softness.</li>
+        <li>Battery terminals: clean, tight; no white/green corrosion; check date code.</li>
+        <li>Brakes: pedal feel, handbrake, no scraping noise.</li>
+        <li>Wipers/blades and washer fluid; horn; mirrors/visibility.</li>
+        <li>Kit: triangle, first aid, high-vis vest, torch, spare bulb/fuses, tyre plug kit, jump leads, tow strap, water, blanket, phone charger.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Bicycle</h3>
+      <ul>
+        <li>Tyres: pressure (printed on sidewall), cuts, tread; spare tube/patch kit, pump, tire levers.</li>
+        <li>Brakes: pads (rim: line up, not worn; disc: pads &gt; 1 mm, rotor true), cables tension.</li>
+        <li>Chain: lube, no stiff links; check wear with a chain gauge if you have one; cassette/chainring teeth.</li>
+        <li>Bolts: stem, bars, saddle, wheels/quick-releases, pedals &mdash; check torque (typically 4&ndash;6 N&middot;m small bolts; 35&ndash;45 N&middot;m cassette lockring).</li>
+        <li>Wheels: true, spokes tight, hub play, rim wear line.</li>
+        <li>Gears: shifting smooth through all cogs, derailleur alignment, limit screws.</li>
+        <li>Lights/reflectors, bell, lock, multi-tool, spare link, zip ties, gloves.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2 id="torque">2. Torque tables</h2>
+  <p>Torque values assume clean, dry threads unless noted; reduce by ~20&ndash;30&nbsp;% with grease/oil or threadlocker. Always check the manual for critical fasteners (head bolts, suspension, brakes, seatbelts).</p>
+  <div class="grid">
+    <section class="card">
+      <h3>Metric bolts (typical dry values, N&middot;m)</h3>
+      <table>
+        <tr><th>Size</th><th>Class 8.8</th><th>Class 10.9</th><th>Class 12.9</th></tr>
+        <tr><td>M6 &times; 1.0</td><td>10</td><td>14</td><td>17</td></tr>
+        <tr><td>M8 &times; 1.25</td><td>25</td><td>35</td><td>41</td></tr>
+        <tr><td>M10 &times; 1.5</td><td>50</td><td>70</td><td>82</td></tr>
+        <tr><td>M12 &times; 1.75</td><td>85</td><td>120</td><td>145</td></tr>
+        <tr><td>M14 &times; 2.0</td><td>140</td><td>190</td><td>230</td></tr>
+        <tr><td>M16 &times; 2.0</td><td>200</td><td>280</td><td>340</td></tr>
+        <tr><td>M18 &times; 2.5</td><td>280</td><td>400</td><td>480</td></tr>
+        <tr><td>M20 &times; 2.5</td><td>400</td><td>560</td><td>680</td></tr>
+      </table>
+    </section>
+    <section class="card">
+      <h3>Inch (SAE) bolts (typical dry, lb&middot;ft / N&middot;m)</h3>
+      <table>
+        <tr><th>Size</th><th>Grade 5</th><th>Grade 8</th></tr>
+        <tr><td>1/4"</td><td>7 / 9</td><td>9 / 12</td></tr>
+        <tr><td>5/16"</td><td>14 / 19</td><td>20 / 27</td></tr>
+        <tr><td>3/8"</td><td>24 / 33</td><td>35 / 47</td></tr>
+        <tr><td>7/16"</td><td>38 / 52</td><td>54 / 74</td></tr>
+        <tr><td>1/2"</td><td>57 / 79</td><td>81 / 113</td></tr>
+        <tr><td>9/16"</td><td>81 / 113</td><td>112 / 155</td></tr>
+        <tr><td>5/8"</td><td>112 / 155</td><td>155 / 215</td></tr>
+        <tr><td>3/4"</td><td>199 / 275</td><td>275 / 380</td></tr>
+      </table>
+    </section>
+  </div>
+  <table>
+    <tr><th>Common item</th><th>Typical torque</th><th>Notes</th></tr>
+    <tr><td>Wheel lug nuts</td><td>80&ndash;150 N&middot;m (60&ndash;110 lb&middot;ft)</td><td>Check manual; tighten in star pattern, re-check after 50&ndash;100 km; retorque after wheel removal</td></tr>
+    <tr><td>Spark plugs</td><td>15&ndash;25 N&middot;m</td><td>Aluminium heads ~15&ndash;20 N&middot;m; be careful not to cross-thread or over-torque</td></tr>
+    <tr><td>Oil drain plug</td><td>20&ndash;40 N&middot;m</td><td>New crush washer each oil change; don't overtighten alloy sumps</td></tr>
+    <tr><td>Oil filter</td><td>Hand tight + &frac34; turn</td><td>Follow filter instructions; lubricate gasket</td></tr>
+    <tr><td>Brake caliper bolts</td><td>40&ndash;120 N&middot;m</td><td>Critical &mdash; use the manual and threadlocker where specified</td></tr>
+    <tr><td>Bicycle stem/bars/saddle</td><td>4&ndash;6 N&middot;m</td><td>Use a torque wrench; carbon parts especially</td></tr>
+    <tr><td>Bicycle cassette lockring</td><td>30&ndash;50 N&middot;m</td><td>40 N&middot;m typical</td></tr>
+    <tr><td>Wheel lug (bicycle)</td><td>Hand-tight QR / 10&ndash;15 N&middot;m thru-axle</td><td>Check axle spec</td></tr>
+  </table>
+
+  <h2 id="fluids">3. Fluids, capacities and grades</h2>
+  <table>
+    <tr><th>Fluid</th><th>Typical capacity</th><th>Spec / notes</th></tr>
+    <tr><td>Engine oil</td><td>3.5&ndash;6 L (I4) &middot; 5&ndash;8 L (V6/V8)</td><td>Grade per manual (0W-20, 5W-20, 5W-30, 10W-30...). API SP / ILSAC GF-6 for most modern petrol; ACEA for European; diesel CJ-4/CK-4 or manufacturer spec. Synthetic preferred.</td></tr>
+    <tr><td>Engine coolant</td><td>5&ndash;10 L (plus reservoir)</td><td>OAT/HOAT/POAT types differ (G12/G13, Toyota LLC, Dex-Cool etc.) &mdash; <span class="warn">do not mix types</span>. Use the manufacturer's spec; 50/50 with distilled water.</td></tr>
+    <tr><td>Transmission fluid</td><td>3&ndash;12 L (varies; CVT/DSG differ)</td><td>ATF+4, Dexron VI, Mercon LV, CVT, DSG &mdash; manufacturer-specific. Wrong fluid can destroy the unit.</td></tr>
+    <tr><td>Differential / gear oil</td><td>1&ndash;2.5 L</td><td>GL-5 75W-90 (most); LSD may need friction modifier. Check fill plug before draining.</td></tr>
+    <tr><td>Brake / clutch fluid</td><td>0.5&ndash;1 L</td><td>DOT 3/4/5.1 (glycol, absorb water) &mdash; replace every 1&ndash;2 years. DOT 5 is silicone and not interchangeable.</td></tr>
+    <tr><td>Power steering fluid</td><td>0.8&ndash;1.2 L</td><td>Manufacturer-specific (ATF or dedicated PSF); electric steering has none.</td></tr>
+    <tr><td>AdBlue / DEF (diesel)</td><td>10&ndash;25 L tank</td><td>ISO 22241 urea solution; freezes ~&minus;11 &deg;C; store out of sun; don't contaminate.</td></tr>
+    <tr><td>Washer fluid</td><td>3&ndash;5 L</td><td>Use seasonal mix (antifreeze washer fluid in winter).</td></tr>
+    <tr><td>Grease</td><td>&mdash;</td><td>NLGI 2 lithium/moly for chassis/wheel bearings; silicone grease for rubber/electrical.</td></tr>
+  </table>
+
+  <h2 id="intervals">4. Service intervals (typical; confirm in manual)</h2>
+  <table>
+    <tr><th>Item</th><th>Typical interval</th><th>Severe-duty (dust/towing/short trips)</th></tr>
+    <tr><td>Engine oil + filter</td><td>10,000&ndash;16,000 km or 12 months</td><td>5,000&ndash;8,000 km or 6 months</td></tr>
+    <tr><td>Air filter</td><td>15,000&ndash;30,000 km</td><td>more often in dust</td></tr>
+    <tr><td>Cabin filter</td><td>15,000&ndash;30,000 km or 12 months</td><td>more often</td></tr>
+    <tr><td>Fuel filter</td><td>30,000&ndash;60,000 km</td><td>20,000&ndash;30,000 km</td></tr>
+    <tr><td>Spark plugs</td><td>30,000&ndash;100,000 km (iridium longer)</td><td>per manual</td></tr>
+    <tr><td>Brake fluid</td><td>2 years</td><td>1 year</td></tr>
+    <tr><td>Coolant</td><td>2&ndash;5 years / 50,000&ndash;240,000 km</td><td>per manual</td></tr>
+    <tr><td>Transmission fluid</td><td>60,000&ndash;100,000 km (some "lifetime")</td><td>40,000&ndash;60,000 km + towing</td></tr>
+    <tr><td>Timing belt</td><td>100,000&ndash;180,000 km or 7&ndash;10 years</td><td>per manual</td></tr>
+    <tr><td>Serpentine/accessory belt</td><td>60,000&ndash;100,000 km or on cracks</td><td>inspect yearly</td></tr>
+    <tr><td>Brake pads</td><td>inspect every 10,000&ndash;20,000 km; replace ~2&ndash;3 mm</td><td>more often</td></tr>
+    <tr><td>Tires</td><td>rotate 8,000&ndash;12,000 km; replace at &ge;1.6 mm or 6&ndash;10 years age</td><td>check pressure monthly</td></tr>
+    <tr><td>Battery</td><td>test yearly; replace 3&ndash;5 years</td><td>hot climate shorter</td></tr>
+    <tr><td>Bicycle chain</td><td>0.5&ndash;0.75 % wear; lube monthly</td><td>wet/dust more often</td></tr>
+    <tr><td>Bicycle cables/tyres</td><td>inspect yearly; replace when frayed/cracked</td><td>often</td></tr>
+  </table>
+
+  <h2 id="roadside">5. Roadside procedures</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Jump start (12 V, negative earth)</h3>
+      <ol>
+        <li>Both vehicles off, keys out, handbrake on, vehicles not touching. Check both batteries for cracks/leaks/frozen &mdash; do not jump a damaged or frozen battery.</li>
+        <li>Red clamp to <strong>positive (+)</strong> of dead battery (or its jump terminal).</li>
+        <li>Red clamp from booster to <strong>positive (+)</strong> of good battery.</li>
+        <li>Black clamp to <strong>negative (&minus;)</strong> of good battery.</li>
+        <li>Black clamp to a solid <strong>unpainted metal engine/chassis ground</strong> on the dead vehicle (not the battery negative).</li>
+        <li>Start the booster (if running), wait a minute, start the dead vehicle. If it won't start within a few tries, stop &mdash; don't crank continuously.</li>
+        <li>Disconnect in reverse order (ground first, then negative, then positive). Keep leads clear of fans/belts.</li>
+      </ol>
+      <p class="small">EVs and hybrids: follow the owner's manual &mdash; you may not be able to jump-start the traction battery, only the 12 V accessory battery. Stop-start/dual-battery vehicles have special procedures.</p>
+    </section>
+    <section class="card">
+      <h3>Changing a wheel</h3>
+      <ol>
+        <li>Park on firm, level ground, hazard lights on, handbrake on, passengers out and behind the barrier. Chock the opposite wheel.</li>
+        <li>Loosen the wheel nuts <em>slightly</em> while the vehicle is on the ground (don't remove).</li>
+        <li>Jack at the manufacturer's jacking point (check the manual); raise until the wheel clears the ground; put a jack stand under if available.</li>
+        <li>Remove the nuts, wheel; fit the spare (align the studs). Hand-tighten nuts in a star pattern.</li>
+        <li>Lower the vehicle, torque the nuts in a star pattern to spec (typically 80&ndash;150 N&middot;m); check the spare pressure (compact spares often 4.2 bar/60 psi; speed-limited 80 km/h).</li>
+        <li>Re-check torque after 50&ndash;100 km. Get the damaged wheel repaired/replaced before a long trip.</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h3>Overheating</h3>
+      <ol>
+        <li>Pull over safely, switch the engine off, hazard lights on. <strong>Do not open the radiator cap while hot</strong> &mdash; scalding coolant can erupt.</li>
+        <li>Wait for it to cool (30&ndash;60 min+). Look for leaks under the vehicle; don't reach into the engine bay near belts/fans.</li>
+        <li>Check coolant reservoir level after it cools; top up with the correct coolant mix (or water in an emergency, then replace with coolant as soon as possible).</li>
+        <li>If you must drive to safety: heater full hot, A/C off, watch the gauge; stop if it climbs again. Don't pour cold water into a hot engine.</li>
+        <li>Overheating causes: low coolant, failed thermostat, water pump, radiator fan, blocked radiator, head gasket. Get it diagnosed.</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h3>Dead battery / no-start quick checks</h3>
+      <ul>
+        <li>Lights dim or clicking = battery/alternator; headlights bright and no crank = starter circuit.</li>
+        <li>Check battery terminals for corrosion and tightness; check main fuse/fusible link; check the immobiliser light.</li>
+        <li>Measure battery voltage: &ge;12.5 V rested OK; &lt;12.2 V weak; ~10 V or less under crank = failing; charging voltage ~13.8&ndash;14.6 V with the engine running.</li>
+        <li>A manual car may be bump/push-started only if the ignition/electrical system allows it (modern cars may not); automatic transmissions generally cannot.</li>
+        <li>Jump-start (see left) then have the battery/charging system tested; many battery shops test free.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2 id="obd">6. OBD-II overview</h2>
+  <ul>
+    <li><strong>Connector:</strong> standard 16-pin trapezoid under the dashboard (driver's side, usually near the steering column).</li>
+    <li><strong>Protocols:</strong> CAN 11/29-bit (most vehicles 2008+), older ISO 9141-2, KWP2000, J1850.</li>
+    <li><strong>Code format:</strong> a letter (P powertrain, C chassis, B body, U network) + 4 digits. Second digit 0 = generic (SAE), 1 = manufacturer-specific. E.g. P0301 = generic misfire cylinder 1.</li>
+    <li><strong>Freeze frame:</strong> the snapshot of conditions when the fault set &mdash; read it before clearing.</li>
+    <li><strong>Clearing:</strong> clears codes and readiness monitors; the vehicle may need a drive cycle to pass inspection. Don't clear before reading/diagnosing.</li>
+    <li><strong>Readiness monitors:</strong> OBD-II self-tests (catalyst, EVAP, O2, misfire...) that must complete after a battery disconnect or code clear.</li>
+    <li><strong>Scan tools:</strong> any ELM327-compatible adapter + phone app, or a handheld scanner; the vehicle's own display can also show codes on many modern cars. A basic adapter + app is enough for engine codes; ABS/airbag/body modules may need a more capable tool.</li>
+  </ul>
+  <p>See <a href="OBD-II-Codes.html">OBD-II-Codes.html</a> for common generic codes and typical causes.</p>
+
+  <h2 id="routes">7. Route files (GPX / MBTiles)</h2>
+  <ul>
+    <li><strong>GPX</strong> is a simple XML track/waypoint format understood by almost every mapping app (Organic Maps on Android, Garmin, phone GPS apps). A GPX file is plain text and small &mdash; keep your own routes in a folder and back them up.</li>
+    <li><strong>Offline maps on the drive:</strong> the <code>/Maps</code> viewer uses PMTiles (MapLibre); Organic Maps reads its own downloaded regions and can import GPX tracks. <code>New-EmergenCMap.ps1</code> in the repo makes regional PMTiles extracts from Protomaps builds while online.</li>
+    <li><strong>MBTiles</strong> is another offline tile archive format (raster/vector) used by some apps; it is not read directly by the /Maps viewer. Convert or use an app that supports it.</li>
+    <li><strong>Before a trip:</strong> export your route as GPX, test that the map app opens it offline (airplane mode), and carry a paper map/notes for the critical sections. Don't rely on a single device battery &mdash; recharge from the drive's power tools.</li>
+    <li>Store trail notes and coordinates as text in your route folder too (a GPX may fail to open on a device you don't expect).</li>
+  </ul>
+
+  <p class="small">Offline reference, original EmergenC content (CC0-1.0). Torque/fluid/interval figures are typical industry ranges compiled from common service references and are not vehicle-specific; verify against the manufacturer's manual. Source for OBD-II: SAE J1979 / ISO 15031 generic code definitions.</p>
+</body>
+</html>

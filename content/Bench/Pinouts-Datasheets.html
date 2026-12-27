@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Bench — Pinouts &amp; Component Reference</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 24px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 16px 0 4px; font-size: 15px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    ol li, ul li { margin: 3px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #444; border-radius: 6px; padding: 10px 12px; page-break-inside: avoid; break-inside: avoid; }
+    .card h3 { margin-top: 0; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    @media print { body { margin: 0; font-size: 10.5pt; } a { color: inherit; text-decoration: none; } .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Pinouts &amp; Component Reference</h1>
+  <p class="sub">Fast pinout and marking lookups for the parts most often found on repairs: regulators, op-amps, the 555, transistors/MOSFETs, microcontrollers, codes and connectors. <strong>The datasheet is authoritative</strong> &mdash; same part number in different packages can have different pin orders.</p>
+
+  <div class="notice">
+    <strong>How to read the pinouts.</strong> Unless noted, pins are numbered left-to-right with the logo/marking side up and the leads pointing down (looking at the flat face of a TO-220 or the printed side of a DIP). "Flat face toward you, legs down" is the standard TO-92 convention. Always confirm with the device markings and a meter.
+  </div>
+
+  <h2>1. Voltage regulators</h2>
+  <table>
+    <tr><th>Part</th><th>Package</th><th>Pin 1</th><th>Pin 2</th><th>Pin 3</th><th>Output / notes</th></tr>
+    <tr><td>7805, 7812, 78xx (positive)</td><td>TO-220</td><td>IN</td><td>GND</td><td>OUT</td><td>+5 V, +12 V etc.; needs input &ge; ~2 V above output; heatsink for &gt;200&ndash;300 mA</td></tr>
+    <tr><td>7905, 7912, 79xx (negative)</td><td>TO-220</td><td>GND</td><td>IN</td><td>OUT</td><td>Negative rail; pin order differs from 78xx</td></tr>
+    <tr><td>78L05</td><td>TO-92</td><td>OUT</td><td>GND</td><td>IN</td><td>Small +5 V, 100 mA class (note the reversed order vs TO-220)</td></tr>
+    <tr><td>LM317 (adjustable)</td><td>TO-220</td><td>ADJ</td><td>OUT</td><td>IN</td><td>Vout &asymp; 1.25 V &times; (1 + R2/R1) + Iadj&middot;R2; needs ~1.25 V headroom and a load (or resistor)</td></tr>
+    <tr><td>LM337 (adjustable)</td><td>TO-220</td><td>ADJ</td><td>OUT</td><td>IN</td><td>Negative adjustable; different pinout than LM317 &mdash; check</td></tr>
+    <tr><td>LM2596 (buck module)</td><td>module</td><td colspan="3">IN+ / IN&minus; (input) &middot; OUT+ / OUT&minus; (output); adjust pot sets output</td><td>Efficient buck; check current limit (often 2&ndash;3 A nominal); input must exceed output by ~1.5 V</td></tr>
+    <tr><td>AMS1117</td><td>SOT-223</td><td>GND/ADJ</td><td>VOUT (tab)</td><td>VIN</td><td>LDO, 3.3 V typical; needs caps for stability; drop about 1.1 V at 1 A</td></tr>
+  </table>
+  <p class="small">LDO vs switching: an LDO burns the excess as heat &mdash; at 12 V in, 5 V out, 500 mA the regulator dissipates ~3.5 W (needs a heatsink). Use a buck module for anything more than ~100&ndash;200 mA from a higher supply.</p>
+
+  <h2>2. Op-amps, comparators and the 555</h2>
+  <table>
+    <tr><th>Part (DIP package)</th><th>Pinout (counter-clockwise from the notch, pin 1 top-left)</th></tr>
+    <tr><td>NE555 / LM555 (8-pin)</td><td>1 GND &middot; 2 TRIG &middot; 3 OUT &middot; 4 RESET &middot; 5 CTRL &middot; 6 THRESH &middot; 7 DISCH &middot; 8 VCC</td></tr>
+    <tr><td>LM741 (8-pin)</td><td>1 offset null &middot; 2 IN&minus; &middot; 3 IN+ &middot; 4 V&minus; &middot; 5 offset null &middot; 6 OUT &middot; 7 V+ &middot; 8 NC</td></tr>
+    <tr><td>LM358 (dual, 8-pin)</td><td>1 OUT A &middot; 2 IN&minus; A &middot; 3 IN+ A &middot; 4 GND &middot; 5 IN+ B &middot; 6 IN&minus; B &middot; 7 OUT B &middot; 8 V+</td></tr>
+    <tr><td>TL072/TL082 (dual, 8-pin)</td><td>Same layout as LM358 (1 OUT1 &middot; 2 IN1&minus; &middot; 3 IN1+ &middot; 4 V&minus; &middot; 5 IN2+ &middot; 6 IN2&minus; &middot; 7 OUT2 &middot; 8 V+)</td></tr>
+    <tr><td>LM324 (quad, 14-pin)</td><td>1 OUT1 &middot; 2 IN1&minus; &middot; 3 IN1+ &middot; 4 V+ &middot; 5 IN2+ &middot; 6 IN2&minus; &middot; 7 OUT2 &middot; 8 OUT3 &middot; 9 IN3&minus; &middot; 10 IN3+ &middot; 11 GND &middot; 12 IN4+ &middot; 13 IN4&minus; &middot; 14 OUT4</td></tr>
+    <tr><td>LM393 / LM339 (comparator)</td><td>Same pin mapping as LM358 (dual) / LM324 (quad); open-collector outputs need a pull-up</td></tr>
+  </table>
+
+  <h2>3. Transistors and MOSFETs</h2>
+  <table>
+    <tr><th>Part</th><th>Package</th><th>Pin order (flat/marked face toward you, legs down)</th><th>Notes</th></tr>
+    <tr><td>2N3904 (NPN), 2N3906 (PNP)</td><td>TO-92</td><td>E &middot; B &middot; C</td><td>Small-signal, 200 mA class</td></tr>
+    <tr><td>2N2222 / PN2222 (NPN)</td><td>TO-92</td><td>E &middot; B &middot; C</td><td>600&ndash;800 mA class</td></tr>
+    <tr><td>BC547 (NPN), BC557 (PNP)</td><td>TO-92</td><td>C &middot; B &middot; E</td><td><span class="warn">Reversed vs 2N3904</span> &mdash; the classic swap mistake</td></tr>
+    <tr><td>S8050 (NPN), S8550 (PNP)</td><td>TO-92</td><td>E &middot; B &middot; C</td><td>1.5 A class</td></tr>
+    <tr><td>2N7000 (N-MOSFET)</td><td>TO-92</td><td>S &middot; G &middot; D</td><td>Logic-level, small; gate-source threshold ~2 V</td></tr>
+    <tr><td>TIP120/TIP125 (NPN Darlington)</td><td>TO-220</td><td>B &middot; C &middot; E</td><td>High current; needs a heatsink</td></tr>
+    <tr><td>IRF520, IRFZ44N, IRLZ44N (N-MOSFET)</td><td>TO-220</td><td>G &middot; D &middot; S</td><td>IRLZ44N is logic-level; IRF520/IRFZ44N want 10 V gate drive for full conduction</td></tr>
+    <tr><td>SOT-23 3-pin</td><td>SOT-23</td><td colspan="2">Package-dependent and easy to misread &mdash; look up the exact device code; pin 1 is the single pin on the two-pin side</td></tr>
+  </table>
+  <p class="small">Test with a multimeter in diode mode: for an NPN the base&rarr;emitter and base&rarr;collector junctions read ~0.6&ndash;0.7 V one way and open the other; C&rarr;E should be open. A MOSFET gate is capacitive (open in diode mode) and a MOSFET can read a body diode across D&rarr;S.</p>
+
+  <h2>4. Diodes, LEDs, bridges</h2>
+  <ul>
+    <li><strong>1N4001&ndash;1N4007</strong> (1 A) and <strong>1N4148</strong> (small signal): banded end = cathode. Diode drop ~0.6&ndash;0.7 V (silicon).</li>
+    <li><strong>1N5817&ndash;1N5819 Schottky</strong>: banded end = cathode; drop ~0.2&ndash;0.4 V; faster, lower loss.</li>
+    <li><strong>Zener diodes</strong>: banded end = cathode; reverse-breakdown voltage is the marked value; use a series resistor to limit current.</li>
+    <li><strong>LED</strong>: longer leg = anode (+); flat spot on the package = cathode (&minus;). Series resistor: <code>R &asymp; (Vsupply &minus; Vf) / I</code>; Vf ~1.8&ndash;2.1 V (red/yellow), ~3.0&ndash;3.3 V (blue/white/green); 5 mA is plenty for indicators.</li>
+    <li><strong>Bridge rectifier</strong> (round or inline): the ~ markings are AC inputs, + and &minus; are DC outputs. A failed bridge usually short-circuits a rectifier diode.</li>
+  </ul>
+
+  <h2>5. Reading component markings</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Resistor colour code (4-band)</h3>
+      <table>
+        <tr><th>Colour</th><th>Digit</th><th>Multiplier</th></tr>
+        <tr><td>Black</td><td>0</td><td>&times;1</td></tr>
+        <tr><td>Brown</td><td>1</td><td>&times;10</td></tr>
+        <tr><td>Red</td><td>2</td><td>&times;100</td></tr>
+        <tr><td>Orange</td><td>3</td><td>&times;1 k</td></tr>
+        <tr><td>Yellow</td><td>4</td><td>&times;10 k</td></tr>
+        <tr><td>Green</td><td>5</td><td>&times;100 k</td></tr>
+        <tr><td>Blue</td><td>6</td><td>&times;1 M</td></tr>
+        <tr><td>Violet</td><td>7</td><td>&times;10 M</td></tr>
+        <tr><td>Grey</td><td>8</td><td>&mdash;</td></tr>
+        <tr><td>White</td><td>9</td><td>&mdash;</td></tr>
+        <tr><td>Gold</td><td>&mdash;</td><td>&times;0.1; tolerance &plusmn;5 %</td></tr>
+        <tr><td>Silver</td><td>&mdash;</td><td>&times;0.01; tolerance &plusmn;10 %</td></tr>
+      </table>
+      <p>Example: brown-black-red-gold = 1&nbsp;0&nbsp;&times;100 = 1 k&Omega; &plusmn;5 %. Five-band precision resistors: 3 digits, multiplier, tolerance.</p>
+      <p>SMD resistor codes: <code>103</code> = 10 k&Omega;, <code>472</code> = 4.7 k&Omega;, <code>1001</code> = 1 k&Omega;, <code>4R7</code> = 4.7 &Omega;, <code>0</code> or <code>000</code> = jumper.</p>
+    </section>
+    <section class="card">
+      <h3>Capacitor codes</h3>
+      <p>Ceramic/film 3-digit code: first two digits, third = number of zeros, in pF. Examples:</p>
+      <ul>
+        <li><code>101</code> = 100 pF; <code>102</code> = 1 nF; <code>103</code> = 10 nF; <code>104</code> = 100 nF; <code>105</code> = 1 &micro;F; <code>223</code> = 22 nF; <code>474</code> = 470 nF.</li>
+        <li>Tolerance letters: J = &plusmn;5 %, K = &plusmn;10 %, M = &plusmn;20 %, Z = +80/&minus;20 %.</li>
+      </ul>
+      <p>Electrolytic: the stripe marks the negative lead; print gives capacitance, voltage rating and temperature. Replace with equal or higher voltage; mind polarity &mdash; reversed electrolytics fail violently. Tantalums are also polarised (band = positive) and ignite when reversed or over-volted.</p>
+      <p>Capacitance in series: 1/C = 1/C1 + 1/C2; in parallel: C = C1 + C2.</p>
+    </section>
+  </div>
+
+  <h2>6. Microcontroller pinouts (summary)</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>ATmega328P (DIP-28)</h3>
+      <p>1 RESET &middot; 2 PD0/RXD &middot; 3 PD1/TXD &middot; 4 PD2 &middot; 5 PD3 &middot; 6 PD4 &middot; 7 VCC &middot; 8 GND &middot; 9 PB6/XTAL1 &middot; 10 PB7/XTAL2 &middot; 11 PD5 &middot; 12 PD6 &middot; 13 PD7 &middot; 14 PB0 &middot; 15 PB1 &middot; 16 PB2/SS &middot; 17 PB3/MOSI &middot; 18 PB4/MISO &middot; 19 PB5/SCK &middot; 20 AVCC &middot; 21 AREF &middot; 22 GND &middot; 23 PC0/A0 &middot; 24 PC1/A1 &middot; 25 PC2/A2 &middot; 26 PC3/A3 &middot; 27 PC4/A4/SDA &middot; 28 PC5/A5/SCL</p>
+      <p class="small">Decouple VCC/AVCC with 100 nF; AREF needs a 100 nF capacitor to ground when using ADC.</p>
+    </section>
+    <section class="card">
+      <h3>ESP32 DevKit (typical 30/38-pin)</h3>
+      <ul>
+        <li>Power: 3V3, VIN (5 V), GND. Enable: EN.</li>
+        <li>Input-only: GPIO34&ndash;39 (no internal pull-ups, no output).</li>
+        <li>ADC1 (GPIO32&ndash;39) works with Wi-Fi; <strong>ADC2 (GPIO0,2,4,12&ndash;15,25&ndash;27) is unusable while Wi-Fi is active</strong>.</li>
+        <li>Strapping pins: GPIO0 (boot), GPIO2, GPIO5, GPIO12, GPIO15 &mdash; avoid pulling them high/low at boot.</li>
+        <li>Common defaults: I2C SDA=21, SCL=22; SPI SCK=18, MISO=19, MOSI=23, CS=5; UART0 TX=1, RX=3 (shared with USB serial); UART2 TX=17, RX=16.</li>
+        <li>3.3 V logic only &mdash; 5 V signals need level shifting.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>ESP8266 NodeMCU (Lua/Arduino pin map)</h3>
+      <ul>
+        <li>D0=GPIO16 &middot; D1=GPIO5 &middot; D2=GPIO4 &middot; D3=GPIO0 &middot; D4=GPIO2 &middot; D5=GPIO14 &middot; D6=GPIO12 &middot; D7=GPIO13 &middot; D8=GPIO15 &middot; A0=ADC (0&ndash;1.0 V, needs divider for 3.3 V).</li>
+        <li>Boot strapping: GPIO0 low = flash mode; GPIO15 low and GPIO2 high at boot.</li>
+        <li>Default I2C D1/D2; SPI: SCK=D5/MOSI=D7/MISO=D6/CS=D8.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Raspberry Pi Pico (RP2040)</h3>
+      <ul>
+        <li>GPIO0&ndash;22 general purpose; GPIO26&ndash;28 = ADC0&ndash;2 (3.3 V max).</li>
+        <li>3V3(OUT), VSYS (1.8&ndash;5.5 V), VBUS (5 V from USB), GND, RUN (reset).</li>
+        <li>UART0: GP0=TX, GP1=RX; I2C0: GP4=SDA, GP5=SCL; SPI0: GP16=MISO, GP18=SCK, GP19=MOSI, GP17=CS (or GP2/GP3/GP4/GP5 for SPI0 alt).</li>
+        <li>BOOTSEL held at power-up = USB mass-storage firmware load (UF2).</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2>7. Connectors and interfaces</h2>
+  <table>
+    <tr><th>Connector</th><th>Pinout</th><th>Notes</th></tr>
+    <tr><td>USB-A</td><td>1 VBUS +5 V &middot; 2 D&minus; &middot; 3 D+ &middot; 4 GND</td><td>Host supplies 5 V, 0.5 A (USB 2) up to 3 A (BC 1.2)</td></tr>
+    <tr><td>USB Micro-B / Mini-B</td><td>1 VBUS &middot; 2 D&minus; &middot; 3 D+ &middot; 4 ID (OTG) &middot; 5 GND</td><td>ID floating = device; grounded = host (OTG)</td></tr>
+    <tr><td>USB-C (device side)</td><td>VBUS: A4/A9/B4/B9 &middot; GND: A1/A12/B1/B12 &middot; D+: A6/B6 &middot; D&minus;: A7/B7 &middot; CC1 A5, CC2 B5</td><td>Device needs 5.1 k&Omega; pulldowns on CC1/CC2 to get 5 V from a source; do not put 5 V on CC</td></tr>
+    <tr><td>RJ45 (T568B)</td><td>1 white-orange &middot; 2 orange &middot; 3 white-green &middot; 4 blue &middot; 5 white-blue &middot; 6 green &middot; 7 white-brown &middot; 8 brown</td><td>T568A swaps orange and green pairs; keep one standard across a site. Pins 1/2 and 3/6 = data on 10/100 Ethernet; 4/5 and 7/8 spare (PoE uses 4/5,7/8 or phantom)</td></tr>
+    <tr><td>TRS / TRRS audio</td><td>TRS: tip = left, ring = right, sleeve = ground. TRRS CTIA: tip L, ring1 R, ring2 GND, sleeve mic; OMTP swaps GND/mic</td><td>Handheld radio mic/speaker jacks and programming cables vary &mdash; verify with a meter</td></tr>
+    <tr><td>Barrel DC jack</td><td>Centre pin and outer sleeve (ring)</td><td>Most adapters and consumer gear are centre-positive; guitar pedals often centre-negative. Check the symbol before plugging in.</td></tr>
+    <tr><td>Anderson Powerpole</td><td>Flat sides mated horizontally: red (+), black (&minus;)</td><td>Common 12 V field/DC connector; 15/30/45 A versions; insert correctly &mdash; the housing keeps polarity right</td></tr>
+    <tr><td>XT60</td><td>Flat side with chamfer = positive</td><td>High-current battery/ESC connector, typically 12&ndash;60 V</td></tr>
+    <tr><td>SMA / RP-SMA</td><td>Centre pin or socket; thread</td><td>SMA (pin male) for radios/Meshtastic; RP-SMA (socket on antenna) common for Wi-Fi gear</td></tr>
+  </table>
+
+  <h2>8. Logic levels and buses (quick rules)</h2>
+  <table>
+    <tr><th>Standard</th><th>Voltage</th><th>Threshold / notes</th></tr>
+    <tr><td>5 V TTL</td><td>0&ndash;5 V</td><td>V<sub>IH</sub> &ge; 2.0 V, V<sub>IL</sub> &le; 0.8 V; 3.3 V CMOS output usually drives 5 V TTL inputs, not always the reverse</td></tr>
+    <tr><td>3.3 V CMOS</td><td>0&ndash;3.3 V</td><td>V<sub>IH</sub> &asymp; 0.7&times;VCC; 5 V into a 3.3 V pin can destroy it &mdash; use a divider or level shifter</td></tr>
+    <tr><td>RS-232</td><td>&plusmn;3&hellip;&plusmn;15 V</td><td>Inverted, bipolar &mdash; never connect directly to a 3.3/5 V UART; use a MAX3232-type transceiver</td></tr>
+    <tr><td>RS-485</td><td>Differential A/B</td><td>120 &Omega; termination at both ends; bias resistors on idle; common ground/third wire if ranges differ</td></tr>
+    <tr><td>I2C</td><td>Open-drain, 3.3/5 V</td><td>Needs pull-ups (typically 4.7 k&Omega; at 100 kHz; 2.2 k&Omega; faster); 7-bit addresses; watch mixed-voltage buses</td></tr>
+    <tr><td>UART</td><td>3.3/5 V logic</td><td>TX&rarr;RX cross-connect and common ground; 9600/115200 baud typical; check voltage before connecting</td></tr>
+    <tr><td>SPI</td><td>3.3/5 V logic</td><td>MOSI, MISO, SCK, CS (active low); one CS per device; short traces</td></tr>
+    <tr><td>1-Wire (DS18B20)</td><td>3.3/5 V</td><td>Data line needs 4.7 k&Omega; pull-up; unique 64-bit ID per device</td></tr>
+    <tr><td>Logic analyser / SWD</td><td>3.3 V</td><td>SWDIO/SWCLK/GND/Vref/RESET; keep ground lead short</td></tr>
+  </table>
+
+  <h2>9. Power supply basics for repair</h2>
+  <ul>
+    <li><strong>Voltage divider</strong>: V<sub>out</sub> = V<sub>in</sub> &times; R2/(R1+R2) &mdash; for signal references only, not power (current limited).</li>
+    <li><strong>Ohm's law</strong>: V = IR, P = VI = I&sup2;R = V&sup2;/R. A 1 W resistor passes 1 W; derate to ~50&ndash;70 % in practice.</li>
+    <li><strong>Fuses</strong>: glass/ceramic cartridge, PTC resettable, blade auto fuses; check continuity with power off; replace with the same current rating and voltage class.</li>
+    <li><strong>Diode front end</strong>: reverse-polarity diode either in series (drop 0.3&ndash;0.7 V) or shunt (crowbar, blows fuse). A shorted shunt diode reads short on a meter &mdash; don't assume it's a failed part until you check whether that's normal.</li>
+    <li><strong>Electrolytic capacitor</strong>: 105 &deg;C grade is better than 85 &deg;C for long life near heat; replace with equal or larger voltage.</li>
+    <li><strong>Batteries</strong>: Li-ion 3.7/4.2 V per cell, LiFePO4 3.2/3.6 V, LiPo same as Li-ion; never charge unattended or below 0 &deg;C; swollen/leaking cells go straight to a safe disposal container.</li>
+  </ul>
+
+  <p class="small">Offline reference, original EmergenC content (CC0-1.0). Check the manufacturer's datasheet for the exact part; package pinouts can vary. Sources: standard part datasheets (78xx, LM317, NE555, 2N3904/BC547, IRF52x, ATmega328P/ATmega328PB, Espressif ESP32, RP2040, USB-IF, TIA-568).</p>
+</body>
+</html>

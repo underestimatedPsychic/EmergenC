@@ -1,0 +1,6 @@
+Person,Medicine_or_Allergy,Dose,Route_Frequency,Quantity_on_hand,Expiry,Prescriber_or_Clinic,Condition_Purpose,Notes_Allergies
+,Example: paracetamol 500 mg,1-2 tablets,oral every 4-6h max 4g/day,24 tablets,2027-06,OTC,pain/fever,
+,Example: amoxicillin (penicillin allergy noted),,, ,,,"","",
+,Example: allergy - penicillin (rash),,,,,,,,allergy
+,,,,,,,,,
+,,,,,,,,,
