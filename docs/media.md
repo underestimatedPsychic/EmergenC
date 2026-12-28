@@ -29,7 +29,7 @@ Fill this table at purchase time. The **Approved serial** column feeds `Test-Eme
 
 | Role | Physical label | Model | Serial number | Nominal | Usable (GiB) | Acquired | Status |
 |---|---|---|---|---:|---:|---|---|
-| Target | `EmergenC — EMERGENCY DRIVE` | Verbatim Portable SSD | *(recorded locally — `inventory/inventory.txt`; never committed)* | 1 TB | 953.87 | 2026-12-27 | **connected — target gate Allowed**; factory exFAT "VERBATIM SD" single MBR partition with Verbatim autorun files; not yet written by this project |
+| Target | `EmergenC — EMERGENCY DRIVE` | Verbatim Portable SSD | *(recorded locally — `inventory/inventory.txt`; never committed)* | 1 TB | 953.87 | 2026-12-27 | **connected — target gate Allowed**; factory exFAT was replaced by the Stage 7 rehearsal build (Ventoy 1.1.19 MBR, exFAT `Ventoy` 803.81 GB, `VTOYEFI`, 150 GiB headroom, 190 files + `MANIFEST.sha256`) — see [rehearsal-report.md](rehearsal-report.md); Stage 8 has **not** run |
 | Rehearsal | VM virtual disk / passed-through target | n/a | n/a | n/a | n/a | n/a | VM with disk passthrough |
 | Trial (sacrificial) | Ventoy trial stick (was "Music") | VendorCo ProductCode | *(see local `inventory/inventory.txt`)* | 32 GB | 29.3 | 2026-12-24 | **Trial build complete** — Ventoy 1.1.19, MBR, exFAT, 5 GiB reserved headroom; not the final target; unplug before Stage 8 |
 
@@ -71,6 +71,8 @@ The target drive is connected. Read-only checks only; nothing was written.
 Cabling note: the drive did not enumerate at all on the first two cables (no device, no error-state entry, no Kernel-PnP attach event, and `Enum\USB` had never seen `VID_18A5`). A third cable brought it up immediately. USB-C charge-only cables are the trap here — if the drive disappears again, suspect the cable before the drive.
 
 The trial stick was unplugged before this scan (it showed a `disk` event 51 error on 2026-12-27 21:04 while being removed); the gate requires exactly one USB storage device and the trial stick is not the target.
+
+**Later the same evening the Stage 7 rehearsal build ran on this drive** (VM with disk passthrough): Ventoy 1.1.19 installed MBR with a 150 GiB headroom, exFAT `Ventoy` 803.81 GB + `VTOYEFI`, 190 payload files copied and verified, 18 top-level folders. The factory exFAT layout above is therefore no longer on the disk; Stage 8 has not run. Details: [rehearsal-report.md](rehearsal-report.md).
 
 ## Labeling Procedure
 
