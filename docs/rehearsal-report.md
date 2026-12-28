@@ -1,6 +1,6 @@
 # Stage 7 — Rehearsal Report (VM with disk passthrough) — 2026-12-27
 
-Status: **partial pass** — the build, both boot modes, Secure Boot enrolment, the payload copy and the guardrail cases all pass. Content-dependent tests stay pending because their payload is not yet downloaded/selected (ISOs, AI models, Kiwix ZIMs, ESP32, VeraCrypt, Torrents network test). Checklist: [test-plan.md](test-plan.md). Evidence images: [`rehearsal-evidence/`](rehearsal-evidence).
+Status: **partial pass** — the build, both boot modes, Secure Boot enrolment, the payload copy, the first ISO boot and the guardrail cases all pass. Content-dependent tests stay pending because their payload is not yet downloaded/selected (AI models, Kiwix ZIMs, ESP32, VeraCrypt, Torrents network test, the other ISOs). Checklist: [test-plan.md](test-plan.md). Evidence images: [`rehearsal-evidence/`](rehearsal-evidence).
 
 ## Environment
 
@@ -26,6 +26,7 @@ Status: **partial pass** — the build, both boot modes, Secure Boot enrolment, 
 | B2 | Cold legacy BIOS boot | **Pass** — Gen 1 VM, Ventoy menu, footer `1.1.19 BIOS` ([07](rehearsal-evidence/07-bios-ventoy-menu-gen1.png)) |
 | B3 | Secure Boot enrolment (MOK manager) | **Pass** — see the enrolment sequence below ([02](rehearsal-evidence/02-secureboot-verification-failed.png)–[06](rehearsal-evidence/06-uefi-ventoy-menu-secureboot-on.png)) |
 | B4 | Secure Boot off fallback | **Pass** — same boot as B1 |
+| B5 | Boot the Linux Mint ISO | **Pass** — Mint 22.3 XFCE live desktop reached with Secure Boot **On** — Ventoy menu listed `linuxmint-22.3-xfce-64bit.iso` ([08](rehearsal-evidence/08-ventoy-menu-with-mint-iso.png)); Enter → Ventoy mode menu (*Boot in normal mode / grub2 / checksum*) → the ISO's GNU GRUB 2.12 menu ([09](rehearsal-evidence/09-mint-iso-grub-menu.png)) → desktop ([10](rehearsal-evidence/10-mint-xfce-live-desktop.png)) |
 | F1 | Gate with internal NVMe serial | **Pass (refused)** — live: `SERIAL_NOT_APPROVED`, `DISK_OFFLINE`; synthetic no-USB inventory: `NO_USB_DISK` |
 | F2 | Gate with RAID array serial | **Pass (refused)** — `SERIAL_NOT_APPROVED` |
 | F3 | Gate with a RAID member serial | **Pass (refused)** — `SERIAL_NOT_APPROVED`; a USB disk flagged RAID member: `RAID_MEMBER` |
@@ -53,15 +54,16 @@ If the 8-second window is missed, Hyper-V falls through to `Virtual Machine Boot
 1. **Ventoy CLI refuses a non-USB disk.** Inside the guest the passed-through disk reports `BusType: SAS`, so `VTOYCLI /I` aborts with `[ERROR] PhyDrive 2 is NOT USB type` and `cli_done.txt = 1`. Adding **`/NOUSBCheck`** makes it succeed. This is a rehearsal-only flag — on the host the same drive is `BusType: USB` and the check passes.
 2. **The payload install script cannot run inside the guest.** `Install-EmergenCPayload.ps1` (via `Get-EmergenCDriveLayoutCheck`) requires `BusType -eq 'USB'` and refuses the SAS inside the VM. Deviation: the *build* (Ventoy install) ran in the guest with the disk passed through, then the disk was returned to the host and `Install-EmergenCPayload.ps1 -DriveLetter D -Apply` ran there — **190 copied, 0 failures**; `New-EmergenCManifest.ps1` + `Test-EmergenCWriteVerification.ps1` on the host both passed.
 3. **Hyper-V "Restart now" needs focus.** Enter does not activate it; a cold `Stop-VM -Force` / `Start-VM` was used instead (and is the honest interpretation of "cold power-off" anyway).
-4. **Nothing in `/ISO` yet.** The Ventoy menu correctly reported `No ISO or supported IMG files found` — B5–B7 could not run (payload not staged).
-5. **Trial stiction.** During the drive-swap troubleshooting the 32 GB trial stick logged a `disk` event 51 paging error on removal (2026-12-27 21:04) — unrelated to this rehearsal, noted in [media.md](media.md).
+4. **Nothing in `/ISO` yet.** The Ventoy menu correctly reported `No ISO or supported IMG files found` — B5–B7 could not run (payload not staged). Later the same night the Linux Mint ISO was downloaded and **B5 passed** (191 files on the drive, `MANIFEST.sha256` 191/191; Mint 22.3 XFCE live desktop with Secure Boot On — [08](rehearsal-evidence/08-ventoy-menu-with-mint-iso.png)–[10](rehearsal-evidence/10-mint-xfce-live-desktop.png)).
+5. **`Stop-VM -Force` does not power off a guest that ignores the shutdown request.** `-Force` only suppresses confirmation; Hyper-V still asks the guest to shut down and the Mint live session never answers — after ~10 minutes the call returned and the VM was still `Running`. `Stop-VM -TurnOff -Force` stops it in 0.6 s. Use `-TurnOff` for Linux guests (the Windows test VM answers the graceful request, which is why earlier stops looked fine). A hot-remove of the SCSI pass-through disk from the running VM did work.
+6. **Trial stiction.** During the drive-swap troubleshooting the 32 GB trial stick logged a `disk` event 51 paging error on removal (2026-12-27 21:04) — unrelated to this rehearsal, noted in [media.md](media.md).
 
 ## State after the rehearsal
 
 | Item | State |
 |---|---|
-| Target disk | MBR; exFAT `Ventoy` 803.81 GB (796.83 GB free); `VTOYEFI` 32 MB; 150 GiB unallocated headroom; 190 files + `MANIFEST.sha256` |
-| Not staged (11) | `veracrypt-portable`, `linuxmint-xfce-iso`, `unsloth-studio-windows`, `llama-cpp-win-{cpu,vulkan,cuda,cudart}`, `kiwix-desktop-windows`, `wikipedia-en-all-maxi`, `medicine-zim`, `chirp-windows` |
+| Target disk | MBR; exFAT `Ventoy` 803.81 GB (794 GB free); `VTOYEFI` 32 MB; 150 GiB unallocated headroom; **191 files** + `MANIFEST.sha256` (191/191 verified) |
+| Not staged (10) | `veracrypt-portable`, `unsloth-studio-windows`, `llama-cpp-win-{cpu,vulkan,cuda,cudart}`, `kiwix-desktop-windows`, `wikipedia-en-all-maxi`, `medicine-zim`, `chirp-windows` |
 | Pending pin/selection (5) | `systemrescue-iso`, `esp32-toolchain`, `esp32-micropython`, `ai-model-cpu`, `ai-model-gpu` |
 | Operator-supplied (2) | `windows-repair-iso`, `vault-container` |
 | VMs | `EmergenC-Test` — off, boot order restored to OS + Apps disks, Secure Boot On (`MicrosoftUEFICertificateAuthority`); `EmergenC-BIOS-Test` — off, no disk attached |
@@ -69,9 +71,9 @@ If the 8-second window is missed, Hyper-V falls through to `Virtual Machine Boot
 
 ## Still pending for a full Stage 7 pass
 
-- **B5–B8** — boot Linux Mint (pinned, not downloaded), SystemRescue (pending pin), Windows repair ISO (operator-supplied); duplicate-entry check.
+- **B6–B8** — boot SystemRescue (pending pin) and the Windows repair ISO (operator-supplied); duplicate-entry check. (B5 Linux Mint: **passed**.)
 - **C1–C5** — offline-AI zero-network cold start: needs the AI models selected and `llama.cpp`/Unsloth staged.
-- **D1–D2, D5–D17** — Kiwix ZIMs (Wikipedia 119 GB, medicine), ESP32 tools, and the functional pass over apps/docs/maps/Dev/Printing/domain packs/Torrents now present on the drive.
+- **D1–D2, D5–D17** — Kiwix ZIMs (Wikipedia 119 GB, medicine), ESP32 tools, and the functional pass over the apps/docs/maps/Dev/Printing/domain packs/Torrents now present on the drive.
 - **E1–E6** — VeraCrypt container (creation belongs to Stage 9; scratch-container header test).
 
 ## Gate
