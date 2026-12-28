@@ -3220,6 +3220,111 @@
       "status": "pinned",
       "checksumSource": "computed-at-pin",
       "notes": "Report of the Commission to Assess the Threat to the United States from Electromagnetic Pulse (EMP) Attack: Critical National Infrastructures, 2008 (US Government Printing Office). Open with SumatraPDF (/Apps). No publisher checksum published; SHA-256 computed at pin time."
+    },
+    {
+      "id": "torrents-readme",
+      "folder": "Torrents",
+      "fileName": "README.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Torrents/README.html",
+      "sha256": "2852d46457ab7eb882322e2fbd7a713157e949e336c97190f1865799c1bcb799",
+      "sizeMb": 0.02,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "torrents-legal-catalogue",
+      "folder": "Torrents",
+      "fileName": "Legal-Torrents.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Torrents/Legal-Torrents.html",
+      "sha256": "6c3a1392ab491e01585dcaced5b15c1161d0ef5410ee4956c74f89ce731c3b36",
+      "sizeMb": 0.05,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "torrents-legal-catalogue-csv",
+      "folder": "Torrents",
+      "fileName": "legal-torrents.csv",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Torrents/legal-torrents.csv",
+      "sha256": "2a2e63013c279b01b71eb63ae12c96f22157e2fd34c6627bbf9f0c54576c3224",
+      "sizeMb": 0.02,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "torrents-start-launcher",
+      "folder": "Torrents",
+      "fileName": "Start-Torrents.cmd",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Torrents/Start-Torrents.cmd",
+      "sha256": "5e2593d81b2bfa65e9dc7e0a242524943a2a811b6094462be277dc73a1560acf",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "torrents-get-helper",
+      "folder": "Torrents",
+      "fileName": "Get-Torrent.cmd",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Torrents/Get-Torrent.cmd",
+      "sha256": "a3560bf21b8dd129c458dc28f1b7d58d19ecdf1f5fe3ebcf432ea2eaa0842f98",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "qbittorrent-portable",
+      "folder": "Torrents",
+      "fileName": "qBittorrentPortable_5.3.2.paf.exe",
+      "version": "5.3.2",
+      "url": "https://download2.portableapps.com/portableapps/qBittorrentPortable/qBittorrentPortable_5.3.2.paf.exe",
+      "sha256": "54110731a9ac2f6d07509307b3f89730ca7214edc2136b0f0969c88cbebd68a4",
+      "sizeMb": 19,
+      "license": "GPL-2.0-or-later source / GPL-3.0-or-later binary (qBittorrent, OpenSSL exception); PortableApps.com launcher GPL-3.0",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "installType": "paf",
+      "targetFolder": "qBittorrent",
+      "launch": "qBittorrentPortable.exe",
+      "notes": "qBittorrent Portable 5.3.2 from PortableApps.com (19 MB download / 49 MB installed): GUI BitTorrent client with DHT, PEX, magnet links and encryption. Profile and settings stay on the drive.",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://portableapps.com/apps/internet/qbittorrent_portable",
+        "pattern": "qBittorrentPortable_(?<v>[\\d.]+)\\.paf\\.exe",
+        "urlTemplate": "https://download2.portableapps.com/portableapps/qBittorrentPortable/qBittorrentPortable_{v}.paf.exe"
+      }
+    },
+    {
+      "id": "aria2-windows",
+      "folder": "Torrents",
+      "fileName": "aria2-1.37.0-win-64bit-build1.zip",
+      "version": "1.37.0",
+      "url": "https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip",
+      "sha256": "67d015301eef0b612191212d564c5bb0a14b5b9c4796b76454276a4d28d9b288",
+      "sizeMb": 2.4,
+      "license": "GPL-2.0 (with OpenSSL exception)",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "installType": "zip",
+      "stripRoot": true,
+      "targetFolder": "aria2",
+      "launch": "aria2c.exe",
+      "notes": "aria2 1.37.0 Windows x64 build: command-line downloader with BitTorrent/magnet support. Get-Torrent.cmd wraps it and saves into /Torrents/Downloads.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "aria2/aria2",
+        "assetPattern": "^aria2-[\\d.]+-win-64bit-build1\\.zip$",
+        "versionStrip": "^release-"
+      }
     }
   ]
 }

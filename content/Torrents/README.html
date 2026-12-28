@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Torrents — Legal BitTorrent Downloads</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>Torrents — Legal BitTorrent Downloads</h1>
+  <p class="sub">BitTorrent tooling and a curated list of legally distributable torrents for this drive: offline encyclopedias (Kiwix ZIMs), Linux installer ISOs, OpenStreetMap data, Wikipedia XML dumps and public-domain Internet Archive films/audiobooks/books. A torrent client is a network tool: it needs an internet connection to fetch new files, while everything already on the drive stays readable offline.</p>
+
+  <div class="notice">
+    <strong>Legal use only.</strong> Use these tools and links for public-domain, openly licensed (CC, ODbL, GPL and similar) or otherwise authorised content. Downloading or sharing copyrighted films, music, books, software or games without permission is illegal in most countries and is outside this project's scope. The curated list in <a href="Legal-Torrents.html">Legal-Torrents.html</a> links only to publisher-published or public-domain content; check each entry's licence and the source page before redistributing anything. Also remember that a torrent proves only that bytes match a torrent &mdash; verify checksums against the official publisher page.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>File / folder</th><th>What it is</th><th>Open with / notes</th></tr>
+    <tr><td><code>Legal-Torrents.html</code></td><td>Curated catalogue of 36 legal torrents with magnet links, <code>.torrent</code> URLs, sizes, licences, source pages and infohashes; filterable offline</td><td>Any browser; copy a magnet or open a <code>.torrent</code> in the client</td></tr>
+    <tr><td><code>legal-torrents.csv</code></td><td>The same catalogue as CSV: <code>id, category, name, version, size, sizeBytes, license, sourcePage, torrentUrl, infohash, magnet, notes</code></td><td>Any text editor / spreadsheet; copy the <code>magnet</code> column</td></tr>
+    <tr><td><code>qBittorrent\</code></td><td>qBittorrent Portable 5.3.2 &mdash; full GUI BitTorrent client (DHT, PEX, magnet links, encryption, RSS, search, torrent creation). PortableApps package keeps its profile/settings on the drive</td><td><code>Start-Torrents.cmd</code> or <code>qBittorrent\qBittorrentPortable.exe</code></td></tr>
+    <tr><td><code>aria2\</code></td><td>aria2 1.37.0 &mdash; command-line downloader with BitTorrent/magnet support (small, scriptable; also does plain HTTP/FTP)</td><td><code>Get-Torrent.cmd "magnet:..."</code> or <code>aria2\aria2c.exe --help</code></td></tr>
+    <tr><td><code>Start-Torrents.cmd</code></td><td>Launcher for qBittorrent Portable; passes an optional magnet or <code>.torrent</code> path/URL through to the client</td><td>Double-click, or <code>Start-Torrents.cmd "magnet:?xt=..."</code></td></tr>
+    <tr><td><code>Get-Torrent.cmd</code></td><td>aria2 wrapper: downloads magnet/torrent/URL arguments into <code>Downloads\</code> and seeds to ratio 1.0 by default</td><td><code>Get-Torrent.cmd "magnet:?xt=..."</code></td></tr>
+    <tr><td><code>Downloads\</code></td><td>Scratch folder created on first use for downloaded files (not part of <code>MANIFEST.sha256</code>)</td><td>Move verified files to their target folder, then regenerate the manifest</td></tr>
+  </table>
+
+  <h2>Quick start</h2>
+  <ol>
+    <li><strong>Find something legal to download:</strong> open <a href="Legal-Torrents.html">Legal-Torrents.html</a> and use the filter (e.g. <code>wikipedia</code>, <code>mint</code>, <code>linux</code>, <code>water</code>, <code>gutenberg</code>, <code>audiobook</code>).</li>
+    <li><strong>GUI (qBittorrent):</strong> run <code>Start-Torrents.cmd</code>. Right-click a <em>Magnet</em> link in the catalogue &rarr; <em>Copy link address</em>, then in qBittorrent use <em>File &rarr; Add Torrent Link</em> and paste it. For a <code>.torrent</code> link, download/save it and open it with qBittorrent (<em>File &rarr; Add Torrent File</em>). Set the save path to this drive's <code>Torrents\Downloads</code> (or another folder with enough free space).</li>
+    <li><strong>Command line (aria2):</strong> from this folder:
+      <pre>Get-Torrent.cmd "magnet:?xt=urn:btih:43ad39be4370e4f15ce1086c0ab7b3bef2fd13e5&amp;dn=wikipedia_en_all_maxi_2026-12.zim"</pre>
+      Downloads go to <code>Downloads\</code>. aria2 seeds until share ratio 1.0; pass <code>--seed-time=0</code> to stop after downloading, or <code>--dir=D:\Path</code> to save elsewhere.</li>
+    <li><strong>After downloading:</strong> verify the SHA-256/checksum on the publisher's page (or compare with the official <code>sha256sum</code> file), scan anything executable with <code>/Apps/EmsisoftEmergencyKit</code> or <code>/Apps/AdwCleaner</code>, then move the file to its home folder (see the table below) and re-run <code>scripts\New-EmergenCManifest.ps1</code> from the repository.</li>
+    <li><strong>Seed back:</strong> leave the file seeding for a while (ratio 1.0+, or a few days) so other people can get it &mdash; public-domain and open-content torrents depend on seeders.</li>
+  </ol>
+
+  <h2>Turning a torrent into drive content</h2>
+  <table>
+    <tr><th>Downloaded file</th><th>Where it belongs on this drive</th><th>Open with</th></tr>
+    <tr><td>Kiwix <code>.zim</code> (Wikipedia, WikiMed, Stack Exchange, Gutenberg, etc.)</td><td><code>/Kiwix</code> or the matching domain folder (<code>/Comms</code>, <code>/Bench</code>, <code>/FieldOps</code>, <code>/Mobility</code>)</td><td>Kiwix Desktop in <code>/Kiwix</code></td></tr>
+    <tr><td>Linux / rescue <code>.iso</code></td><td><code>/ISO</code> (Ventoy boots ISO files dropped there)</td><td>Ventoy boot menu</td></tr>
+    <tr><td>OpenStreetMap <code>.osm.pbf</code> / map data</td><td>A separate map-data folder (not inside <code>/Maps</code> unless you make a <code>.pmtiles</code> extract)</td><td>OSM tools; <code>/Maps</code> viewer needs PMTiles (see <code>/Maps/README.txt</code>)</td></tr>
+    <tr><td>Wikipedia XML dump <code>.xml.bz2</code> + index</td><td>External/scratch storage; it is not read by Kiwix (Kiwix reads ZIMs)</td><td>Import/processing tools</td></tr>
+    <tr><td>Internet Archive item (film, audiobook, ebook)</td><td>A media folder you create on the drive (for example <code>/Media</code>); keep each item together</td><td>VLC, Calibre, Thorium, SumatraPDF (all in <code>/Apps</code>)</td></tr>
+  </table>
+
+  <h2>Seeding, bandwidth and ports</h2>
+  <ul>
+    <li><strong>Connection:</strong> BitTorrent needs outbound TCP/UDP. Trackers, DHT and peer exchange (PEX) find peers. Behind a strict firewall/NAT, inbound peers cannot connect &mdash; the download still works but is slower, and you cannot seed well without port forwarding.</li>
+    <li><strong>Magnet links need peers:</strong> a magnet carries only the infohash; the client asks peers (DHT/tracker) for the metadata. When a <code>.torrent</code> file is offered, it is more reliable &mdash; especially for old or lightly seeded content.</li>
+    <li><strong>Limit bandwidth</strong> in qBittorrent settings if the connection is shared or metered; don't saturate the link when others depend on it.</li>
+    <li><strong>Don't fill the drive:</strong> keep the drive at or below ~80&ndash;85 % full (see <code>docs/architecture.md</code>). Check free space before starting a large torrent, and set qBittorrent's save path to a folder with room.</li>
+    <li><strong>Scratch folder:</strong> download to <code>Downloads\</code> first. Files added or changed elsewhere invalidate <code>MANIFEST.sha256</code>; regenerate it after you place verified files.</li>
+  </ul>
+
+  <h2>Legal sources for more content</h2>
+  <ul>
+    <li><strong>Kiwix / openZIM</strong> &mdash; <code>https://download.kiwix.org/zim/</code>: every ZIM has a <code>.torrent</code> URL beside it (append <code>.torrent</code>).</li>
+    <li><strong>Linux distributions</strong> &mdash; official torrent pages: Linux Mint, Ubuntu, Debian, Fedora, Arch, Kali and most others publish <code>.torrent</code>/magnet links on their download pages.</li>
+    <li><strong>Internet Archive</strong> &mdash; any public-domain/CC item: <code>https://archive.org/download/&lt;id&gt;/&lt;id&gt;_archive.torrent</code>, or the <em>BitTorrent</em> link on the item page (<code>collection:prelinger</code>, <code>librivoxaudio</code>, <code>gutenberg</code>, <code>FedFlix</code>, <code>nasa</code> are good starting points).</li>
+    <li><strong>OpenStreetMap</strong> &mdash; <code>https://planet.openstreetmap.org/</code> (planet PBF torrent); regional extracts from Geofabrik are HTTP only.</li>
+    <li><strong>Wikimedia dumps</strong> &mdash; <code>https://meta.wikimedia.org/wiki/Data_dump_torrents</code> lists torrents for XML dumps (verify against <code>dumps.wikimedia.org</code> checksums).</li>
+    <li><strong>Academic Torrents</strong> &mdash; <code>https://academictorrents.com/</code> hosts research datasets and dumps published by their authors.</li>
+    <li><strong>What not to use:</strong> public trackers that host copyrighted media/software/books without permission, and any magnet from an untrusted "search site". If you cannot identify the rights holder or licence, don't download it.</li>
+  </ul>
+
+  <h2>Security notes</h2>
+  <ul>
+    <li>Only open magnets/<code>.torrent</code> files from publishers or sources you trust. Torrent metadata can be crafted, and filenames can lie.</li>
+    <li>After any download, verify the publisher's checksum (SHA-256 for ISOs and ZIPs, SHA-1 for Wikimedia dumps, GPG where offered) before opening files.</li>
+    <li>Scan downloaded executables/archives with the on-drive scanners (<code>/Apps/EmsisoftEmergencyKit</code>, <code>/Apps/AdwCleaner</code>) &mdash; keep definitions current before going offline.</li>
+    <li>Do not run unknown scripts or installers from a download; on this drive prefer portable/zip tools.</li>
+  </ul>
+
+  <h2>About this snapshot</h2>
+  <ul>
+    <li>The catalogue was pinned <strong>2026-12-27</strong>. Each infohash and magnet was computed from the publisher's own <code>.torrent</code> file (SHA-1 of the bencoded <code>info</code> dictionary), so the magnet matches the official torrent &mdash; not a secondhand copy.</li>
+    <li>Versions are dated: Kiwix ZIMs, Linux ISOs and dumps move on. The source pages linked in the catalogue list newer files; refresh the list by re-fetching the publisher's <code>.torrent</code>.</li>
+    <li>The torrent clients are managed by the payload manifest and installed with <code>scripts\Update-EmergenCPortableTools.ps1 -Destination &lt;drive&gt;:\Torrents -Folder Torrents -Apply</code>; see <code>docs/torrents.md</code> in the EmergenC repository.</li>
+    <li>No copyrighted content is bundled in this folder &mdash; only the catalogue, launchers and unmodified open-source client packages.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content on this page and in <a href="Legal-Torrents.html">Legal-Torrents.html</a> is CC0-1.0. Third-party tools and torrents keep their own licences (recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository).</p>
+</body>
+</html>

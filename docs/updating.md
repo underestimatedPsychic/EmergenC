@@ -54,11 +54,12 @@ The orchestrator updates the manifest and staging only. Deploy to the drive with
 # /Apps folders (extract/reinstall portable apps from cache)
 .\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Apps -Apply
 
-# /Dev and /Printing tool platforms (extract/reinstall from cache; data dirs and launchers are preserved)
+# /Dev, /Printing and /Torrents tool platforms (extract/reinstall from cache; data dirs and launchers are preserved)
 .\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
 .\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Printing -Folder Printing -Apply
+.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Torrents -Folder Torrents -Apply
 
-# Other payload folders (ISO, AI, Kiwix, Recovery, ESP32, Maps, Radio, Docs)
+# Other payload folders (ISO, AI, Kiwix, Recovery, ESP32, Maps, Radio, Docs, Torrents content)
 .\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
 
 # Refresh checksums and verify
@@ -87,6 +88,7 @@ Items with no `updateCheck` recipe are listed under `Manual/no update check` wit
 - `emsisoft-emergency-kit`, `adwcleaner`, `sysinternals-suite` — evergreen URLs with no version string to compare; check the page or file metadata manually.
 - `dev-docset-python`, `dev-docset-nodejs`, `dev-docset-bash`, `dev-docset-cmake`, `dev-docset-sqlite` — rolling Dash/Zeal docset feeds without a versioned URL; re-pin the snapshot when a download fails its SHA-256 check.
 - `docs-rfc-*` — plain-text RFCs are static; add new RFCs by hand when needed.
+- `torrents-*` — repo-authored `content/Torrents/` files (README, catalogue, CSV, launchers); edit the content and re-stage. Catalogue entries (Kiwix ZIMs, ISOs, dumps) are dated snapshots refreshed by hand from publisher `.torrent` files.
 - `fieldops-emp-cisa-guidelines`, `fieldops-emp-commission-report` — static US Government PDFs with no versioned download URL; re-pin by hand if the publisher replaces the file.
 - `pending-pin` / `pending-selection` / `operator-supplied` items (SystemRescue, ESP32 tools/firmware, AI models, Windows ISO, the `/Vault` container) are skipped until pinned/selected.
 

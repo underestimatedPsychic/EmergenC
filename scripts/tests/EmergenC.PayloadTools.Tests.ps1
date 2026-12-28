@@ -37,7 +37,7 @@ Describe 'EmergenC.PayloadManifest.json' {
     }
 
     It 'targets only approved top-level folders' {
-        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing', 'Comms', 'Bench', 'Power', 'Mobility', 'FieldOps', 'Vault')
+        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing', 'Comms', 'Bench', 'Power', 'Mobility', 'FieldOps', 'Torrents', 'Vault')
         foreach ($item in $script:Manifest.items) {
             $top = ($item.folder -split '/')[0]
             $allowedTop | Should -Contain $top
@@ -879,5 +879,79 @@ Describe 'Domain packs (Comms, Bench, Power, Mobility, FieldOps, Docs/Index)' {
         }
         $fieldOpsReadme = Join-Path (Split-Path -Parent $script:ScriptsDir) 'content/FieldOps/README.html'
         (Get-Content -LiteralPath $fieldOpsReadme -Raw) | Should -Match 'EMP/README\.html'
+    }
+}
+Describe 'Torrents pack (Torrents)' {
+    BeforeAll {
+        $script:TorrentManifest = Get-Content -LiteralPath $script:ManifestPath -Raw | ConvertFrom-Json
+        $script:TorrentsRepoDir = Join-Path (Split-Path -Parent $script:ScriptsDir) 'content/Torrents'
+    }
+
+    It 'ships the README, catalogue, CSV and launchers as repo items' {
+        foreach ($name in @('README.html', 'Legal-Torrents.html', 'legal-torrents.csv', 'Start-Torrents.cmd', 'Get-Torrent.cmd')) {
+            $found = @($script:TorrentManifest.items | Where-Object { $_.status -eq 'repo' -and $_.folder -eq 'Torrents' -and $_.fileName -eq $name })
+            $found.Count | Should -Be 1
+        }
+    }
+
+    It 'pins qBittorrent Portable and aria2 with install plans and update checks' {
+        $qbt = @($script:TorrentManifest.items | Where-Object { $_.id -eq 'qbittorrent-portable' })
+        $qbt.Count | Should -Be 1
+        $qbt[0].folder | Should -Be 'Torrents'
+        $qbt[0].installType | Should -Be 'paf'
+        $qbt[0].targetFolder | Should -Be 'qBittorrent'
+        $qbt[0].launch | Should -Be 'qBittorrentPortable.exe'
+        $qbt[0].checksumSource | Should -Be 'publisher'
+        $qbt[0].updateCheck.type | Should -Be 'urlRegex'
+        $qbt[0].updateCheck.urlTemplate | Should -Match 'qBittorrentPortable_\{v\}\.paf\.exe$'
+
+        $aria = @($script:TorrentManifest.items | Where-Object { $_.id -eq 'aria2-windows' })
+        $aria.Count | Should -Be 1
+        $aria[0].folder | Should -Be 'Torrents'
+        $aria[0].installType | Should -Be 'zip'
+        $aria[0].stripRoot | Should -BeTrue
+        $aria[0].targetFolder | Should -Be 'aria2'
+        $aria[0].launch | Should -Be 'aria2c.exe'
+        $aria[0].updateCheck.type | Should -Be 'github'
+        $aria[0].updateCheck.repo | Should -Be 'aria2/aria2'
+    }
+
+    It 'lists verified legal torrents with magnet links and matching infohashes in the CSV' {
+        $csvPath = Join-Path $script:TorrentsRepoDir 'legal-torrents.csv'
+        $rows = @(Import-Csv -LiteralPath $csvPath)
+        $rows.Count | Should -BeGreaterOrEqual 30
+        foreach ($row in $rows) {
+            $row.infohash | Should -Match '^[0-9a-f]{40}$'
+            $row.magnet.StartsWith('magnet:?xt=urn:btih:' + $row.infohash) | Should -BeTrue
+            $row.sourcePage | Should -Match '^https://'
+            $row.license | Should -Not -BeNullOrEmpty
+            if ($row.torrentUrl) { $row.torrentUrl | Should -Match '^https://' }
+        }
+        $categories = @($rows | Select-Object -ExpandProperty category -Unique)
+        $categories | Should -Contain 'Kiwix ZIM'
+        $categories | Should -Contain 'Linux / BSD ISOs'
+        $categories | Should -Contain 'Internet Archive (public domain / CC)'
+    }
+
+    It 'keeps only legal-source hosts in the catalogue' {
+        $csvPath = Join-Path $script:TorrentsRepoDir 'legal-torrents.csv'
+        $rows = @(Import-Csv -LiteralPath $csvPath)
+        $allowedHosts = @(
+            'download.kiwix.org', 'linuxmint.com', 'www.linuxmint.com', 'releases.ubuntu.com', 'cdimage.debian.org',
+            'fedoraproject.org', 'torrent.fedoraproject.org', 'cdimage.kali.org', 'archlinux.org',
+            'planet.openstreetmap.org', 'academictorrents.com', 'archive.org'
+        )
+        foreach ($row in $rows) {
+            $allowedHosts | Should -Contain ([uri]$row.sourcePage).Host
+            if ($row.torrentUrl) { $allowedHosts | Should -Contain ([uri]$row.torrentUrl).Host }
+        }
+    }
+
+    It 'mentions the catalogue and legal-use notice in the README' {
+        $readme = Get-Content -LiteralPath (Join-Path $script:TorrentsRepoDir 'README.html') -Raw
+        $readme | Should -Match 'Legal-Torrents\.html'
+        $readme | Should -Match '(?i)legal use only'
+        $readme | Should -Match 'Start-Torrents\.cmd'
+        $readme | Should -Match 'Get-Torrent\.cmd'
     }
 }

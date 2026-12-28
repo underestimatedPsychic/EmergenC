@@ -44,6 +44,7 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 | `/Mobility` | Vehicle/bike pack: pre-trip checks, torque/fluids/service intervals, OBD-II code lookup, roadside procedures, route-file notes, Motor Vehicle Mechanics & Bicycles Q&A ZIMs |
 | `/FieldOps` | Medical/water/sanitation/food pack: water treatment + dosing calculator, sanitation & food storage, ration calculator, medical decision aids, NHS Medicines/Water/Food/Canning/Medical Sciences/Outdoors ZIMs; `/FieldOps/EMP` adds EMP & solar-storm protection (guide, printable quick cards, container test log, CISA guidelines + EMP Commission report PDFs) (see [emp-protection.md](emp-protection.md)) |
 | `/Docs/Index` | Offline knowledge index: RFC corpus + instructions for the local FTS5 docs search / MCP server |
+| `/Torrents` | BitTorrent client slice: qBittorrent Portable + aria2, catalogue of 36 verified legal torrents with magnets, guide and launchers (see [torrents.md](torrents.md)) |
 | `/Vault` | VeraCrypt container (default unmounted/locked); manifest entry is operator-supplied (see [domain-packs.md](domain-packs.md)) |
 | root | `MANIFEST.sha256` |
 
@@ -141,6 +142,7 @@ Scope confirmed: **hardware BoM + software/firmware**.
 | 9a | Offline map viewer | `Start-Maps.cmd` serves `/Maps` locally; MapLibre renders the PMTiles basemap and pan/zoom/cursor coordinates work offline |
 | 9b | CHIRP and radio load files | `CHIRP-Guide.html` opens; channel CSV files are valid in CHIRP on a Windows test machine (upload tested on radio if available) |
 | 9c | First aid, planning, phrases docs | `FirstAidCards.html`, `PlanningAids.html`, `EmergencyPhrases.html` open offline and print legibly |
+| 9d | Torrents pack and client | `/Torrents/README.html` and `Legal-Torrents.html` open offline (filter works, magnet/`.torrent` links present); `Start-Torrents.cmd` starts qBittorrent Portable; `Get-Torrent.cmd` prints usage / runs `aria2c --help`; `Downloads/` is operator scratch outside `MANIFEST.sha256` |
 | 10 | VeraCrypt default state | Container is locked until mounted |
 | 11 | Scratch-container header corruption + restore | Corrupted header restored from off-drive backup; data readable |
 | 12 | Target gate refusal cases | Internal/RAID/Storage Spaces/dynamic/multiple-USB refused |
