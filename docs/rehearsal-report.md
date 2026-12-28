@@ -62,19 +62,19 @@ If the 8-second window is missed, Hyper-V falls through to `Virtual Machine Boot
 
 | Item | State |
 |---|---|
-| Target disk | MBR; exFAT `Ventoy` 803.81 GB (794 GB free); `VTOYEFI` 32 MB; 150 GiB unallocated headroom; **191 files** + `MANIFEST.sha256` (191/191 verified) |
-| Not staged (10) | `veracrypt-portable`, `unsloth-studio-windows`, `llama-cpp-win-{cpu,vulkan,cuda,cudart}`, `kiwix-desktop-windows`, `wikipedia-en-all-maxi`, `medicine-zim`, `chirp-windows` |
-| Pending pin/selection (5) | `systemrescue-iso`, `esp32-toolchain`, `esp32-micropython`, `ai-model-cpu`, `ai-model-gpu` |
+| Target disk | MBR; exFAT `Ventoy` 803.81 GB (782.3 GB free); `VTOYEFI` 32 MB; 150 GiB unallocated headroom; **204 files** + `MANIFEST.sha256` (204/204 verified, 25-check verification Pass) |
+| Not staged (2) | `wikipedia-en-all-maxi` (119 GB — left for the Stage 8 write), `chirp-windows` (Cloudflare 403 — needs a browser download) |
+| Pending pin/selection | **none** — SystemRescue 13.04, esptool 5.7.0, MicroPython 1.29.0, Qwen3.5-4B Q4_K_M and Gemma 4 12B Q4_K_M pinned 2026-12-28 and copied to the drive |
 | Operator-supplied (2) | `windows-repair-iso`, `vault-container` |
 | VMs | `EmergenC-Test` — off, boot order restored to OS + Apps disks, Secure Boot On (`MicrosoftUEFICertificateAuthority`); `EmergenC-BIOS-Test` — off, no disk attached |
 | Host disk | back online as `D:` (Ventoy exFAT) |
 
 ## Still pending for a full Stage 7 pass
 
-- **B6–B8** — boot SystemRescue (pending pin) and the Windows repair ISO (operator-supplied); duplicate-entry check. (B5 Linux Mint: **passed**.)
-- **C1–C5** — offline-AI zero-network cold start: needs the AI models selected and `llama.cpp`/Unsloth staged.
-- **D1–D2, D5–D17** — Kiwix ZIMs (Wikipedia 119 GB, medicine), ESP32 tools, and the functional pass over the apps/docs/maps/Dev/Printing/domain packs/Torrents now present on the drive.
-- **E1–E6** — VeraCrypt container (creation belongs to Stage 9; scratch-container header test).
+- **B6–B8** — boot SystemRescue (now on the drive) and the Windows repair ISO (operator-supplied); duplicate-entry check. (B5 Linux Mint: **passed**.)
+- **C1–C5** — offline-AI zero-network cold start: `llama.cpp` (4 builds), Unsloth Studio and both GGUF models are now on the drive — needs a VM session with the network disconnected.
+- **D1–D2, D5–D17** — Kiwix ZIMs (Wikipedia 119 GB still not staged; the medicine ZIM and Kiwix Desktop are now on the drive), ESP32 tools (esptool + MicroPython now on the drive), and the functional pass over the apps/docs/maps/Dev/Printing/domain packs/Torrents present on the drive.
+- **E1–E6** — VeraCrypt container (VeraCrypt is now on the drive; container creation belongs to Stage 9; scratch-container header test).
 
 ## Gate
 
