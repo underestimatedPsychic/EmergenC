@@ -1,6 +1,6 @@
 # Stage 7 — Rehearsal Test Plan (VM with Disk Passthrough)
 
-Status: **IN PROGRESS — first rehearsal run 2026-12-27, extended 2026-12-28** (VM with disk passthrough): build A1–A5, boot B1–B6 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off), offline-AI C3 + C5 and guardrail F1–F7 pass; C1 **failed** (Unsloth Studio needs the internet once) so C2 is not reachable offline, C4 not run (VM has no GPU); content-dependent tests (B7–B8, D, E) pending. Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
+Status: **IN PROGRESS — rehearsal runs 2026-12-27/28** (VM with disk passthrough) plus the 2026-12-28 host passes: build A1–A5, boot B1–B6 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off), guardrail F1–F7, and offline AI C3/C4/C5 (CPU in the VM, CUDA + Vulkan on the host RTX 5060 Ti) pass; C1 **failed** (Unsloth Studio needs the internet once) so C2 is not reachable offline; D2/D5 partial (medicine ZIM opens but is unsearchable; `esptool` standalone verified with no board); **E blocked on one UAC prompt**; B7–B8 and the remaining D pass pending. Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
 
 Nothing in this plan is destructive to the host. All tests happen inside the VM with a virtual disk or a passed-through target disk.
 
@@ -64,11 +64,11 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 
 | # | Test | Expected | Result |
 |---:|---|---|---|
-| D1 | Kiwix Desktop opens Wikipedia ZIM; search works | Results return offline | |
-| D2 | Kiwix opens medicine ZIM | Works offline | |
+| D1 | Kiwix Desktop opens Wikipedia ZIM; search works | Results return offline | **Not run** — Wikipedia ZIM (119 GB) is not staged yet; search verified instead on the NHS Medicines A–Z ZIM (*paracetamol* → 117 hits, 2026-12-28) |
+| D2 | Kiwix opens medicine ZIM | Works offline | **Partial** — opens offline, lists the 12 PDF books, and *Open file* hands a PDF to the system reader (49 pages rendered); **search returns nothing** — the ZIM has no title index and its Xapian index is a 24 KB stub (see rehearsal-report Finding 13) |
 | D3 | Calibre/Thorium/SumatraPDF open a sample EPUB/PDF | Works offline | |
 | D4 | 7-Zip/VLC/LibreOffice launch | Works offline | |
-| D5 | `/ESP32` drivers + `esptool` run from exFAT | Launch/execute without install | |
+| D5 | `/ESP32` drivers + `esptool` run from exFAT | Launch/execute without install | **Pass (no board attached)** — `esptool.exe version` → `esptool v5.7.0` standalone from the extracted zip (no Python, no network); `--port COM1 chip-id` reached the serial stack and reported *Failed to connect to Espressif device: No serial data received*. A real `chip-id`/`flash-id` needs an ESP32 on a COM port; zips/bin SHA-256 match the manifest |
 | D6 | `/Maps/Start-Maps.cmd` serves `/Maps` offline; MapLibre viewer renders `world_z5.pmtiles`; pan/zoom/cursor works with network disconnected | Map renders; controls/coordinates work; only localhost requests | |
 | D7 | Regional map extract (`New-EmergenCMap.ps1`) opens in `/Maps` viewer | Region renders at expected zoom; local checksum verifies | |
 | D8 | `/Docs/FirstAidCards.html`, `PlanningAids.html`, `EmergencyPhrases.html` open offline and print | Content readable; print layout fits | |
@@ -78,7 +78,7 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 | D12 | `/Printing/Start-Here.cmd` opens the index; each `Start-*.cmd` launches its app (`OpenSCAD\Start-OpenSCAD.cmd`, `OrcaSlicer\Start-OrcaSlicer.cmd`, `FreeCAD\Start-FreeCAD.cmd`, `MeshLab\Start-MeshLab.cmd`, `Blender-4.5`/`5.3` launchers) with the network disconnected | Apps start; settings/caches land under each app's `data`/`data_dir` folder on the drive; no new `%APPDATA%` folders (registry-only prefs for OpenSCAD/MeshLab accepted) | |
 | D13 | `OpenSCAD\openscad.com -o out.stl Models\spacer_washer.scad` renders STL offline; `include <BOSL2/std.scad>` resolves; a model loads in OrcaSlicer and slices with a saved printer profile; `Models\tolerance_gauge.scad` prints a pin/hole fit | STL produced; BOSL2 found without `OPENSCADPATH`; G-code exports to SD card | |
 | D14 | Each new domain folder's `README.html` opens offline; the calculators work offline (`Comms/Antenna-Calculator.html`, `Power/Circuit-Calc.html`, `FieldOps/Water-Treatment.html`, `FieldOps/FieldOps-Reference.html` ration, `Mobility/OBD-II-Codes.html` filter) | Pages render; numbers update; no network requests | |
-| D15 | Kiwix opens the new ZIMs (`/Comms`, `/Bench`, `/Mobility`, `/FieldOps`) and searches return results offline; `python Dev\Reference\rag\mcp-docs-server.py --stats` lists the new corpora and `--search "torque spec"` / `"water treatment"` return hits | ZIMs open/search; the docs index rebuilds with rfc + authored corpora and the MCP search returns results | |
+| D15 | Kiwix opens the new ZIMs (`/Comms`, `/Bench`, `/Mobility`, `/FieldOps`) and searches return results offline; `python Dev\Reference\rag\mcp-docs-server.py --stats` lists the new corpora and `--search "torque spec"` / `"water treatment"` return hits | ZIMs open/search; the docs index rebuilds with rfc + authored corpora and the MCP search returns results | **Partial** — the 11 ZIMs were copied to the drive 2026-12-28 (they had been staged but never copied); the NHS Medicines ZIM search verified (*paracetamol*, 117 hits). The Stack Exchange / water / food prep / USDA ZIMs still need a search pass; the MCP server `--stats`/`--search` pass was done at build time (2026-12-27) |
 | D16 | `/FieldOps/EMP/README.html` opens and links the guide, the quick cards and both PDFs; the PDFs open in SumatraPDF offline; `EMP-Quick-Cards.html` prints as a two-column card grid; the container test procedure (phone call + weather radio on a Baofeng) is performed on one container and logged in the CSV | Pages render; both PDFs readable; print layout intact; log row written; the container test with the lid closed silences the receiver or the phone call fails to connect | |
 | D17 | `/Torrents/README.html` and `Legal-Torrents.html` open offline; the catalogue filter finds `wikipedia`, `mint`, `water`; magnet links are `magnet:?xt=urn:btih:…`; `Start-Torrents.cmd` launches qBittorrent Portable from the drive (first-run legal notice, settings in the drive folder, no AppData); `Get-Torrent.cmd` prints usage and `aria2c --help` works; with a network connection a small torrent (e.g. `ia-amusements-in-math`, 15 MB) downloads to `Downloads/` and seeds, then is moved and `MANIFEST.sha256` regenerated | Pages render; filter narrows rows; client starts from the drive; aria2 reports 1.37.0; optional network download verifies and seeds | |
 
@@ -88,9 +88,9 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 |---:|---|---|---|
 | E1 | Fresh container is **unmounted/locked by default** | Drive letter not present until mounted | |
 | E2 | Mount container with passphrase, read/write test file, unmount | Data persists | |
-| E3 | **Scratch container:** update volume header backup off-drive | Header backup file created off the drive | |
-| E4 | **Scratch container:** deliberately corrupt volume header (e.g. overwrite header bytes on a copy) | Container fails to open | |
-| E5 | **Scratch container:** restore header from off-drive backup | Container opens; test data readable | |
+| E3 | **Scratch container:** update volume header backup off-drive | Header backup file created off the drive | **Blocked** — mounting needs the VeraCrypt driver (elevation); the UAC prompt was declined twice on 2026-12-28 |
+| E4 | **Scratch container:** deliberately corrupt volume header (e.g. overwrite header bytes on a copy) | Container fails to open | **Blocked** — same elevation dependency |
+| E5 | **Scratch container:** restore header from off-drive backup | Container opens; test data readable | **Blocked** — same elevation dependency |
 | E6 | Confirm the real vault was never touched by E3–E5 | Real container hash unchanged | |
 
 ### F. Guardrails & Integrity

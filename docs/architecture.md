@@ -81,7 +81,7 @@ Exact files confirmed in Stage 6 from the Kiwix index (sizes observed 2026-12-23
 | Wikipedia with images (confirmed tier) | `wikipedia_en_all_maxi_2026-08.zim` | 119 G | Wikimedia CC BY-SA 4.0 / GFDL — keep attribution |
 | Wikipedia no-pictures (fallback) | `wikipedia_en_all_nopic_2026-06.zim` | 49 G | same |
 | Wikipedia intro-only (fallback) | `wikipedia_en_all_mini_2026-09.zim` | 13 G | same |
-| Medicine (WikiMed via zimgit) | `zimgit-medicine_en_2024-08.zim` | 67 M | verify at download |
+| Medical Library (zimgit — 12 PDF books, no search index; not WikiMed) | `zimgit-medicine_en_2024-08.zim` | 67 M | verify at download |
 | Wiktionary / Wikivoyage / Wikibooks / Stack Exchange / Gutenberg | from Kiwix library index | varies | per-ZIM, preserve notices |
 
 - **First aid / survival:** Kiwix medical content plus public-domain/open-licensed government reference documents (e.g. FEMA/CDC). Do not assume Red Cross or commercial publisher material is redistributable — verify each item and record source/license.
