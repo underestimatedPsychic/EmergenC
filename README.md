@@ -13,12 +13,12 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 | 0 — Standalone repository | done |
 | 1 — Safety contract, scope, licensing | done |
 | 2 — Read-only inventory | done — [docs/inventory-summary.md](docs/inventory-summary.md) |
-| 3 — Media acquisition | **ordered** — 1 TB Verbatim Pocket USB 3.2 Gen2 on order; 32 GB trial smoke test done — [docs/media.md](docs/media.md) |
+| 3 — Media acquisition | **done** — 1 TB Verbatim Portable SSD connected 2026-12-27 (953.87 GiB, UASP), target gate **Allowed**; 32 GB trial smoke test done 2026-12-24 — [docs/media.md](docs/media.md) |
 | 4 — Architecture specification | done — [docs/architecture.md](docs/architecture.md) |
 | 5 — Guardrail and verification harness | done — `scripts/` + 19 passing Pester tests |
 | 6 — Payload assembly | **`/Apps` portable set expanded to 27 items — pinned, verified, host pre-checked and offline-VM confirmed 2026-12-25/26; `/Maps`, `/Radio`, `/Docs`, and `/Dev` (VS Code + toolchains + offline reference) content added 2026-12-26; `/Printing` 3D printing tools and models added 2026-12-27; `/Comms`, `/Bench`, `/Power`, `/Mobility`, `/FieldOps`, `/Docs/Index` and `/Recovery` domain packs (11 ZIMs, Meshtastic firmware, RFC corpus, 22 authored guides) added 2026-12-27; `/FieldOps/EMP` EMP & solar-storm protection pack (guide, printable quick cards, container test log, CISA guidelines + EMP Commission report) added 2026-12-27; `/Torrents` BitTorrent pack (qBittorrent Portable + aria2, 36-torrent legal magnet catalogue, guide and launchers) added 2026-12-27**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) · [docs/offline-content.md](docs/offline-content.md) · [docs/dev-platform.md](docs/dev-platform.md) · [docs/offline-3d-printing.md](docs/offline-3d-printing.md) · [docs/domain-packs.md](docs/domain-packs.md) · [docs/emp-protection.md](docs/emp-protection.md) · [docs/torrents.md](docs/torrents.md) |
-| 7 — Rehearsal (VM, disk passthrough) | **blocked** — needs target media; 32 GB Ventoy smoke test passed 2026-12-24 — [docs/test-plan.md](docs/test-plan.md) |
-| 8 — Final target write | **blocked** — destructive gate, requires media + explicit approval |
+| 7 — Rehearsal (VM, disk passthrough) | **next** — target media now present; 32 GB Ventoy smoke test passed 2026-12-24 — [docs/test-plan.md](docs/test-plan.md) |
+| 8 — Final target write | **blocked** — destructive gate, requires Stage 7 + explicit approval |
 | 9–10 — Post-install and handover | **blocked** — follow Stage 8 |
 
 Repository is **public** at <https://github.com/underestimatedPsychic/EmergenC>. Original repository content is released under **CC0 1.0 Universal**; third-party software and content keep their own licenses.
