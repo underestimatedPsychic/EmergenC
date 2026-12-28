@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC EMP &amp; Solar Storm Protection</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>EMP &amp; Solar Storm Protection</h1>
+  <p class="sub">Keeping the drive, the tools on it and the electronics around you working through a high-altitude EMP, a severe solar storm, or an ordinary surge. Planning reference &mdash; not a certification; follow official instructions in a real event.</p>
+
+  <div class="notice">
+    <strong>Read the main guide before you need it.</strong> A nuclear EMP arrives with a nuclear detonation &mdash; blast and radiation are the immediate dangers, and nothing here protects a person. These pages are about keeping your <em>equipment</em> working so you can recover afterwards. No improvised container is certified.
+  </div>
+
+  <h2>What is in this folder</h2>
+  <table>
+    <tr><th>File</th><th>What it is</th><th>Open with</th></tr>
+    <tr><td><code>EMP-Protection.html</code></td><td><strong>Start here.</strong> The full guide: threats (E1/E2/E3, solar storms, lightning), the three rules, Faraday container options to avoid, how to build and test a container, what to protect in this kit device by device, before/during/after checklists, verifying the drive afterwards, space-weather scales, myths, limits and sources.</td><td>Any browser</td></tr>
+    <tr><td><code>EMP-Quick-Cards.html</code></td><td>Eight printable cards: threats, the rules, container check, container test, elevated-threat checklist, during/after sequence, kit checklist, verify-the-drive. <strong>Print these and keep them outside the shield.</strong></td><td>Any browser (print)</td></tr>
+    <tr><td><code>EMP-container-test-log.csv</code></td><td>Log for container tests: date, container, method, station, open/closed result, pass, notes.</td><td>Text editor / spreadsheet</td></tr>
+    <tr><td><code>cisa-emp-protection-resilience-guidelines-2019.pdf</code></td><td>CISA (US DHS), <em>EMP Protection and Resilience Guidelines for Critical Infrastructure and Equipment</em> (2019) &mdash; protection levels 1&ndash;4, SPDs, shielding, grounding.</td><td>SumatraPDF (<code>/Apps</code>)</td></tr>
+    <tr><td><code>emp-commission-report-critical-national-infrastructures-2008.pdf</code></td><td><em>Report of the Commission to Assess the Threat to the United States from Electromagnetic Pulse (EMP) Attack &mdash; Critical National Infrastructures</em> (2008) &mdash; why long outages happen.</td><td>SumatraPDF (<code>/Apps</code>)</td></tr>
+  </table>
+
+  <h2>Quick start</h2>
+  <ol>
+    <li><strong>Open</strong> <code>EMP-Protection.html</code> &mdash; read 1&ndash;3. The whole plan is three rules: <strong>shield</strong>, <strong>disconnect</strong>, <strong>redundancy</strong>.</li>
+    <li><strong>Get a container:</strong> a steel ammo can (metal-to-metal lid), a steel bin with a tight lid, a metal toolbox, or a quality shielded bag. No microwave, no single layer of foil, no rubber-gasket lid left as it comes.</li>
+    <li><strong>Build and test it</strong> (guide &sect;3&ndash;4): phone call + weather radio with the lid closed; log it in the CSV.</li>
+    <li><strong>Store</strong> the drive unplugged inside, and a second copy in a second container somewhere else.</li>
+    <li><strong>Print</strong> <code>EMP-Quick-Cards.html</code> and <code>/Recovery/Restore-Runbook.md</code> and keep them outside the shield.</li>
+    <li><strong>Rehearse</strong> the checksum check now (guide &sect;7) so that verifying the drive after an event is routine.</li>
+  </ol>
+
+  <h2>Container options at a glance</h2>
+  <table>
+    <tr><th>Works</th><th>Only as a backup</th><th>Does not work</th></tr>
+    <tr>
+      <td>Steel ammo can (bare metal at the seam), steel drum/bin with tight lid, metal toolbox/cabinet/cookie tin, quality shielded bag, nested boxes</td>
+      <td>Many tight layers of foil pressed flat, inside a metal tin</td>
+      <td>Microwave oven, painted/anodised box, rubber-gasket lid left as-is, one foil layer, any container with a charger/cable/antenna/earth wire leaving it, a grounded portable container</td>
+    </tr>
+  </table>
+
+  <h2>Related pages on this drive</h2>
+  <ul>
+    <li><code>/FieldOps/FieldOps-Reference.html</code> &mdash; water, food, sanitation, medical planning (the outage may last days to weeks).</li>
+    <li><code>/FieldOps/README.html</code> &mdash; the rest of the FieldOps pack.</li>
+    <li><code>/Recovery/Restore-Runbook.md</code> &mdash; verify and restore the drive; vault unlocking.</li>
+    <li><code>/Comms/Comms-Reference.html</code> &mdash; radios, antennas, band plans (and the antenna-off rule).</li>
+    <li><code>/Power/Power-Reference.html</code> &mdash; solar/battery/generator sizing for the outage.</li>
+  </ul>
+
+  <h2>Notes and caveats</h2>
+  <ul>
+    <li>No household test measures shielding effectiveness; the phone and weather-radio checks catch obvious leaks (painted seams, rubber gaskets, a cable left in) and nothing more.</li>
+    <li>Standards the professionals use &mdash; MIL-STD-188-125-1 and IEC 61000-5-10 &mdash; are not shipped here (copyright/procurement); the CISA PDF summarizes the levels and measures.</li>
+    <li>The two PDFs are US Government publications; the guide and cards are original EmergenC content (CC0-1.0). Licences are recorded in <code>THIRD_PARTY.md</code> in the repository.</li>
+    <li>Space-weather alerts (NOAA SWPC scales) need the internet; when you are online, a G4/G5 watch is the trigger for the &ldquo;elevated threat&rdquo; checklist. An EMP gives no warning &mdash; routine shielded storage is the point.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content on this page and the EMP pages is CC0-1.0. Planning aid &mdash; no warranty; verify critical decisions and follow official instructions.</p>
+</body>
+</html>

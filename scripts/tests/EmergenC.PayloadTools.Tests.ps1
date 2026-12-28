@@ -864,4 +864,20 @@ Describe 'Domain packs (Comms, Bench, Power, Mobility, FieldOps, Docs/Index)' {
             $found.Count | Should -Be 1
         }
     }
+
+    It 'ships the FieldOps/EMP pack with its authored pages and the two official PDFs' {
+        foreach ($name in @('README.html', 'EMP-Protection.html', 'EMP-Quick-Cards.html', 'EMP-container-test-log.csv')) {
+            $found = @($script:DomManifest.items | Where-Object { $_.status -eq 'repo' -and $_.folder -eq 'FieldOps/EMP' -and $_.fileName -eq $name })
+            $found.Count | Should -Be 1
+        }
+        $pdfs = @($script:DomManifest.items | Where-Object { $_.status -eq 'pinned' -and $_.folder -eq 'FieldOps/EMP' -and $_.fileName -like '*.pdf' })
+        $pdfs.Count | Should -Be 2
+        foreach ($pdf in $pdfs) {
+            $pdf.url | Should -Match '^https://'
+            $pdf.sha256 | Should -Match '^[0-9a-f]{64}$'
+            $pdf.checksumSource | Should -Be 'computed-at-pin'
+        }
+        $fieldOpsReadme = Join-Path (Split-Path -Parent $script:ScriptsDir) 'content/FieldOps/README.html'
+        (Get-Content -LiteralPath $fieldOpsReadme -Raw) | Should -Match 'EMP/README\.html'
+    }
 }

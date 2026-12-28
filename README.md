@@ -16,7 +16,7 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 | 3 — Media acquisition | **ordered** — 1 TB Verbatim Pocket USB 3.2 Gen2 on order; 32 GB trial smoke test done — [docs/media.md](docs/media.md) |
 | 4 — Architecture specification | done — [docs/architecture.md](docs/architecture.md) |
 | 5 — Guardrail and verification harness | done — `scripts/` + 19 passing Pester tests |
-| 6 — Payload assembly | **`/Apps` portable set expanded to 27 items — pinned, verified, host pre-checked and offline-VM confirmed 2026-12-25/26; `/Maps`, `/Radio`, `/Docs`, and `/Dev` (VS Code + toolchains + offline reference) content added 2026-12-26; `/Printing` 3D printing tools and models added 2026-12-27; `/Comms`, `/Bench`, `/Power`, `/Mobility`, `/FieldOps`, `/Docs/Index` and `/Recovery` domain packs (11 ZIMs, Meshtastic firmware, RFC corpus, 22 authored guides) added 2026-12-27**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) · [docs/offline-content.md](docs/offline-content.md) · [docs/dev-platform.md](docs/dev-platform.md) · [docs/offline-3d-printing.md](docs/offline-3d-printing.md) · [docs/domain-packs.md](docs/domain-packs.md) |
+| 6 — Payload assembly | **`/Apps` portable set expanded to 27 items — pinned, verified, host pre-checked and offline-VM confirmed 2026-12-25/26; `/Maps`, `/Radio`, `/Docs`, and `/Dev` (VS Code + toolchains + offline reference) content added 2026-12-26; `/Printing` 3D printing tools and models added 2026-12-27; `/Comms`, `/Bench`, `/Power`, `/Mobility`, `/FieldOps`, `/Docs/Index` and `/Recovery` domain packs (11 ZIMs, Meshtastic firmware, RFC corpus, 22 authored guides) added 2026-12-27; `/FieldOps/EMP` EMP & solar-storm protection pack (guide, printable quick cards, container test log, CISA guidelines + EMP Commission report) added 2026-12-27**; remaining payload pending — [docs/payload.md](docs/payload.md) · [docs/portable-apps.md](docs/portable-apps.md) · [docs/offline-content.md](docs/offline-content.md) · [docs/dev-platform.md](docs/dev-platform.md) · [docs/offline-3d-printing.md](docs/offline-3d-printing.md) · [docs/domain-packs.md](docs/domain-packs.md) · [docs/emp-protection.md](docs/emp-protection.md) |
 | 7 — Rehearsal (VM, disk passthrough) | **blocked** — needs target media; 32 GB Ventoy smoke test passed 2026-12-24 — [docs/test-plan.md](docs/test-plan.md) |
 | 8 — Final target write | **blocked** — destructive gate, requires media + explicit approval |
 | 9–10 — Post-install and handover | **blocked** — follow Stage 8 |
@@ -56,7 +56,7 @@ Key rules:
 | `scripts/Test-EmergenCRepoPrivacy.ps1` | No | Blocks tracked inventory/logs/payload paths, vault material, and disk serials |
 | `scripts/EmergenC.PayloadManifest.json` | — | Approved payload list (URLs, checksums, licenses) |
 
-Tests: `Invoke-Pester -Path .\scripts\tests` (64 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
+Tests: `Invoke-Pester -Path .\scripts\tests` (65 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
 
 ## Documents
 
@@ -72,6 +72,7 @@ Tests: `Invoke-Pester -Path .\scripts\tests` (64 passing). Privacy guard runs vi
 - [docs/dev-platform.md](docs/dev-platform.md) — `/Dev` development platform: portable VS Code, PowerShell, Python, Git, Node.js, .NET SDK, w64devkit + CMake, Zeal docsets, offline docs, offline VSIX bundle, and the local docs-search MCP server.
 - [docs/offline-3d-printing.md](docs/offline-3d-printing.md) — `/Printing` 3D printing slice: OpenSCAD + BOSL2, FreeCAD, OrcaSlicer, MeshLab, Blender 4.5 LTS + 5.3, parametric OpenSCAD models, printing field guide, portable launchers.
 - [docs/domain-packs.md](docs/domain-packs.md) — `/Comms` (RF/radio/telemetry), `/Bench` (electronics repair), `/Power` (solar/battery/thermal), `/Mobility` (vehicle/bike), `/FieldOps` (water/sanitation/food/medical), `/Docs/Index` (RFC + local search index), `/Recovery` continuity runbooks and the `operator-supplied` `/Vault`.
+- [docs/emp-protection.md](docs/emp-protection.md) — `/FieldOps/EMP`: EMP & solar-storm protection guide, printable quick cards, Faraday container build/test log, CISA guidelines and EMP Commission report PDFs.
 - [docs/updating.md](docs/updating.md) — update orchestrator: check upstream versions, select updates, re-pin and stage.
 - [docs/portable-apps.md](docs/portable-apps.md) — `/Apps` inventory, sourcing policy, proposed shortlist, smoke-test results.
 - [docs/test-plan.md](docs/test-plan.md) — Stage 7 rehearsal checklist.

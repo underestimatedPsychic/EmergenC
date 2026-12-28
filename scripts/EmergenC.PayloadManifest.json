@@ -3058,7 +3058,7 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/FieldOps/README.html",
-      "sha256": "7b2548fd189af403129e33e13ac822b305e358500d548e2a4efaafeb34543d0e",
+      "sha256": "3d53bd02cc2e81360b2265a9131f1c7ce29032b27100fb602a6a999cca076fb0",
       "sizeMb": 0.01,
       "license": "CC0-1.0",
       "status": "repo"
@@ -3146,6 +3146,80 @@
       "license": "operator-supplied (encrypted container)",
       "status": "operator-supplied",
       "notes": "VeraCrypt file container holding personal documents; created and maintained by the operator. Never downloaded or stored in the repo."
+    },
+    {
+      "id": "fieldops-emp-readme",
+      "folder": "FieldOps/EMP",
+      "fileName": "README.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/FieldOps/EMP/README.html",
+      "sha256": "80f730e659404ad7600f7828b916a2f13a3f191547d20eacc1562d2a40dc9266",
+      "sizeMb": 0.01,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "fieldops-emp-protection",
+      "folder": "FieldOps/EMP",
+      "fileName": "EMP-Protection.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/FieldOps/EMP/EMP-Protection.html",
+      "sha256": "d42d9b4668f6668f6c4d057936ad204e94a13d58d58190b9ede91c090ffae0ec",
+      "sizeMb": 0.03,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "fieldops-emp-quick-cards",
+      "folder": "FieldOps/EMP",
+      "fileName": "EMP-Quick-Cards.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/FieldOps/EMP/EMP-Quick-Cards.html",
+      "sha256": "de1dc44030c2e7aa7b31f393688919af544cef365916cfa7428ae40e983628ed",
+      "sizeMb": 0.01,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "fieldops-emp-container-test-log",
+      "folder": "FieldOps/EMP",
+      "fileName": "EMP-container-test-log.csv",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/FieldOps/EMP/EMP-container-test-log.csv",
+      "sha256": "657fcaf01354c2c683ca4efc638f7dfc11bc802e5a77272c50f3c947d1374a1f",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "fieldops-emp-cisa-guidelines",
+      "folder": "FieldOps/EMP",
+      "fileName": "cisa-emp-protection-resilience-guidelines-2019.pdf",
+      "version": "2019",
+      "url": "https://www.cisa.gov/sites/default/files/publications/19_0307_CISA_EMP-Protection-Resilience-Guidelines.pdf",
+      "sha256": "6cc16f4ca6751f44e96037492de6c107650501f626b76bf5e088057c8f5288ba",
+      "sizeMb": 6.69,
+      "license": "US Government work (public domain in the US per 17 U.S.C. 105)",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "CISA (US DHS), Electromagnetic Pulse (EMP) Protection and Resilience Guidelines for Critical Infrastructure and Equipment, February 2019. Open with SumatraPDF (/Apps). No publisher checksum published; SHA-256 computed at pin time."
+    },
+    {
+      "id": "fieldops-emp-commission-report",
+      "folder": "FieldOps/EMP",
+      "fileName": "emp-commission-report-critical-national-infrastructures-2008.pdf",
+      "version": "2008",
+      "url": "https://tile.loc.gov/storage-services/master/gdc/gdcebookspublic/20/25/68/23/18/2025682318/2025682318.pdf",
+      "sha256": "7a40e1194d74610f52fdb14a90524777d25a64b9b91e92ceb39103433ab75d81",
+      "sizeMb": 7.26,
+      "license": "US Government work (public domain in the US per 17 U.S.C. 105)",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "Report of the Commission to Assess the Threat to the United States from Electromagnetic Pulse (EMP) Attack: Critical National Infrastructures, 2008 (US Government Printing Office). Open with SumatraPDF (/Apps). No publisher checksum published; SHA-256 computed at pin time."
     }
   ]
 }

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC EMP &amp; Solar Storm Quick Cards</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.35; }
+    h1 { margin: 0 0 4px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #444; border-radius: 6px; padding: 10px 12px; page-break-inside: avoid; break-inside: avoid; }
+    .card h2 { font-size: 15px; margin: 0 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 4px; }
+    .card ol, .card ul { margin: 4px 0 0 18px; padding: 0; }
+    .card li { margin: 2px 0; }
+    .card table { border-collapse: collapse; width: 100%; margin: 4px 0 0; }
+    .card th, .card td { border: 1px solid #999; padding: 2px 5px; text-align: left; vertical-align: top; font-size: 12px; }
+    .card th { background: #f0f0f0; }
+    .call { font-weight: 700; color: #a00; }
+    .note { font-size: 12px; color: #444; margin-top: 6px; }
+    .local { border: 2px dashed #666; border-radius: 6px; padding: 8px 10px; margin: 0 0 14px; }
+    .local div { margin: 6px 0; }
+    .line { display: inline-block; min-width: 220px; border-bottom: 1px solid #333; }
+    .box { display: inline-block; width: 11px; height: 11px; border: 1px solid #333; vertical-align: -1px; margin-right: 4px; }
+    @media print { body { margin: 0; font-size: 10.5pt; } .grid { grid-template-columns: 1fr 1fr; } a { color: inherit; text-decoration: none; } }
+  </style>
+</head>
+<body>
+  <h1>EmergenC EMP &amp; Solar Storm Quick Cards</h1>
+  <p class="sub">Print, cut out, keep one copy outside the shield. Full detail and sources: <code>EMP-Protection.html</code> in this folder.</p>
+
+  <div class="notice">
+    <strong>This protects equipment, not people.</strong> A nuclear EMP arrives with a nuclear detonation: get inside a substantial building, away from windows, and follow official instructions. These cards are a planning aid, not a certification &mdash; the household tests below only catch obvious leaks.
+  </div>
+
+  <div class="local">
+    <div><strong>Our shielded containers are kept at:</strong> <span class="line" style="min-width: 380px"></span></div>
+    <div><strong>Backup copy (different place):</strong> <span class="line" style="min-width: 380px"></span></div>
+    <div><strong>Local weather/emergency radio frequency:</strong> <span class="line"></span> <strong>Station:</strong> <span class="line"></span></div>
+  </div>
+
+  <div class="grid">
+
+    <section class="card">
+      <h2>1. Threats in 30 seconds</h2>
+      <table>
+        <tr><th>Threat</th><th>What it does</th></tr>
+        <tr><td><strong>E1</strong> (fast pulse)</td><td>ns&ndash;&micro;s field. Enters through antennas, cables, traces. Kills electronics with attached wires.</td></tr>
+        <tr><td><strong>E2</strong> (medium)</td><td>&micro;s&ndash;ms, like nearby lightning; comes in along cables.</td></tr>
+        <tr><td><strong>E3</strong> (slow)</td><td>s&ndash;min geomagnetic pulse. Drives current in long lines &rarr; grid blackout for days to weeks.</td></tr>
+        <tr><td><strong>Solar storm</strong> (CME)</td><td>Natural E3. Gives hours&ndash;days warning; grid outage; HF blackout near the flare.</td></tr>
+        <tr><td><strong>Lightning</strong></td><td>Frequent, local. Unplug; surge strips help a little.</td></tr>
+      </table>
+      <p class="note">Fast pulse = wires and antennas. Slow pulse = the grid.</p>
+    </section>
+
+    <section class="card">
+      <h2>2. The three rules</h2>
+      <ol>
+        <li><strong>SHIELD</strong> &mdash; a continuous metal container, metal-to-metal joints, lid closed.</li>
+        <li><strong>DISCONNECT</strong> &mdash; no cable, charger, antenna or earth wire leaves it. Device off.</li>
+        <li><strong>REDUNDANCY</strong> &mdash; drive and backup in <em>two</em> containers, <em>two</em> places. Paper copy outside.</li>
+      </ol>
+      <p class="note">These are the whole plan. Everything else is detail.</p>
+    </section>
+
+    <section class="card">
+      <h2>3. Is my container any good?</h2>
+      <ul>
+        <li><strong>Works:</strong> steel ammo can (metal-to-metal!), steel bin with tight lid, metal toolbox, steel cabinet, quality shielded bag, nested boxes.</li>
+        <li><strong>Only a backup:</strong> many tight layers of foil inside a tin.</li>
+        <li><strong>Does not work:</strong> microwave oven, painted/anodised box, rubber-gasket lid left as-is, single foil layer, any box with a wire leaving it.</li>
+      </ul>
+      <p class="note">Leave portable containers <strong>floating</strong> &mdash; do not run a ground wire to them.</p>
+    </section>
+
+    <section class="card">
+      <h2>4. Container test (2 minutes)</h2>
+      <ol>
+        <li><strong>Phone:</strong> put a working phone inside, close and latch. Call it from another phone. Ringing = leak.</li>
+        <li><strong>Weather radio:</strong> put a handheld tuned to a NOAA weather station (162.400&ndash;162.550&nbsp;MHz) or a clear distant station inside. Note the volume with the lid open; close the lid. Silence or much weaker = pass.</li>
+        <li>Fix leaks: bare metal at the seam, conductive gasket or foil tape, tighter latch. Retest.</li>
+        <li>Write date, container, method, station/frequency, open vs closed result in <code>EMP-container-test-log.csv</code>.</li>
+      </ol>
+      <p class="note">Qualitative only &mdash; it catches obvious leaks, not everything.</p>
+    </section>
+
+    <section class="card">
+      <h2>5. Elevated threat &mdash; do now</h2>
+      <p class="note">Nuclear warning, G3+ space-weather watch, or an actual alert.</p>
+      <ol>
+        <li><strong>Charge first:</strong> laptop, phones, power banks, radio batteries. Fill fuel.</li>
+        <li><strong>Antennas off</strong> every radio. Unplug chargers and USB leads.</li>
+        <li>Shut devices down; into the container; lid sealed.</li>
+        <li>Unplug what cannot be shielded: wall chargers, Ethernet, phone line, desktop, printer.</li>
+        <li>Keep one battery radio <em>outside</em> the shield for news.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>6. During and after</h2>
+      <p class="note"><strong>During:</strong> keep containers closed &mdash; multiple pulses are possible. No wall power, no charging. Battery radio on. Phone in airplane mode.</p>
+      <p><strong>After &mdash; first hour:</strong></p>
+      <ol>
+        <li>Wait for the event to pass; look for smoke, scorch, tripped breakers.</li>
+        <li>Test on battery, in order: power bank &rarr; phone &rarr; laptop &rarr; drive &rarr; radios.</li>
+        <li>Never plug a suspect device or charger into a good one.</li>
+        <li>Verify the drive against <code>MANIFEST.sha256</code> (card 8).</li>
+        <li>Recharge only from trusted sources: solar, vehicle, generator, power bank.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>7. What goes in the box</h2>
+      <ul>
+        <li><span class="box"></span> EmergenC drive &mdash; <em>and the second copy in the other box</em></li>
+        <li><span class="box"></span> Laptop / tablet (unplugged, shut down)</li>
+        <li><span class="box"></span> Phone, chargers &mdash; unplugged</li>
+        <li><span class="box"></span> Radios, <strong>antennas removed</strong>, spare radio battery</li>
+        <li><span class="box"></span> Arduino / ESP32 boards, leads, in a static bag</li>
+        <li><span class="box"></span> Charge controller, small inverter, power bank, spare cells</li>
+        <li><span class="box"></span> Desiccant, padding, label on the outside</li>
+      </ul>
+      <p class="note">Leave out food, water, fuel, tools, first aid. No magnets or speakers near the drive. Printers and desktops: unplug, don't shield.</p>
+    </section>
+
+    <section class="card">
+      <h2>8. Verify the drive after an event</h2>
+      <ol>
+        <li>Open PowerShell. Compare one file with the manifest:
+          <br /><code>Get-FileHash -Algorithm SHA256 E:\Docs\FirstAidCards.html</code>
+          <br /><code>Select-String 'FirstAidCards' E:\MANIFEST.sha256</code></li>
+        <li>Hashes must match exactly. Mismatch or missing &rarr; restore from the other copy (<code>/Recovery/Restore-Runbook.md</code>).</li>
+        <li>Drive won't mount? Try another port, cable, machine. <strong>Do not format or repartition.</strong></li>
+      </ol>
+      <p class="note">Laptop dead? The drive works on any Windows PC and can boot its ISOs through Ventoy.</p>
+    </section>
+
+  </div>
+
+  <p class="sub" style="margin-top:16px">Original EmergenC content (CC0-1.0). Read <code>EMP-Protection.html</code> for sources, the CISA guidelines and the EMP Commission report.</p>
+</body>
+</html>

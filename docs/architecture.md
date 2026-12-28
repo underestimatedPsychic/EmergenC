@@ -42,7 +42,7 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 | `/Bench` | Electronics bench pack: common pinouts/datasheets notes, multimeter & oscilloscope cards, soldering guide, power-rail triage tree, component testing, Arduino & Raspberry Pi Q&A ZIMs |
 | `/Power` | Power/solar/thermal pack: load table, solar/battery/inverter/generator notes, wire gauge & fusing, thermal/cooling, calculators, generator-fuel log template |
 | `/Mobility` | Vehicle/bike pack: pre-trip checks, torque/fluids/service intervals, OBD-II code lookup, roadside procedures, route-file notes, Motor Vehicle Mechanics & Bicycles Q&A ZIMs |
-| `/FieldOps` | Medical/water/sanitation/food pack: water treatment + dosing calculator, sanitation & food storage, ration calculator, medical decision aids, NHS Medicines/Water/Food/Canning/Medical Sciences/Outdoors ZIMs |
+| `/FieldOps` | Medical/water/sanitation/food pack: water treatment + dosing calculator, sanitation & food storage, ration calculator, medical decision aids, NHS Medicines/Water/Food/Canning/Medical Sciences/Outdoors ZIMs; `/FieldOps/EMP` adds EMP & solar-storm protection (guide, printable quick cards, container test log, CISA guidelines + EMP Commission report PDFs) (see [emp-protection.md](emp-protection.md)) |
 | `/Docs/Index` | Offline knowledge index: RFC corpus + instructions for the local FTS5 docs search / MCP server |
 | `/Vault` | VeraCrypt container (default unmounted/locked); manifest entry is operator-supplied (see [domain-packs.md](domain-packs.md)) |
 | root | `MANIFEST.sha256` |

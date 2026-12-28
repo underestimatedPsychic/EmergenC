@@ -95,6 +95,8 @@ License column notes:
 | Meshtastic firmware (per-chip zips + release JSON) | v2.7.26.54e0d8d | github.com/meshtastic/firmware/releases | GPL-3.0 | No — payload only | Firmware images for LoRa boards; flash per board docs; radio config backups are operator-supplied |
 | RFC corpus (25 RFCs + rfc-index.txt) | 2026-12-27 snapshot | rfc-editor.org/rfc | IETF Trust / RFC Editor (see each document notice) | No — payload only | Plain-text standards; indexed locally |
 | EmergenC domain field guides (`content/Comms`, `content/Bench`, `content/Power`, `content/Mobility`, `content/FieldOps`, `content/Docs/Index`, `content/Recovery`) | 1.0 | this repository | CC0-1.0 | Yes — original content | Reference cards, calculators and checklists; medical/frequency/safety content carries disclaimers; verify locally |
+| CISA, *Electromagnetic Pulse (EMP) Protection and Resilience Guidelines for Critical Infrastructure and Equipment* | 2019 (Feb) | cisa.gov (US DHS) | US Government work — public domain in the US (17 U.S.C. §105) | No — payload only | PDF; open with SumatraPDF; read with the `/FieldOps/EMP` guide. Verify terms before redistribution outside the US |
+| *Report of the Commission to Assess the Threat to the United States from Electromagnetic Pulse (EMP) Attack — Critical National Infrastructures* | 2008 | loc.gov / US Government Printing Office | US Government work — public domain in the US (17 U.S.C. §105) | No — payload only | PDF; background on infrastructure effects; not a how-to. Verify terms before redistribution outside the US |
 
 ## Rules
 

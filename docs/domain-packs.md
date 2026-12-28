@@ -1,6 +1,6 @@
 # Domain Packs — `/Comms`, `/Bench`, `/Power`, `/Mobility`, `/FieldOps`, `/Docs/Index`, `/Vault` + `/Recovery`
 
-Status: **pinned, staged, authored, and validated (2026-12-27)** — 11 Kiwix ZIM packs, 9 Meshtastic firmware files, 26 RFC files, 22 repo-authored field-guide/template files, and one operator-supplied vault entry. Not yet rehearsed on a target drive/VM. Register: [payload.md](payload.md). Licenses: [THIRD_PARTY.md](../THIRD_PARTY.md).
+Status: **pinned, staged, authored, and validated (2026-12-27)** — 11 Kiwix ZIM packs, 9 Meshtastic firmware files, 26 RFC files, 26 repo-authored field-guide/template files (22 domain + 4 EMP), one operator-supplied vault entry, and the `/FieldOps/EMP` sub-pack with two US Government PDFs. Not yet rehearsed on a target drive/VM. Register: [payload.md](payload.md). Licenses: [THIRD_PARTY.md](../THIRD_PARTY.md). EMP detail: [emp-protection.md](emp-protection.md).
 
 ## Why
 
@@ -15,11 +15,12 @@ The earlier slices cover booting, offline AI, coding, Kiwix reference, maps, sur
 | `/Power` | — | `README.html`, `Power-Reference.html` (load table, solar sizing, battery chemistry/charging, inverters/transfer/generators, wire gauge/fusing, thermal/cooling), `Circuit-Calc.html` (voltage-drop, solar/battery sizing, runtime, load inventory calculators), `generator-fuel-log.csv` | — |
 | `/Mobility` | Motor Vehicle Mechanics Q&A 325.8 MB, Bicycles Q&A 476.1 MB | `README.html`, `Mobility-Reference.html` (pre-trip checks, torque tables, fluids/capacities, service intervals, roadside procedures, OBD-II overview, GPX/MBTiles route notes), `OBD-II-Codes.html` (~130 common generic codes with search filter), `service-log.csv` | — |
 | `/FieldOps` | NHS Medicines A to Z 14.6 MB, Water Treatment Library 20 MB, Food for Preppers 93.3 MB, USDA Guide to Home Canning 18.9 MB, Medical Sciences Q&A 57.8 MB, The Great Outdoors Q&A 135.3 MB | `README.html`, `Water-Treatment.html` (methods, chlorine dosing calculator, container hygiene), `FieldOps-Reference.html` (sanitation/hygiene, food storage/preservation, ration calculator, medical decision aids, medicine notes), `med-list-template.csv` | — |
+| `/FieldOps/EMP` | — | `README.html`, `EMP-Protection.html` (threat model E1/E2/E3 + solar storms + lightning, the three rules, Faraday containers, build/test procedures, device-by-device kit guidance, before/during/after checklists, drive verification, NOAA G-scale, myths, limits, sources), `EMP-Quick-Cards.html` (8 printable cards), `EMP-container-test-log.csv` | CISA *EMP Protection and Resilience Guidelines* (2019, 6.7 MB) + EMP Commission *Critical National Infrastructures* (2008, 7.3 MB) — US Government PDFs, public domain; see [emp-protection.md](emp-protection.md) |
 | `/Docs/Index` | — | `README.md` (index instructions, corpora, provenance) | 25 plain-text RFCs + `rfc-index.txt` (~5 MB) under `Docs/Index/rfc/` |
 | `/Recovery` | — | `Restore-Runbook.md`, `Continuity-Plan.md` (non-sensitive: vault contents checklist, off-drive backup pointers, maintenance routine) | — |
 | `/Vault` | — | — | One `operator-supplied` manifest entry (`EmergenC-Vault.hc`); the area-encrypted container itself is never stored in the repo |
 
-Totals: ~2.0 GB of new downloads (1.74 GB ZIM packs, ~260 MB Meshtastic firmware, ~5 MB RFCs) plus ~220 KB of authored HTML/markdown/CSV.
+Totals: ~2.0 GB of new downloads (1.74 GB ZIM packs, ~260 MB Meshtastic firmware, ~5 MB RFCs, ~14 MB EMP PDFs) plus ~265 KB of authored HTML/markdown/CSV.
 
 ### Pruning rule compliance
 
@@ -58,6 +59,10 @@ Each carries a directory-listing `urlRegex` update check against `https://downlo
 ### Authored field guides (repo items, CC0-1.0)
 
 22 files: `Comms/` (README, Comms-Reference, Antenna-Calculator, radio-inventory.csv), `Bench/` (README, Pinouts-Datasheets, Bench-HowTo), `Power/` (README, Power-Reference, Circuit-Calc, generator-fuel-log.csv), `Mobility/` (README, Mobility-Reference, OBD-II-Codes, service-log.csv), `FieldOps/` (README, Water-Treatment, FieldOps-Reference, med-list-template.csv), `Docs/Index/README.md`, `Recovery/Restore-Runbook.md`, `Recovery/Continuity-Plan.md`.
+
+### EMP sub-pack (`/FieldOps/EMP`) — added 2026-12-27
+
+4 authored files (`README.html`, `EMP-Protection.html`, `EMP-Quick-Cards.html`, `EMP-container-test-log.csv`) plus two pinned public-domain US Government PDFs (CISA 2019 guidelines; EMP Commission 2008 report). Full write-up: [emp-protection.md](emp-protection.md).
 
 ## Installation and use
 

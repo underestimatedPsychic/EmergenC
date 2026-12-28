@@ -1,0 +1,6 @@
+Date,Container_ID,Container_Description,Test_Method,Station_or_Signal,Frequency_MHz,Result_Lid_Open,Result_Lid_Closed,Pass,Notes
+,EMP-1,Example: steel ammo can (rubber gasket removed, foil tape rim),weather radio,NOAA station,162.55,clear,no signal,pass,Rim sanded to bare metal; retest after any change
+,EMP-2,Example: commercial Faraday bag (sealed per maker),phone call,cellular,,connects,no ring,pass,Stored flat; inspect fabric for wear each year
+,EMP-3,Example: metal toolbox,pocket AM radio,local AM station,1000,clear,still audible,fail,"Lid painted - failed; sanded to bare metal and retested 2026-12-28"
+,,,,,,,,,
+,,,,,,,,,

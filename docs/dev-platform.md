@@ -77,7 +77,9 @@ Total: ~1.6 GB download, ~4.0 GB extracted (plus the archives kept on the drive)
 
 ## Offline RAG / MCP server
 
-`content/Dev/Reference/rag/mcp-docs-server.py` is a stdlib-only Python script that indexes `Reference\tldr`, `Reference\PowerShell-docs` and `Reference\Python-Doc` into a local SQLite FTS5 database (`docs-index.sqlite`, 8827 documents / 41641 chunks on the test tree) and serves three MCP tools over stdio JSON-RPC: `search_docs`, `read_doc` (path-restricted to `Reference`), and `list_sources`. It also runs as a CLI (`--search`, `--read`, `--stats`, `--rebuild-index`). The index is not rebuilt automatically: rerun `--rebuild-index` after docs updates.
+`content/Dev/Reference/rag/mcp-docs-server.py` is a stdlib-only Python script that indexes the offline documentation on the drive — `Reference\tldr`, `Reference\PowerShell-docs`, `Reference\Python-Doc`, `Docs\Index\rfc`, and the authored domain folders (`Docs`, `Comms`, `Bench`, `Power`, `Mobility`, `FieldOps`, `Recovery`, `Printing`) — into a local SQLite FTS5 database (`docs-index.sqlite`, 8827 documents / 41641 chunks on the Reference test tree) and serves three MCP tools over stdio JSON-RPC: `search_docs`, `read_doc` (path restricted to the reference and drive roots), and `list_sources`. It also runs as a CLI (`--search`, `--read`, `--stats`, `--rebuild-index`). The index is not rebuilt automatically: rerun `--rebuild-index` after docs updates.
+
+Retrieval is lexical only (SQLite FTS5 with bm25 ranking; no embeddings, no vector store). A possible future enhancement — an optional hybrid embedding search gated on an embedding model being present — is logged as issue #1 (low priority). The `FieldOps` corpus also covers `FieldOps/EMP` HTML pages once indexed; the two EMP PDFs are not indexed (binary).
 
 ## Update checks
 

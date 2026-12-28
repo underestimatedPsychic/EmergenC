@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC EMP &amp; Solar Storm Protection</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 24px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 16px 0 4px; font-size: 15px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    .box { border: 1px solid #777; border-radius: 6px; padding: 8px 12px; margin: 10px 0 14px; background: #fafafa; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { background: #f4f4f4; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; font-size: 13px; }
+    ol li, ul li { margin: 3px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #444; border-radius: 6px; padding: 10px 12px; page-break-inside: avoid; break-inside: avoid; }
+    .card h3 { margin-top: 0; }
+    .warn { color: #a00; font-weight: 700; }
+    .small { font-size: 12px; color: #444; }
+    .yes { color: #060; font-weight: 700; }
+    .no { color: #a00; font-weight: 700; }
+    @media print { body { margin: 0; font-size: 10.5pt; } a { color: inherit; text-decoration: none; } .noprint { display: none; } .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>EMP &amp; Solar Storm Protection</h1>
+  <p class="sub">Protecting this drive, the tools on it, and the electronics around you through a high-altitude EMP, a severe solar storm, or an ordinary surge. A planning reference &mdash; not a certification, and not a substitute for official instructions.</p>
+
+  <div class="notice">
+    <strong>Read this first.</strong> A nuclear EMP arrives with a nuclear detonation. If you see a flash or get a warning, the blast, heat and radiation are the immediate dangers &mdash; get inside a substantial building, away from windows, and follow official instructions. <strong>No container on this drive protects a person.</strong> What the shielding described here protects is your <em>equipment</em>: the tools that help you recover in the hours and weeks afterwards. Nothing here is certified, and none of it is a guarantee.
+  </div>
+
+  <div class="box">
+    <strong>The 60-second version</strong>
+    <ol>
+      <li>When the drive (and any other device you depend on) is not in use, keep it in a <strong>continuous metal container</strong>.</li>
+      <li><strong>Disconnect</strong> it: no charger, cable or antenna may leave the container.</li>
+      <li><strong>Power it off.</strong> Off and unplugged beats on and plugged in.</li>
+      <li>Keep a <strong>second copy in a second container somewhere else</strong>.</li>
+      <li><strong>Test the container once</strong> (phone call + weather radio) and write the result in the test log.</li>
+      <li>Keep <strong>paper copies</strong> of the quick cards and the restore runbook outside the shield.</li>
+    </ol>
+  </div>
+
+  <h2 id="threats">1. The threats</h2>
+  <p>Published literature divides a high-altitude electromagnetic pulse (HEMP) into three phases, and there is a natural event with the same slow effect: a severe solar storm. They are different problems with overlapping answers.</p>
+  <table>
+    <tr><th>Threat</th><th>Time scale</th><th>What it does</th><th>What it hurts</th></tr>
+    <tr><td><strong>E1</strong> &mdash; early-time pulse (high-altitude nuclear burst)</td><td>nanoseconds to about 1&nbsp;&micro;s</td><td>An extremely fast, intense electromagnetic field. Couples strongly into short conductors: antennas, attached cables, circuit traces.</td><td>Damages or destroys semiconductors in anything with an attached wire that is not inside a continuous metal shield. Affected area is line-of-sight &mdash; a region hundreds of kilometres across, not a city block.</td></tr>
+    <tr><td><strong>E2</strong> &mdash; intermediate-time</td><td>microseconds to about 1&nbsp;ms</td><td>A slower pulse, broadly comparable to a nearby lightning strike.</td><td>Mainly harms through attached mains, phone and data cables. Ordinary surge protection removes part of it &mdash; if E1 has not already taken the protector out.</td></tr>
+    <tr><td><strong>E3</strong> &mdash; late-time</td><td>seconds to minutes</td><td>A geomagnetic disturbance that drives quasi-direct current into long conductors: the power grid, pipelines, telecom, railways. Saturates and overheats grid transformers.</td><td>Not what kills your phone &mdash; this is what blacks out the grid for days to weeks, and makes large transformers need replacement.</td></tr>
+    <tr><td><strong>Severe solar storm</strong> (coronal mass ejection, &ldquo;CME&rdquo;)</td><td>hours to days (arrival usually ~15&nbsp;h to a few days after the flare)</td><td>The same physics as E3, naturally: geomagnetic induced currents (GIC). The flare itself can cause HF radio blackouts and degraded GPS.</td><td>The grid, satellites, HF communications. For your kit it means a long power outage &mdash; and the same disconnect-the-long-wires precautions.</td></tr>
+    <tr><td><strong>Lightning / ordinary surges</strong></td><td>microseconds to milliseconds; local and frequent</td><td>A nearby strike couples into the building wiring and any long attached wire.</td><td>Equipment plugged into the wall (even through a surge strip, sometimes); anything with a long antenna or data cable connected.</td></tr>
+  </table>
+  <p class="small">Reference magnitudes: published E1 figures put peak fields at ground level in the tens of kilovolts per metre; E3 fields are tiny but act over very long conductors. For a household kit the practical sentence is: <strong>the fast pulse comes in through wires and antennas, and the slow pulse takes down the grid.</strong></p>
+
+  <h2 id="rules">2. Three rules: shield, disconnect, redundancy</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Shield</h3>
+      <p>A <strong>continuous, electrically connected metal enclosure</strong> around the device. It does not have to be a laboratory box: a steel ammo can, a steel bin with a tight lid, a metal toolbox or a quality shielded bag all do real work. What matters is that the metal is unbroken and the joints make metal-to-metal contact.</p>
+    </div>
+    <div class="card">
+      <h3>Disconnect</h3>
+      <p>No cable, charger, mains lead or antenna may cross the shield boundary. An antenna or a long wire attached to a device is the single best way to move an E1 pulse into it. Disconnect the antenna and store it separately; unplug the charger; store the device off.</p>
+    </div>
+    <div class="card">
+      <h3>Redundancy</h3>
+      <p>One container is a single point of failure: it can be misplaced, flooded, stolen, opened, or simply leak. Keep the <strong>drive and its backup in two separate containers in two different places</strong>, and keep paper instructions outside the shield so you can still read them if the electronics do not make it.</p>
+    </div>
+  </div>
+
+  <h3>Why these work (and why words like &ldquo;continuous&rdquo; matter)</h3>
+  <p>At E1 frequencies the induced current flows in a thin layer at the metal surface. That skin depth is roughly 25&nbsp;&micro;m in aluminium at 10&nbsp;MHz, and less in steel; at 100&nbsp;MHz it is roughly 8&nbsp;&micro;m. Kitchen foil is 8&ndash;20&nbsp;&micro;m thick and full of seams, so a single layer is a poor shield at the lower end of the band. A steel container with tight metal-to-metal seams gets you far more than a foil wrap. And however good the enclosure is, a single cable leaving it bypasses all of it.</p>
+
+  <h2 id="containers">3. Faraday containers: what works and what does not</h2>
+  <table>
+    <tr><th>Option</th><th>Verdict</th><th>How to make it work</th></tr>
+    <tr><td>Steel drum / metal trash can with a tight-fitting lid</td><td class="yes">Best improvised option</td><td>Continuous steel and plenty of room. Clean paint and rust off the rim and lid where they meet; add conductive gasket or aluminium foil tape along the rim; make sure the lid seats with real metal contact.</td></tr>
+    <tr><td>Steel ammo can</td><td class="yes">Very good</td><td>The usual rubber gasket is an insulator. Remove it, or replace it with conductive gasket, or bridge the joint with foil tape. The latch must press metal onto metal.</td></tr>
+    <tr><td>Metal toolbox, cash box, steel filing cabinet, cookie tin</td><td class="yes">Good</td><td>Same rules: bare metal at the seam, lid closed firmly, seams taped. Bigger is better &mdash; fewer devices per enclosure, less handling.</td></tr>
+    <tr><td>Commercial Faraday bag (metal-fabric pouch with a sealed closure)</td><td class="yes">Good if intact and sealed</td><td>Use the maker's sealing method exactly; do not fold sharply, crease permanently or puncture; replace if worn. Test it periodically &mdash; the shielding is in the fabric and its seams.</td></tr>
+    <tr><td>Nested: an inner metal box inside an outer metal container</td><td class="yes">Extra margin</td><td>Do both properly; no wire may cross the outer boundary, and keep the outer lid sealed.</td></tr>
+    <tr><td>Multiple layers of heavy aluminium foil wrapped tight, seams overlapped</td><td>Fair as a backup only</td><td>Use many layers (ten or more) pressed flat, then put it inside a metal tin if you can. Do not rely on foil alone for the only copy of anything.</td></tr>
+    <tr><td>Microwave oven</td><td class="no">Not recommended</td><td>The door seal is tuned for 2.45&nbsp;GHz and leaks at other frequencies; it has a mains cord; it is a folk remedy, not a shield.</td></tr>
+    <tr><td>Painted or anodised box, box with a rubber-gasket lid left as-is</td><td class="no">Leaks</td><td>Paint and anodising are insulators, and an uncompressed rubber gasket keeps metal from touching metal. Fix the contact surfaces or choose another container.</td></tr>
+    <tr><td>Any container with a charger, cable or antenna leaving it</td><td class="no">Not shielded</td><td>Remove the wire or accept that the device is exposed.</td></tr>
+  </table>
+
+  <h3>Building a container &mdash; checklist</h3>
+  <ol>
+    <li><strong>Clean and dry</strong> the inside. Bare metal where lid meets body: sand paint, rust or anodising off those surfaces (or add a conductive gasket/foil tape).</li>
+    <li><strong>Check the closure.</strong> The lid must close on metal with pressure. If it rattles loose, add a latch, clamp or tape.</li>
+    <li><strong>Line the inside</strong> with something non-conductive (cardboard, foam, a plain plastic bag) so devices and battery terminals do not rub or short. A static-shielding bag is fine as the inner wrapping.</li>
+    <li><strong>Add desiccant</strong> and keep it renewed; a sealed metal box traps moisture.</li>
+    <li><strong>Label the outside</strong> with the contents and a date. You will not remember in a hurry, and someone else may need to find it.</li>
+    <li><strong>No wire leaves the box.</strong> Not a charger, not a USB lead, not an antenna coax, not an earth wire.</li>
+    <li><strong>Do not ground a portable container.</strong> Leave it floating. A ground wire from the box to a rod or plumbing is a conductor straight into it. (A permanently installed shielded room is a professional design job &mdash; see the standards in &sect;10.)</li>
+    <li><strong>Test it</strong> (&sect;4) and write the result in <code>EMP-container-test-log.csv</code>.</li>
+    <li><strong>Store it well:</strong> dry, stable temperature, off the floor, away from speakers and magnets, and somewhere you can reach without hunting.</li>
+  </ol>
+
+  <h2 id="testing">4. Testing your container</h2>
+  <p>You cannot measure shielding effectiveness with household tools, but you can find the leaks that matter by putting a receiver inside and closing the lid.</p>
+  <table>
+    <tr><th>Test</th><th>Steps</th><th>Pass looks like</th></tr>
+    <tr><td><strong>Phone test</strong> (quick)</td><td>Put a working phone inside, close and latch the container. Call it from another phone.</td><td>The call does not connect / the phone shows no service. If it rings, the container leaks badly at cellular frequencies.</td></tr>
+    <tr><td><strong>Weather-radio test</strong> (better)</td><td>Put a handheld radio (for example the Baofeng) or a pocket radio inside, tuned to a NOAA weather station (162.400&ndash;162.550&nbsp;MHz) or any distant station you can hear clearly with the lid open. Close the lid.</td><td>With the lid open you hear the station; with the lid closed it goes silent or drops far below the open-lid level. Compare the two levels.</td></tr>
+    <tr><td><strong>Two-radio test</strong> (optional)</td><td>Put one handheld inside set to low power with VOX, or a second receiver inside tuned to a distant repeater. Listen outside.</td><td>The signal from a radio inside should be much weaker or gone.</td></tr>
+  </table>
+  <p class="small">Interpretation: the tests probe roughly 100&ndash;160&nbsp;MHz and cellular bands, not the whole E1 spectrum, and they are qualitative. What they reliably show is an obvious leak: a painted seam, an uncompressed gasket, a bag that does not actually seal, a cable left in. Test after any change and record the outcome in the log (<code>EMP-container-test-log.csv</code>): date, container, method, station/frequency, open-lid level, closed-lid result, pass, notes.</p>
+
+  <h2 id="kit">5. Protecting this kit</h2>
+  <table>
+    <tr><th>Device</th><th>Why it matters</th><th>Do this</th></tr>
+    <tr><td><strong>The EmergenC drive</strong> and its backup copy</td><td>Everything on this drive is your offline library, tools and recovery plan.</td><td>Store unplugged, inside a metal container, when not in use. Keep a <strong>second copy in a second container elsewhere</strong>. After any event, verify it against <code>MANIFEST.sha256</code> (see &sect;7 and <code>/Recovery/Restore-Runbook.md</code>).</td></tr>
+    <tr><td><strong>Laptop / tablet</strong></td><td>The machine that reads the drive and holds your documents.</td><td>Unplug the charger, Ethernet, monitor and USB leads; shut down; container it. If it will not fit, at least unplug and power it down &mdash; an unplugged, switched-off laptop on a shelf is far better off than one left charging.</td></tr>
+    <tr><td><strong>Radios and antennas</strong> (handhelds, Baofeng, Meshtastic boards)</td><td>Radio front ends are very sensitive, and an attached antenna is a collector.</td><td><strong>Take the antenna off</strong> first. Unplug any charging cable. Power off, store the radio in the container, store the antenna separately (it is passive and needs no protection). Disconnect long coax at the radio end.</td></tr>
+    <tr><td><strong>Arduino / ESP32 boards</strong> and programmer leads</td><td>Cheap but they are your spares and sensors.</td><td>Put boards in a static bag, then in the container, with the leads; keep a spare board if you can.</td></tr>
+    <tr><td><strong>Solar / power system</strong></td><td>Panels are robust; the electronics that connect them are not.</td><td>Leave panels mounted. Disconnect the charge controller and inverter from the panels; if a controller, inverter or MPPT is small enough, store it in the container with a spare. Keep the generator's control box unplugged.</td></tr>
+    <tr><td><strong>Phones, USB power banks, small batteries</strong></td><td>Your communications and reserve power.</td><td>Keep them charged and rotate them; store power banks and spare cells in the container when not in use, not plugged in. Store lithium cells at about 50&nbsp;% charge for long-term storage.</td></tr>
+    <tr><td><strong>Printers, desktop PCs, routers, monitors</strong></td><td>Bulky, replaceable, and full of attached cables.</td><td>Unplug them from the wall and from each other; do not try to shield them. Treat them as lost if the event happens and plan around the laptop.</td></tr>
+    <tr><td><strong>Vehicles</strong></td><td>Modern vehicles have many electronic modules.</td><td>Unplug obvious accessories; do not rely on a vehicle after an EMP. Older mechanical-injection vehicles are more robust than current ones.</td></tr>
+  </table>
+
+  <div class="box">
+    <strong>What to put in the container first (priority order)</strong>
+    <ol>
+      <li>The drive, plus the second copy for the other container.</li>
+      <li>Phone and laptop (with their chargers, unplugged).</li>
+      <li>Radios with the antennas removed, and a spare radio battery.</li>
+      <li>Arduino/ESP32 boards and leads.</li>
+      <li>Charge controller, spare inverter, power bank, spare cells.</li>
+    </ol>
+    <p class="small">Leave out: food, water, fuel, tools, first aid &mdash; they do not need shielding and take up the room. Do not put strong magnets near the drive; do not store the drive next to speakers.</p>
+  </div>
+
+  <h2 id="phases">6. Before, during and after</h2>
+
+  <h3>Routine &mdash; do it now</h3>
+  <ul>
+    <li>Get the containers, build them (&sect;3), test them (&sect;4) and log the results.</li>
+    <li>Put the drive and its backup in <strong>two separate containers in two different places</strong> of the house (or one at home, one elsewhere).</li>
+    <li>Print the quick cards (<code>EMP-Quick-Cards.html</code>) and the restore runbook; keep them <em>outside</em> the shield.</li>
+    <li>Practise the checksum check so that verifying the drive after an event is routine, not a puzzle.</li>
+    <li>Keep at least a couple of weeks of water, food, medicines and power &mdash; see <code>/FieldOps/FieldOps-Reference.html</code>.</li>
+    <li>Keep batteries charged and fuel topped up.</li>
+    <li>Tell the household where the containers go and what goes in them.</li>
+  </ul>
+
+  <h3>Elevated threat &mdash; a warning, a threat, or a space-weather watch</h3>
+  <ol>
+    <li>Charge everything first: laptop, phones, power banks, spare radio batteries. Fill fuel. (Do the charging <em>before</em> the event arrives, not during.)</li>
+    <li>Disconnect and containerise: antennas off, cables out, devices off and inside the metal box, lid sealed.</li>
+    <li>Unplug sensitive electronics that cannot be shielded from wall outlets, mains chargers, Ethernet and phone lines.</li>
+    <li>Move the containers to a dry, stable place; keep them closed.</li>
+    <li>Keep one battery-powered radio <em>outside</em> the shield, tuned to a strong station, for information.</li>
+    <li>Review the quick cards and decide what you will do if the power goes.</li>
+  </ol>
+  <p class="small">A big solar storm gives you hours to days of warning; an EMP gives you none. That is the reason the routine (shielded storage) matters more than the go-bag response.</p>
+
+  <h3>During the event</h3>
+  <ul>
+    <li>If this is a nuclear event: follow official instructions, get inside a substantial building away from windows, and stay out of the open. An EMP means a nuclear detonation; blast and radiation come first.</li>
+    <li>Keep the containers closed. Do not open them to &ldquo;check&rdquo;; the event can have multiple pulses and several waves.</li>
+    <li>Do not plug anything into wall sockets, mains chargers, phone lines or Ethernet.</li>
+    <li>Listen on the battery radio; keep your phone in airplane mode to save it for later.</li>
+    <li>Note the time, what happened and what you did &mdash; it will help afterwards.</li>
+  </ul>
+
+  <h3>After the event</h3>
+  <ol>
+    <li><strong>Wait</strong> until the pulse and the storm are over; the fast pulse is over in microseconds, the slow grid effects last hours to days.</li>
+    <li><strong>Look before you energise.</strong> Check for scorch marks, burnt smells, tripped breakers, damaged wiring. Do not connect a suspect device to a good charger or a working device.</li>
+    <li><strong>Test in a safe order:</strong> a power bank and a phone first; then the laptop on battery; then the drive in the laptop; then radios; then other electronics.</li>
+    <li><strong>Verify the drive</strong> (&sect;7 below).</li>
+    <li><strong>Recharge only from a source you trust:</strong> solar, a vehicle (carefully), a generator, a charged power bank &mdash; not from the wall until the utility says the supply is stable.</li>
+    <li><strong>Log what happened</strong> in the test log and the restore runbook.</li>
+  </ol>
+
+  <h2 id="verify">7. Verifying the drive afterwards</h2>
+  <p>Open a PowerShell window and compare a file's SHA-256 with the value in <code>MANIFEST.sha256</code> (the manifest lists one hash per line, <code>hash  path</code>):</p>
+<pre>Get-FileHash -Algorithm SHA256 -Path E:\Docs\FirstAidCards.html | Format-List
+Get-Content E:\MANIFEST.sha256 | Select-String 'FirstAidCards'</pre>
+  <p>The hashes must match character for character. To check many files, use the verification script that ships with the repo (<code>scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E</code>) or run the same comparison in a small loop. If a file is missing or mismatched, restore it from the second copy (see <code>/Recovery/Restore-Runbook.md</code> &sect;5).</p>
+  <ul>
+    <li><strong>If the drive does not mount:</strong> try another USB port and cable, then another machine; try booting a live ISO through Ventoy if the laptop is dead. Do <strong>not</strong> format or repartition it &mdash; a failing controller can look like an empty disk, and a reformat destroys any chance of recovery.</li>
+    <li><strong>If the laptop is dead:</strong> the drive still works on almost any Windows PC, and Ventoy can boot the ISOs on it on other hardware.</li>
+  </ul>
+
+  <h2 id="scales">8. Space-weather warnings when you are online</h2>
+  <p>NOAA's Space Weather Prediction Center publishes three public scales. The useful one for your kit is <strong>G</strong> (geomagnetic storms):</p>
+  <table>
+    <tr><th>Scale</th><th>Name</th><th>What it means for the grid</th><th>What you do</th></tr>
+    <tr><td>G1</td><td>Minor</td><td>Weak power-grid fluctuations; aurora possible.</td><td>Nothing special.</td></tr>
+    <tr><td>G2</td><td>Moderate</td><td>High-latitude power systems may see voltage alarms; transformers can be damaged in long storms.</td><td>Keep an eye on alerts.</td></tr>
+    <tr><td>G3</td><td>Strong</td><td>Voltage corrections needed; false alarms in protection devices.</td><td>Run the &ldquo;elevated threat&rdquo; list; check containers.</td></tr>
+    <tr><td>G4</td><td>Severe</td><td>Grid problems, tracking and navigation degraded.</td><td>Charge, unplug, containerise.</td></tr>
+    <tr><td>G5</td><td>Extreme</td><td>Widespread grid disruption, possible blackouts and transformer damage (1989 Quebec and the 2003 Halloween storms were in this class).</td><td>Assume a long outage; work through the full plan.</td></tr>
+  </table>
+  <p class="small">Also worth reading: <strong>R</strong> (radio blackouts, from X-ray flares; R3 = an X1 flare) and <strong>S</strong> (solar radiation storms). A large coronal mass ejection usually arrives roughly 15&nbsp;hours to a few days after the flare. Space-weather warnings are a gift &mdash; an EMP is not.</p>
+
+  <h2 id="myths">9. Myths and things that do not help</h2>
+  <table>
+    <tr><th>&ldquo;Just do this&hellip;&rdquo;</th><th>Reality</th></tr>
+    <tr><td>Use a surge protector or UPS</td><td>A surge strip helps with ordinary lightning and part of E2. It will not stop E1, and the strip itself may be destroyed first.</td></tr>
+    <tr><td>Put it in the microwave</td><td>The microwave door is tuned for 2.45&nbsp;GHz and leaks elsewhere; it also has a mains cord. Not a Faraday cage.</td></tr>
+    <tr><td>Any ammo can is fine as it comes</td><td>Most have a rubber gasket that keeps the lid from making metal contact. Fix the joint or it leaks.</td></tr>
+    <tr><td>Wrap it in one layer of kitchen foil</td><td>Foil is about one skin depth at best at the low end of the band, and full of seams. Many tight layers inside a metal tin, or a proper metal container, is a different story.</td></tr>
+    <tr><td>Ground the box</td><td>A ground wire is a conductor into the box. Leave portable containers floating.</td></tr>
+    <tr><td>A phone is too small to matter</td><td>Phones have antennas and are usually attached to a charger. Treat them like any other device.</td></tr>
+    <tr><td>Lead-lined box</td><td>Lead blocks gamma rays; it is not a convenient or effective radio shield, and a thin lead sheet is not sealed either.</td></tr>
+    <tr><td>Put the drive in the box only when things look bad</td><td>An EMP gives no warning. Routine shielded storage is the whole point.</td></tr>
+  </table>
+
+  <h2 id="limits">10. Limits, standards and honesty</h2>
+  <ul>
+    <li>No improvised container is certified. The professional references are <strong>MIL-STD-188-125-1</strong> (HEMP protection for ground-based facilities) and <strong>IEC 61000-5-10</strong> (HEMP/HPEM protection concepts, including shielding levels); the CISA guidelines shipped next to this page describe four EMP protection levels and the surge-protective-device, shielding and grounding measures behind them. They are not reproduced here.</li>
+    <li>Shielding effectiveness varies with frequency, material and construction; the household tests in &sect;4 are qualitative and only catch obvious leaks.</li>
+    <li>A container protects equipment, not people, and cannot protect the power grid, water supply or telecom. Plan for a long outage.</li>
+    <li>None of this replaces official instructions. If a real event happens, follow them.</li>
+    <li>If a container is lost or opened, you have lost that copy: that is why the drive lives in two places.</li>
+  </ul>
+
+  <h2 id="sources">11. What else is on this drive</h2>
+  <table>
+    <tr><th>File</th><th>What it is</th></tr>
+    <tr><td><code>cisa-emp-protection-resilience-guidelines-2019.pdf</code></td><td>CISA (US DHS), <em>Electromagnetic Pulse (EMP) Protection and Resilience Guidelines for Critical Infrastructure and Equipment</em>, February 2019. Protection levels 1&ndash;4, SPDs, shielding, buildings; the professional overview. Open with SumatraPDF (<code>/Apps</code>).</td></tr>
+    <tr><td><code>emp-commission-report-critical-national-infrastructures-2008.pdf</code></td><td><em>Report of the Commission to Assess the Threat to the United States from Electromagnetic Pulse (EMP) Attack &mdash; Critical National Infrastructures</em> (2008). Why long outages happen; not a how-to. Open with SumatraPDF.</td></tr>
+    <tr><td><code>EMP-Quick-Cards.html</code></td><td>Printable cards: threats, rules, container test, elevated-threat checklist, after-action sequence, kit checklist.</td></tr>
+    <tr><td><code>EMP-container-test-log.csv</code></td><td>Log for the container tests in &sect;4.</td></tr>
+    <tr><td><code>/Recovery/Restore-Runbook.md</code></td><td>Verify and restore the drive; vault unlocking.</td></tr>
+    <tr><td>Kiwix / Wikipedia ZIM (if installed)</td><td>Search for: electromagnetic pulse, Faraday cage, geomagnetic storm, Carrington Event, solar storm.</td></tr>
+  </table>
+
+  <p class="small">Original EmergenC content on this page is CC0-1.0. The two PDFs are US Government publications; see <code>THIRD_PARTY.md</code> in the repository. Planning aid &mdash; no warranty; verify critical decisions.</p>
+</body>
+</html>

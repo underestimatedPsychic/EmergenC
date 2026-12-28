@@ -87,6 +87,7 @@ Items with no `updateCheck` recipe are listed under `Manual/no update check` wit
 - `emsisoft-emergency-kit`, `adwcleaner`, `sysinternals-suite` — evergreen URLs with no version string to compare; check the page or file metadata manually.
 - `dev-docset-python`, `dev-docset-nodejs`, `dev-docset-bash`, `dev-docset-cmake`, `dev-docset-sqlite` — rolling Dash/Zeal docset feeds without a versioned URL; re-pin the snapshot when a download fails its SHA-256 check.
 - `docs-rfc-*` — plain-text RFCs are static; add new RFCs by hand when needed.
+- `fieldops-emp-cisa-guidelines`, `fieldops-emp-commission-report` — static US Government PDFs with no versioned download URL; re-pin by hand if the publisher replaces the file.
 - `pending-pin` / `pending-selection` / `operator-supplied` items (SystemRescue, ESP32 tools/firmware, AI models, Windows ISO, the `/Vault` container) are skipped until pinned/selected.
 
 ## Adding an updateCheck recipe
