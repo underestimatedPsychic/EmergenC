@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "description": "Approved offline payload manifest for the EmergenC drive. status: pinned = url + sha256 known; pinned-no-checksum = url known, publisher checksum not yet recorded; pending-pin = source not resolved yet; pending-selection = model/content choice pending; operator-supplied = never downloaded; repo = repo-authored content staged from sourcePath; local = pre-generated local asset in payload/staging.",
   "items": [
     {
@@ -204,13 +204,21 @@
     {
       "id": "systemrescue-iso",
       "folder": "ISO",
-      "fileName": "systemrescue-amd64.iso",
-      "version": "pending",
-      "url": null,
-      "sha256": null,
-      "sizeMb": null,
-      "license": "verify at download",
-      "status": "pending-pin"
+      "fileName": "systemrescue-13.04-amd64.iso",
+      "version": "13.04",
+      "url": "https://fastly-cdn.system-rescue.org/releases/13.04/systemrescue-13.04-amd64.iso",
+      "sha256": "0bceef177de6a39b7088a2625ab9100b953470d02948a03fe81f5ee9dba68938",
+      "sizeMb": 1384,
+      "license": "GPL-2.0 (SystemRescue project; ISO bundles third-party packages)",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "notes": "SystemRescue 13.04 (released 2026-12-19). SHA-256 from the published .sha256 sidecar; GPG signature available upstream. Boots via Ventoy; disk/partition/Linux repair toolkit.",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://www.system-rescue.org/Download/",
+        "pattern": "systemrescue-(?<v>\\d+\\.\\d+)-amd64\\.iso",
+        "urlTemplate": "https://fastly-cdn.system-rescue.org/releases/{v}/systemrescue-{v}-amd64.iso"
+      }
     },
     {
       "id": "calibre-windows",
@@ -366,46 +374,61 @@
     {
       "id": "esp32-toolchain",
       "folder": "ESP32",
-      "fileName": "esp32-toolchain.zip",
-      "version": "pending",
-      "url": null,
-      "sha256": null,
-      "sizeMb": null,
-      "license": "verify at download",
-      "status": "pending-pin"
+      "fileName": "esptool-v5.7.0-windows-amd64.zip",
+      "version": "5.7.0",
+      "url": "https://github.com/espressif/esptool/releases/download/v5.7.0/esptool-v5.7.0-windows-amd64.zip",
+      "sha256": "c97911246149141eab535b3a6dd5367cd3c16ba17098bce27ac6af780708c9e9",
+      "sizeMb": 61.9,
+      "license": "GPL-2.0-or-later",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "esptool v5.7.0 standalone Windows x64 build (espressif/esptool). Flashes ESP32/ESP8266 firmware over USB-UART from the drive with no install. GitHub publishes no digest; SHA-256 computed at pin.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "espressif/esptool",
+        "tagPattern": "^v[\\d.]+$",
+        "assetPattern": "^esptool-v[\\d.]+-windows-amd64\\.zip$",
+        "versionStrip": "^v"
+      }
     },
     {
       "id": "esp32-micropython",
       "folder": "ESP32",
-      "fileName": "ESP32_GENERIC.bin",
-      "version": "pending",
-      "url": null,
-      "sha256": null,
-      "sizeMb": null,
+      "fileName": "ESP32_GENERIC-20260824-v1.29.0.bin",
+      "version": "1.29.0",
+      "url": "https://micropython.org/resources/firmware/ESP32_GENERIC-20260824-v1.29.0.bin",
+      "sha256": "e67ad6015a0a504c1fec9aa9bbf589d0432ed28e62546f4f8dd8a147f8bd95f6",
+      "sizeMb": 1.7,
       "license": "MIT",
-      "status": "pending-pin"
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "MicroPython v1.29.0 firmware for ESP32_GENERIC (WROOM/WROVER, 4 MiB+ flash). Flash with esptool at 0x1000; site does not publish a digest, SHA-256 computed at pin."
     },
     {
       "id": "ai-model-cpu",
       "folder": "AI/models",
-      "fileName": "model-cpu.gguf",
-      "version": "pending-selection",
-      "url": null,
-      "sha256": null,
-      "sizeMb": null,
-      "license": "per-model",
-      "status": "pending-selection"
+      "fileName": "Qwen3.5-4B-Q4_K_M.gguf",
+      "version": "Qwen3.5-4B-Q4_K_M",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf",
+      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "sizeMb": 2614.0,
+      "license": "Apache-2.0 (model card)",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "notes": "Qwen3.5 4B instruct GGUF Q4_K_M (unsloth) — small CPU-friendly model; fine on 48 GB-RAM hosts, slow on weak laptops. SHA-256 = HuggingFace LFS oid."
     },
     {
       "id": "ai-model-gpu",
       "folder": "AI/models",
-      "fileName": "model-gpu.gguf",
-      "version": "pending-selection",
-      "url": null,
-      "sha256": null,
-      "sizeMb": null,
-      "license": "per-model",
-      "status": "pending-selection"
+      "fileName": "gemma-4-12b-it-Q4_K_M.gguf",
+      "version": "gemma-4-12b-it-Q4_K_M",
+      "url": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/main/gemma-4-12b-it-Q4_K_M.gguf",
+      "sha256": "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42",
+      "sizeMb": 6792.0,
+      "license": "Apache-2.0 (model card)",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "notes": "Gemma 4 12B instruction-tuned GGUF Q4_K_M (unsloth) — multimodal (image/text), sized for the RTX 5060 Ti 16 GB. SHA-256 = HuggingFace LFS oid."
     },
     {
       "id": "putty-windows",

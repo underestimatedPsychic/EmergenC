@@ -90,7 +90,9 @@ Items with no `updateCheck` recipe are listed under `Manual/no update check` wit
 - `docs-rfc-*` — plain-text RFCs are static; add new RFCs by hand when needed.
 - `torrents-*` — repo-authored `content/Torrents/` files (README, catalogue, CSV, launchers); edit the content and re-stage. Catalogue entries (Kiwix ZIMs, ISOs, dumps) are dated snapshots refreshed by hand from publisher `.torrent` files.
 - `fieldops-emp-cisa-guidelines`, `fieldops-emp-commission-report` — static US Government PDFs with no versioned download URL; re-pin by hand if the publisher replaces the file.
-- `pending-pin` / `pending-selection` / `operator-supplied` items (SystemRescue, ESP32 tools/firmware, AI models, Windows ISO, the `/Vault` container) are skipped until pinned/selected.
+- `esp32-micropython` — MicroPython's firmware files carry a date in the name and the site publishes no digest; check https://micropython.org/download/ESP32_GENERIC/ and re-pin by hand.
+- `ai-model-cpu`, `ai-model-gpu` — GGUF model files from HuggingFace; the SHA-256 is the LFS oid at pin time. A model change is a deliberate operator choice (size/licence), not an automated update.
+- `operator-supplied` items (Windows repair ISO, the `/Vault` container) are skipped until supplied.
 
 ## Adding an updateCheck recipe
 
