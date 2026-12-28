@@ -22,6 +22,7 @@ License column notes:
 | Other ZIMs (Wiktionary, Wikivoyage, Wikibooks, Stack Exchange, Gutenberg) | from Kiwix index | download.kiwix.org | per-ZIM | No — payload only | Record each license/attribution file |
 | Unsloth (repo) | v0.1.940-beta | github.com/unslothai/unsloth/releases | Apache-2.0 (API) | No — payload only | Verify installer/Studio component license separately |
 | llama.cpp | latest at download | github.com/ggml-org/llama.cpp/releases | MIT (API) | No — payload only | Include upstream license |
+| Microsoft Visual C++ v14 Redistributable (x64) | 14.52.37025 | aka.ms/vc14/vc_redist.x64.exe | Microsoft Software License Terms (redistributable) | No — payload only | Required by the `llama.cpp` Windows builds on a clean Windows install; sha256 computed at pin |
 | AI models (GGUF/safetensors) | TBD | model publisher | per-model — verify | Only if license allows | Do not commit restricted weights |
 | Calibre (calibre Portable) | 9.21.0 | github.com/kovidgoyal/calibre/releases | GPL-3.0 | No — payload only | Upstream portable installer; sha256 computed at pin; include upstream license |
 | Thorium Reader | 3.5.1 | github.com/edrlab/thorium-reader/releases | BSD-3-Clause | No — payload only | Upstream NSIS installer payload (`$PLUGINSDIR/app-64.7z`); manifest generates `ThoriumPortable.cmd` (`--user-data-dir` on the drive); include `LICENSE.electron.txt`, `LICENSES.chromium.html` |

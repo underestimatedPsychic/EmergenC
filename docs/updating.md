@@ -92,6 +92,7 @@ Items with no `updateCheck` recipe are listed under `Manual/no update check` wit
 - `fieldops-emp-cisa-guidelines`, `fieldops-emp-commission-report` — static US Government PDFs with no versioned download URL; re-pin by hand if the publisher replaces the file.
 - `esp32-micropython` — MicroPython's firmware files carry a date in the name and the site publishes no digest; check https://micropython.org/download/ESP32_GENERIC/ and re-pin by hand.
 - `ai-model-cpu`, `ai-model-gpu` — GGUF model files from HuggingFace; the SHA-256 is the LFS oid at pin time. A model change is a deliberate operator choice (size/licence), not an automated update.
+- `vc-redist-x64` — the `aka.ms/vc14/vc_redist.x64.exe` permalink always serves the current Visual C++ Redistributable, so there is no version to compare; re-download and re-pin the SHA-256 by hand if `llama.cpp` starts failing with `0xC0000135`.
 - `operator-supplied` items (Windows repair ISO, the `/Vault` container) are skipped until supplied.
 
 ## Adding an updateCheck recipe

@@ -3348,6 +3348,19 @@
         "assetPattern": "^aria2-[\\d.]+-win-64bit-build1\\.zip$",
         "versionStrip": "^release-"
       }
+    },
+    {
+      "id": "vc-redist-x64",
+      "folder": "AI",
+      "fileName": "vc_redist.x64.exe",
+      "version": "14.52.37025.0",
+      "url": "https://aka.ms/vc14/vc_redist.x64.exe",
+      "sha256": "7aca0477c32519e54d888102ecf02495c8c05f83d61858a73bf75958ddc29835",
+      "sizeMb": 18.0,
+      "license": "Microsoft Software License Terms (redistributable)",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "Microsoft Visual C++ v14 Redistributable (x64) 14.52.37025 — required by the llama.cpp Windows builds on a clean Windows install (llama-cli fails with 0xC0000135 without it). Install from /AI before running llama.cpp; aka.ms permalink always serves the current release, so SHA-256 is computed at pin and there is no update check."
     }
   ]
 }

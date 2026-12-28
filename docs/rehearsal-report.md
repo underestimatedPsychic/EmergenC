@@ -1,6 +1,6 @@
 # Stage 7 — Rehearsal Report (VM with disk passthrough) — 2026-12-27
 
-Status: **partial pass** — the build, both boot modes, Secure Boot enrolment, the payload copy, the first ISO boot and the guardrail cases all pass. Content-dependent tests stay pending because their payload is not yet downloaded/selected (AI models, Kiwix ZIMs, ESP32, VeraCrypt, Torrents network test, the other ISOs). Checklist: [test-plan.md](test-plan.md). Evidence images: [`rehearsal-evidence/`](rehearsal-evidence).
+Status: **partial pass** — the build, both boot modes, Secure Boot enrolment, the payload copy, the two ISO boots, the offline-AI `llama.cpp` run and the guardrail cases all pass. Unsloth Studio's first-run install is partial; content-dependent tests stay pending because their payload is not yet downloaded/selected (Kiwix Wikipedia ZIM, ESP32 functional pass, VeraCrypt container, Torrents network test, the Windows repair ISO). Checklist: [test-plan.md](test-plan.md). Evidence images: [`rehearsal-evidence/`](rehearsal-evidence).
 
 ## Environment
 
@@ -28,6 +28,11 @@ Status: **partial pass** — the build, both boot modes, Secure Boot enrolment, 
 | B4 | Secure Boot off fallback | **Pass** — same boot as B1 |
 | B5 | Boot the Linux Mint ISO | **Pass** — Mint 22.3 XFCE live desktop reached with Secure Boot **On** — Ventoy menu listed `linuxmint-22.3-xfce-64bit.iso` ([08](rehearsal-evidence/08-ventoy-menu-with-mint-iso.png)); Enter → Ventoy mode menu (*Boot in normal mode / grub2 / checksum*) → the ISO's GNU GRUB 2.12 menu ([09](rehearsal-evidence/09-mint-iso-grub-menu.png)) → desktop ([10](rehearsal-evidence/10-mint-xfce-live-desktop.png)) |
 | B6 | Boot the SystemRescue ISO | **Pass with Secure Boot Off** — Ventoy menu lists both ISOs ([11](rehearsal-evidence/11-ventoy-menu-two-isos.png)); `systemrescue-13.04-amd64.iso` → mode menu → **Secure Boot On**: normal mode drops to a `grub>` prompt ([12](rehearsal-evidence/12-systemrescue-grub-prompt-sb-on.png)), grub2 mode returns to the Ventoy menu; **Secure Boot Off**: boots to the SystemRescue 13.04 console, `root` auto-login ([13](rehearsal-evidence/13-systemrescue-console-sb-off.png)). Use the Secure Boot-off fallback for this ISO. |
+| C1 | Launch Unsloth Studio from `/AI` with no network | **Partial** — the `/AI` file is an *installer* (`Unsloth Setup`, [14](rehearsal-evidence/14-unsloth-first-run-zero-network.png)); silent `/S` install works, the installed app starts on a zero-network desktop, but **Get Started** stops at "Windows will ask for permission — Approve Registry Console Tool once to turn on long file paths for compiled kernels" (Skip/Continue, [15](rehearsal-evidence/15-unsloth-install-permission-prompt.png)). Not carried past that point. |
+| C2 | Load a local model in Unsloth Studio, run a prompt | **Not run** — behind C1's first-run install (which stages a runtime into `%USERPROFILE%\.unsloth\studio`; likely a download) |
+| C3 | `llama.cpp` CPU build on a small model, no network | **Pass** — `llama-cli.exe` (b13691 CPU build) on `Qwen3.5-4B-Q4_K_M.gguf`: generation **8.1 t/s**, prompt **19.5 t/s**, 76.6 s for 48 tokens, exit 0, 4 vCPU / 8 GB. Needed `/AI/vc_redist.x64.exe` first (Finding 8) |
+| C4 | `llama.cpp` CUDA/Vulkan build | **Not run** — the Hyper-V VM has no GPU; the CUDA/Vulkan builds remain host-GPU-only (documented) |
+| C5 | Models load from `/AI/models` only | **Pass** — the run read `E:\AI\models\Qwen3.5-4B-Q4_K_M.gguf` from the passed-through drive; no adapter existed in the guest (`Get-NetAdapter` empty, `Test-Connection 1.1.1.1` fails, notice area shows the disconnected globe) |
 | F1 | Gate with internal NVMe serial | **Pass (refused)** — live: `SERIAL_NOT_APPROVED`, `DISK_OFFLINE`; synthetic no-USB inventory: `NO_USB_DISK` |
 | F2 | Gate with RAID array serial | **Pass (refused)** — `SERIAL_NOT_APPROVED` |
 | F3 | Gate with a RAID member serial | **Pass (refused)** — `SERIAL_NOT_APPROVED`; a USB disk flagged RAID member: `RAID_MEMBER` |
@@ -50,6 +55,23 @@ With `Set-VMFirmware -EnableSecureBoot On -SecureBootTemplate MicrosoftUEFICerti
 
 If the 8-second window is missed, Hyper-V falls through to `Virtual Machine Boot Summary — SCSI Disk (0,2) The boot loader failed`; a cold stop/start repeats the sequence cleanly.
 
+## Offline-AI zero-network tests (C1–C5)
+
+Setup: the Windows test VM was booted from its own `EmergenC-OS.vhdx` (it has **no network adapter at all** — `Get-NetAdapter` returns nothing, `Test-Connection 1.1.1.1` fails, and the notice area shows the disconnected globe) with the target drive passed through as a data disk (`E:`). The Windows disk needs the `MicrosoftWindows` Secure Boot template to boot — see Finding 9.
+
+`llama.cpp` (C3/C5): the CPU build `llama-b13691-bin-win-cpu-x64.zip` was expanded to `C:\ec-ai\llama-cpu` in the guest, and `Qwen3.5-4B-Q4_K_M.gguf` was loaded straight from the drive:
+
+```text
+llama-cli.exe -m E:\AI\models\Qwen3.5-4B-Q4_K_M.gguf
+              -p "In one sentence, what is a Faraday cage?"
+              -n 48 -c 2048 --single-turn --simple-io
+exit 0 · 76.6 s · prompt 19.5 t/s · generation 8.1 t/s · 4 vCPU / 8 GB
+```
+
+The output was still inside the model's "thinking" block at 48 tokens, so no final sentence was printed — generation itself is verified. The model is read from `/AI/models` on the drive (C5 ✓).
+
+Unsloth Studio (C1/C2): `/AI/Unsloth-Desktop-Windows-x64.exe` is an **installer** (`Unsloth Setup`, [14](rehearsal-evidence/14-unsloth-first-run-zero-network.png)), not a portable app. `/S` installs it silently to `%LOCALAPPDATA%\Unsloth Studio (Desktop)\unsloth-studio.exe`; on a zero-network desktop the app opens and offers **Get Started** (installing a runtime into `%USERPROFILE%\.unsloth\studio`, "chat only" option available). Clicking **Get Started** leads to *"Windows will ask for permission — Approve Registry Console Tool once to turn on long file paths for compiled kernels"* with Skip/Continue ([15](rehearsal-evidence/15-unsloth-install-permission-prompt.png)). The rehearsal stopped there: completion needs an elevation prompt in the guest and probably a runtime download, so C1 is **partial** and C2 is **not run**. `llama.cpp` is the offline path that is proven to work on a bare Windows install.
+
 ## Findings and deviations
 
 1. **Ventoy CLI refuses a non-USB disk.** Inside the guest the passed-through disk reports `BusType: SAS`, so `VTOYCLI /I` aborts with `[ERROR] PhyDrive 2 is NOT USB type` and `cli_done.txt = 1`. Adding **`/NOUSBCheck`** makes it succeed. This is a rehearsal-only flag — on the host the same drive is `BusType: USB` and the check passes.
@@ -59,25 +81,29 @@ If the 8-second window is missed, Hyper-V falls through to `Virtual Machine Boot
 5. **`Stop-VM -Force` does not power off a guest that ignores the shutdown request.** `-Force` only suppresses confirmation; Hyper-V still asks the guest to shut down and the Mint live session never answers — after ~10 minutes the call returned and the VM was still `Running`. `Stop-VM -TurnOff -Force` stops it in 0.6 s. Use `-TurnOff` for Linux guests (the Windows test VM answers the graceful request, which is why earlier stops looked fine). A hot-remove of the SCSI pass-through disk from the running VM did work.
 6. **SystemRescue 13.04 needs Secure Boot Off (B6).** With Secure Boot On and the enrolled Ventoy MOK key, `systemrescue-13.04-amd64.iso` in Ventoy *normal mode* dropped to a GNU GRUB 2.2.16-1 `grub>` shell ([12](rehearsal-evidence/12-systemrescue-grub-prompt-sb-on.png)) and *grub2 mode* returned to the Ventoy menu. With `Set-VMFirmware -EnableSecureBoot Off` the same ISO boots straight to the SystemRescue console (root auto-login, [13](rehearsal-evidence/13-systemrescue-console-sb-off.png)); Mint booted fine with Secure Boot On. This is the plan's documented Secure Boot-off fallback — record it for the operator card: **if SystemRescue is needed on a Secure Boot machine, disable Secure Boot (or use the legacy BIOS path)**. Secure Boot was restored to On after the test.
 7. **Trial stiction.** During the drive-swap troubleshooting the 32 GB trial stick logged a `disk` event 51 paging error on removal (2026-12-27 21:04) — unrelated to this rehearsal, noted in [media.md](media.md).
+8. **`llama.cpp` needs the VC++ x64 runtime (payload gap — fixed).** On a clean Windows install `llama-cli.exe` exits `-1073741515` (`0xC0000135`, DLL not found) because `msvcp140.dll` / `vcruntime140*.dll` are absent. Fix: **`/AI/vc_redist.x64.exe`** (Microsoft Visual C++ v14 Redistributable 14.52.37025, 18 MB) — install it before running `llama.cpp` (`/install /quiet /norestart`, exit 0, no reboot needed). The file is now on the drive **and in the manifest** (`vc-redist-x64`), and [payload.md](payload.md) / [THIRD_PARTY.md](../THIRD_PARTY.md) list it. Operator card: *on a fresh Windows, run `/AI/vc_redist.x64.exe` first*.
+9. **The Windows OS disk needs a different Secure Boot template than Ventoy.** With `EnableSecureBoot On` and template `MicrosoftUEFICertificateAuthority` the OS vhdx did not boot; the firmware fell through to the passed-through Ventoy disk. `Set-VMFirmware -SecureBootTemplate MicrosoftWindows` boots Windows normally (PSDirect works). Rehearsal-only detail, but worth knowing: a real machine boots its own Windows with the Microsoft keys, not the Ventoy MOK.
+10. **Attaching the pass-through disk changes the boot order.** `Add-VMHardDiskDrive` puts the new disk first, so the VM booted Ventoy instead of its OS. Re-run `Set-VMFirmware -BootOrder $os, $apps, $target` after attaching (and remember that `Get-VMFirmware` without arguments leaves `BootOrder` as-is only when the list is complete).
+11. **`llama.cpp` b13691 flags.** `-no-cnv` does not exist in this build; use `--single-turn` (alias `-st`) and `--simple-io`. Model "thinking" output counts against `-n`, so a short `-n` shows only the reasoning block.
 
 ## State after the rehearsal
 
 | Item | State |
 |---|---|
-| Target disk | MBR; exFAT `Ventoy` 803.81 GB (782.3 GB free); `VTOYEFI` 32 MB; 150 GiB unallocated headroom; **204 files** + `MANIFEST.sha256` (204/204 verified, 25-check verification Pass) |
+| Target disk | MBR; exFAT `Ventoy` 803.81 GB (782.3 GB free); `VTOYEFI` 32 MB; 150 GiB unallocated headroom; **205 files** + `MANIFEST.sha256` (205/205 verified, 25-check verification Pass) |
 | Not staged (2) | `wikipedia-en-all-maxi` (119 GB — left for the Stage 8 write), `chirp-windows` (Cloudflare 403 — needs a browser download) |
-| Pending pin/selection | **none** — SystemRescue 13.04, esptool 5.7.0, MicroPython 1.29.0, Qwen3.5-4B Q4_K_M and Gemma 4 12B Q4_K_M pinned 2026-12-28 and copied to the drive |
+| Pending pin/selection | **none** — SystemRescue 13.04, esptool 5.7.0, MicroPython 1.29.0, Qwen3.5-4B Q4_K_M, Gemma 4 12B Q4_K_M and the VC++ redistributable 14.52.37025 pinned 2026-12-28 and copied to the drive |
 | Operator-supplied (2) | `windows-repair-iso`, `vault-container` |
-| VMs | `EmergenC-Test` — off, boot order restored to OS + Apps disks, Secure Boot On (`MicrosoftUEFICertificateAuthority`); `EmergenC-BIOS-Test` — off, no disk attached |
+| VMs | `EmergenC-Test` — off, boot order restored to OS + Apps disks, Secure Boot On (`MicrosoftUEFICertificateAuthority`), memory back to 4 GB dynamic (2–6 GB); `EmergenC-BIOS-Test` — off, no disk attached |
 | Host disk | back online as `D:` (Ventoy exFAT) |
 
 ## Still pending for a full Stage 7 pass
 
-- **B6–B8** — B6 SystemRescue: **passed (Secure Boot Off)**. B7 Windows repair ISO (operator-supplied, not staged) and B8 duplicate-entry check remain.
-- **C1–C5** — offline-AI zero-network cold start: `llama.cpp` (4 builds), Unsloth Studio and both GGUF models are now on the drive — needs a VM session with the network disconnected.
+- **B7–B8** — B7 Windows repair ISO (operator-supplied, not staged) and B8 duplicate-entry check remain.
+- **C1–C2, C4** — Unsloth Studio's first-run install (C1 partial, C2 behind it) and a GPU pass for the CUDA/Vulkan `llama.cpp` builds (host-GPU-only; the VM is CPU-only). C3/C5 pass.
 - **D1–D2, D5–D17** — Kiwix ZIMs (Wikipedia 119 GB still not staged; the medicine ZIM and Kiwix Desktop are now on the drive), ESP32 tools (esptool + MicroPython now on the drive), and the functional pass over the apps/docs/maps/Dev/Printing/domain packs/Torrents present on the drive.
 - **E1–E6** — VeraCrypt container (VeraCrypt is now on the drive; container creation belongs to Stage 9; scratch-container header test).
 
 ## Gate
 
-Stage 8 was **not** started. The build/boot/Secure Boot/guardrail half of the rehearsal passed; the operator decides whether to (a) finish the pending tests first (needs the remaining payload), or (b) treat this as the go-ahead for the Stage 8 final write on the host.
+Stage 8 was **not** started. The build/boot/Secure Boot/guardrail half of the rehearsal plus the offline-AI `llama.cpp` run passed; the operator decides whether to (a) finish the pending tests first (needs the remaining payload), or (b) treat this as the go-ahead for the Stage 8 final write on the host.
