@@ -1,6 +1,6 @@
 # Stage 7 — Rehearsal Test Plan (VM with Disk Passthrough)
 
-Status: **IN PROGRESS — first rehearsal run 2026-12-27** (VM with disk passthrough): build A1–A5, boot B1–B5 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on) and guardrail F1–F7 pass; content-dependent tests (B6–B8, C, D, E) pending their payload. Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
+Status: **IN PROGRESS — first rehearsal run 2026-12-27, extended 2026-12-28** (VM with disk passthrough): build A1–A5, boot B1–B6 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off) and guardrail F1–F7 pass; content-dependent tests (B7–B8, C, D, E) pending. Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
 
 Nothing in this plan is destructive to the host. All tests happen inside the VM with a virtual disk or a passed-through target disk.
 

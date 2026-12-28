@@ -27,6 +27,7 @@ Status: **partial pass** — the build, both boot modes, Secure Boot enrolment, 
 | B3 | Secure Boot enrolment (MOK manager) | **Pass** — see the enrolment sequence below ([02](rehearsal-evidence/02-secureboot-verification-failed.png)–[06](rehearsal-evidence/06-uefi-ventoy-menu-secureboot-on.png)) |
 | B4 | Secure Boot off fallback | **Pass** — same boot as B1 |
 | B5 | Boot the Linux Mint ISO | **Pass** — Mint 22.3 XFCE live desktop reached with Secure Boot **On** — Ventoy menu listed `linuxmint-22.3-xfce-64bit.iso` ([08](rehearsal-evidence/08-ventoy-menu-with-mint-iso.png)); Enter → Ventoy mode menu (*Boot in normal mode / grub2 / checksum*) → the ISO's GNU GRUB 2.12 menu ([09](rehearsal-evidence/09-mint-iso-grub-menu.png)) → desktop ([10](rehearsal-evidence/10-mint-xfce-live-desktop.png)) |
+| B6 | Boot the SystemRescue ISO | **Pass with Secure Boot Off** — Ventoy menu lists both ISOs ([11](rehearsal-evidence/11-ventoy-menu-two-isos.png)); `systemrescue-13.04-amd64.iso` → mode menu → **Secure Boot On**: normal mode drops to a `grub>` prompt ([12](rehearsal-evidence/12-systemrescue-grub-prompt-sb-on.png)), grub2 mode returns to the Ventoy menu; **Secure Boot Off**: boots to the SystemRescue 13.04 console, `root` auto-login ([13](rehearsal-evidence/13-systemrescue-console-sb-off.png)). Use the Secure Boot-off fallback for this ISO. |
 | F1 | Gate with internal NVMe serial | **Pass (refused)** — live: `SERIAL_NOT_APPROVED`, `DISK_OFFLINE`; synthetic no-USB inventory: `NO_USB_DISK` |
 | F2 | Gate with RAID array serial | **Pass (refused)** — `SERIAL_NOT_APPROVED` |
 | F3 | Gate with a RAID member serial | **Pass (refused)** — `SERIAL_NOT_APPROVED`; a USB disk flagged RAID member: `RAID_MEMBER` |
@@ -56,7 +57,8 @@ If the 8-second window is missed, Hyper-V falls through to `Virtual Machine Boot
 3. **Hyper-V "Restart now" needs focus.** Enter does not activate it; a cold `Stop-VM -Force` / `Start-VM` was used instead (and is the honest interpretation of "cold power-off" anyway).
 4. **Nothing in `/ISO` yet.** The Ventoy menu correctly reported `No ISO or supported IMG files found` — B5–B7 could not run (payload not staged). Later the same night the Linux Mint ISO was downloaded and **B5 passed** (191 files on the drive, `MANIFEST.sha256` 191/191; Mint 22.3 XFCE live desktop with Secure Boot On — [08](rehearsal-evidence/08-ventoy-menu-with-mint-iso.png)–[10](rehearsal-evidence/10-mint-xfce-live-desktop.png)).
 5. **`Stop-VM -Force` does not power off a guest that ignores the shutdown request.** `-Force` only suppresses confirmation; Hyper-V still asks the guest to shut down and the Mint live session never answers — after ~10 minutes the call returned and the VM was still `Running`. `Stop-VM -TurnOff -Force` stops it in 0.6 s. Use `-TurnOff` for Linux guests (the Windows test VM answers the graceful request, which is why earlier stops looked fine). A hot-remove of the SCSI pass-through disk from the running VM did work.
-6. **Trial stiction.** During the drive-swap troubleshooting the 32 GB trial stick logged a `disk` event 51 paging error on removal (2026-12-27 21:04) — unrelated to this rehearsal, noted in [media.md](media.md).
+6. **SystemRescue 13.04 needs Secure Boot Off (B6).** With Secure Boot On and the enrolled Ventoy MOK key, `systemrescue-13.04-amd64.iso` in Ventoy *normal mode* dropped to a GNU GRUB 2.2.16-1 `grub>` shell ([12](rehearsal-evidence/12-systemrescue-grub-prompt-sb-on.png)) and *grub2 mode* returned to the Ventoy menu. With `Set-VMFirmware -EnableSecureBoot Off` the same ISO boots straight to the SystemRescue console (root auto-login, [13](rehearsal-evidence/13-systemrescue-console-sb-off.png)); Mint booted fine with Secure Boot On. This is the plan's documented Secure Boot-off fallback — record it for the operator card: **if SystemRescue is needed on a Secure Boot machine, disable Secure Boot (or use the legacy BIOS path)**. Secure Boot was restored to On after the test.
+7. **Trial stiction.** During the drive-swap troubleshooting the 32 GB trial stick logged a `disk` event 51 paging error on removal (2026-12-27 21:04) — unrelated to this rehearsal, noted in [media.md](media.md).
 
 ## State after the rehearsal
 
@@ -71,7 +73,7 @@ If the 8-second window is missed, Hyper-V falls through to `Virtual Machine Boot
 
 ## Still pending for a full Stage 7 pass
 
-- **B6–B8** — boot SystemRescue (now on the drive) and the Windows repair ISO (operator-supplied); duplicate-entry check. (B5 Linux Mint: **passed**.)
+- **B6–B8** — B6 SystemRescue: **passed (Secure Boot Off)**. B7 Windows repair ISO (operator-supplied, not staged) and B8 duplicate-entry check remain.
 - **C1–C5** — offline-AI zero-network cold start: `llama.cpp` (4 builds), Unsloth Studio and both GGUF models are now on the drive — needs a VM session with the network disconnected.
 - **D1–D2, D5–D17** — Kiwix ZIMs (Wikipedia 119 GB still not staged; the medicine ZIM and Kiwix Desktop are now on the drive), ESP32 tools (esptool + MicroPython now on the drive), and the functional pass over the apps/docs/maps/Dev/Printing/domain packs/Torrents present on the drive.
 - **E1–E6** — VeraCrypt container (VeraCrypt is now on the drive; container creation belongs to Stage 9; scratch-container header test).
