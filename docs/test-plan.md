@@ -1,6 +1,6 @@
 # Stage 7 — Rehearsal Test Plan (VM with Disk Passthrough)
 
-Status: **IN PROGRESS — first rehearsal run 2026-12-27, extended 2026-12-28** (VM with disk passthrough): build A1–A5, boot B1–B6 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off), offline-AI C3 + C5 and guardrail F1–F7 pass; C1 partial (Unsloth Studio's first-run install needs network/permission) and C2/C4 not run; content-dependent tests (B7–B8, D, E) pending. Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
+Status: **IN PROGRESS — first rehearsal run 2026-12-27, extended 2026-12-28** (VM with disk passthrough): build A1–A5, boot B1–B6 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off), offline-AI C3 + C5 and guardrail F1–F7 pass; C1 **failed** (Unsloth Studio needs the internet once) so C2 is not reachable offline, C4 not run (VM has no GPU); content-dependent tests (B7–B8, D, E) pending. Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
 
 Nothing in this plan is destructive to the host. All tests happen inside the VM with a virtual disk or a passed-through target disk.
 
@@ -52,8 +52,8 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 
 | # | Test | Expected | Result |
 |---:|---|---|---|
-| C1 | Cold boot → launch Unsloth Studio from `/AI` | Starts offline; no sign-in/telemetry required | **Partial** — `/AI/Unsloth-Desktop-Windows-x64.exe` is an installer (silent `/S` works); the installed app starts on a zero-network desktop, but its first-run "Get Started" wants to install a runtime (`C:\Users\<user>\.unsloth\studio`) and enable long file paths — completion not confirmed without network |
-| C2 | Load a local model in Unsloth Studio and run a prompt | Response produced with network disconnected | **Not run** — blocked behind the C1 first-run install |
+| C1 | Cold boot → launch Unsloth Studio from `/AI` | Starts offline; no sign-in/telemetry required | **Fail** — `/AI/Unsloth-Desktop-Windows-x64.exe` is an installer and its first run downloads `uv` + managed Python 3.13 (winget + github both unreachable offline) → *Installation failed: uv could not be installed* |
+| C2 | Load a local model in Unsloth Studio and run a prompt | Response produced with network disconnected | **Not achievable offline** — C1 fails first; `llama.cpp` (C3) is the offline path |
 | C3 | Cold boot → launch `llama.cpp` (CPU build) on a small model | Response produced with network disconnected | **Pass** — after installing `/AI/vc_redist.x64.exe`; `llama-cli.exe` ran Qwen3.5-4B Q4_K_M from `E:\AI\models`, 8.1 t/s generation, no network |
 | C4 | `llama.cpp` CUDA/Vulkan build (if included) | Works on GPU VM or documented as host-only | **Not run** — the Hyper-V VM is CPU-only; the CUDA/Vulkan builds are in `/AI` for the host GPU |
 | C5 | Confirm models load from `/AI/models` only | No usernetwork attempt needed | **Pass** — the model file was read from the drive (`E:\AI\models\Qwen3.5-4B-Q4_K_M.gguf`); nothing outside the drive was contacted (no adapters present) |

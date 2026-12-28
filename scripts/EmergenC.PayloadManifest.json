@@ -3361,6 +3361,18 @@
       "status": "pinned",
       "checksumSource": "computed-at-pin",
       "notes": "Microsoft Visual C++ v14 Redistributable (x64) 14.52.37025 — required by the llama.cpp Windows builds on a clean Windows install (llama-cli fails with 0xC0000135 without it). Install from /AI before running llama.cpp; aka.ms permalink always serves the current release, so SHA-256 is computed at pin and there is no update check."
+    },
+    {
+      "id": "ai-readme",
+      "folder": "AI",
+      "fileName": "README.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/AI/README.html",
+      "sha256": "de551dfb0fcc4a644039b2cc1f42a5e4dc5bde22057bc4db4d0ca06cf71c9e88",
+      "sizeMb": 0.0073,
+      "license": "CC0-1.0",
+      "status": "repo"
     }
   ]
 }
