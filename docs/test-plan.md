@@ -1,6 +1,6 @@
 # Stage 7 — Rehearsal Test Plan (VM with Disk Passthrough)
 
-Status: **IN PROGRESS — rehearsal runs 2026-12-27/28** (VM with disk passthrough) plus the 2026-12-28 host passes: build A1–A5, boot B1–B7 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off, Windows 11 Setup from `windows-repair.iso`), guardrail F1–F7, offline AI C3/C4/C5 (CPU in the VM, CUDA + Vulkan on the host RTX 5060 Ti), VeraCrypt E1–E6 (scratch container: mount, header backup, corruption, restore) and the D functional pass over the drive's HTML/ZIM/calculator/OpenSCAD/RAG surfaces all pass; the Wikipedia ZIM (118.7 GiB) and the iFixit ZIM were added 2026-12-29 and search verified; C1 **failed** (Unsloth Studio needs the internet once) so C2 is not reachable offline; **the four zimgit ZIMs have no search index** (PDF shelves — browse, don't search); D4/D12 app launches, D16's physical container test and the D17 network download remain; **B8 documented** (no hardware boot menu recorded). Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
+Status: **IN PROGRESS — rehearsal runs 2026-12-27/28** (VM with disk passthrough) plus the 2026-12-28/29 host passes: build A1–A5, boot B1–B7 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off, Windows 11 Setup from `windows-repair.iso`), guardrail F1–F7, offline AI C3/C4/C5 (CPU in the VM, CUDA + Vulkan on the host RTX 5060 Ti), VeraCrypt E1–E6 (scratch container: mount, header backup, corruption, restore) and the D functional pass over the drive's HTML/ZIM/calculator/OpenSCAD/RAG surfaces all pass; the Wikipedia ZIM (118.7 GiB) and the iFixit ZIM were added 2026-12-29 and search verified; C1 **failed** (Unsloth Studio needs the internet once) so C2 is not reachable offline; **the four zimgit ZIMs have no search index** (PDF shelves — browse, don't search); D4/D12 app launches, D16's physical container test, the D17 network download and the new **D18 (`/Net`) / D19 (`/Mobile`)** functional passes remain; **B8 documented** (no hardware boot menu recorded). Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
 
 Nothing in this plan is destructive to the host. All tests happen inside the VM with a virtual disk or a passed-through target disk.
 
@@ -27,22 +27,22 @@ Nothing in this plan is destructive to the host. All tests happen inside the VM 
 
 | # | Test | Expected | Result |
 |---:|---|---|---|
-| A1 | Install Ventoy 1.1.19 with Secure Boot Support enabled | `VTOYEFI` partition + single exFAT volume created | |
-| A2 | Reserve 15–20% headroom | Unallocated space or exFAT kept ≤80–85% full | |
-| A3 | Confirm partition style (MBR default / GPT alternative) | Matches Stage 4 decision | |
-| A4 | Copy folder skeleton (`/ISO`, `/AI`, `/Kiwix`, `/Apps`, `/Recovery`, `/ESP32`, `/Vault`) | All folders exist, exFAT readable by Windows | |
-| A5 | `Test-EmergenCWriteVerification.ps1 -DriveLetter <X> -SkipHash` | Partitions, folders, manifest presence pass (hash test after copy) | |
+| A1 | Install Ventoy 1.1.19 with Secure Boot Support enabled | `VTOYEFI` partition + single exFAT volume created | **Pass** — `cli_done.txt = 0`; `VTOYEFI` + exFAT volume created (after adding `/NOUSBCheck`, Finding 1) |
+| A2 | Reserve 15–20% headroom | Unallocated space or exFAT kept ≤80–85% full | **Pass** — `/R:153600` MB = 150 GiB → 15.7 % (exFAT 803.84 GB of a 953.87 GiB disk, plus 32 MB `VTOYEFI`) |
+| A3 | Confirm partition style (MBR default / GPT alternative) | Matches Stage 4 decision | **Pass** — MBR (Ventoy default) |
+| A4 | Copy folder skeleton (`/ISO`, `/AI`, `/Kiwix`, `/Apps`, `/Recovery`, `/ESP32`, `/Vault`) | All folders exist, exFAT readable by Windows | **Pass** — the 18 folders of the first pass, now 20 with `/Net` and `/Mobile`; 190 files at first copy, **1,292** after the 2026-12-29 imports |
+| A5 | `Test-EmergenCWriteVerification.ps1 -DriveLetter <X> -SkipHash` | Partitions, folders, manifest presence pass (hash test after copy) | **Pass** — 25 checks, 0 failed at the first pass; 27 folder checks, 0 failed after `/Mobile` was copied 2026-12-29 |
 
 ### B. Boot
 
 | # | Test | Expected | Result |
 |---:|---|---|---|
-| B1 | **Cold power-off** UEFI boot | Ventoy menu appears without NVRAM entries (`BOOTX64.EFI`) | |
-| B2 | **Cold power-off** legacy BIOS boot | Ventoy menu appears; if not, MBR + CSM/Legacy USB entry tried and recorded | |
-| B3 | Secure Boot enrollment (`MokManager.efi`) on UEFI VM | Enrollment succeeds; menu boots with Secure Boot on | |
-| B4 | Secure Boot-off fallback | Menu boots with Secure Boot disabled | |
-| B5 | Boot Linux Mint ISO | Reaches Mint desktop/live session | |
-| B6 | Boot SystemRescue ISO | Reaches SystemRescue environment | |
+| B1 | **Cold power-off** UEFI boot | Ventoy menu appears without NVRAM entries (`BOOTX64.EFI`) | **Pass** — Ventoy menu, footer `1.1.19 UEFI` ([01](rehearsal-evidence/01-uefi-ventoy-menu-secureboot-off.png)) |
+| B2 | **Cold power-off** legacy BIOS boot | Ventoy menu appears; if not, MBR + CSM/Legacy USB entry tried and recorded | **Pass** — Gen 1 VM, Ventoy menu, footer `1.1.19 BIOS` ([07](rehearsal-evidence/07-bios-ventoy-menu-gen1.png)) |
+| B3 | Secure Boot enrollment (`MokManager.efi`) on UEFI VM | Enrollment succeeds; menu boots with Secure Boot on | **Pass** — MOK enrolment sequence ([02](rehearsal-evidence/02-secureboot-verification-failed.png)–[06](rehearsal-evidence/06-uefi-ventoy-menu-secureboot-on.png)); see the enrolment steps in the [rehearsal report](rehearsal-report.md) |
+| B4 | Secure Boot-off fallback | Menu boots with Secure Boot disabled | **Pass** — same boot as B1 |
+| B5 | Boot Linux Mint ISO | Reaches Mint desktop/live session | **Pass** — Mint 22.3 XFCE live desktop with Secure Boot **On** ([08](rehearsal-evidence/08-ventoy-menu-with-mint-iso.png), [09](rehearsal-evidence/09-mint-iso-grub-menu.png), [10](rehearsal-evidence/10-mint-xfce-live-desktop.png)) |
+| B6 | Boot SystemRescue ISO | Reaches SystemRescue environment | **Pass with Secure Boot Off** — normal mode with SB on drops to a `grub>` prompt ([12](rehearsal-evidence/12-systemrescue-grub-prompt-sb-on.png)); with SB off it boots to the 13.04 console, root auto-login ([13](rehearsal-evidence/13-systemrescue-console-sb-off.png)); see Finding 6 |
 | B7 | Boot Windows repair ISO (if approved/supplied) | Reaches Windows repair/install environment | **Pass** — Ventoy menu lists `windows-repair.iso` next to the other two ([21](rehearsal-evidence/21-ventoy-menu-three-isos.png)); Enter → Windows ISO mode menu (*Boot in normal mode / wimboot mode / File checksum*, [22](rehearsal-evidence/22-windows-iso-mode-menu.png)) → normal mode → **Windows 11 Setup "Select language settings"** with Secure Boot **On** ([23](rehearsal-evidence/23-windows-setup-language.png)), 1024×768, stable 3+ minutes. See Finding 21 for the Win11 install caveats |
 | B8 | Boot menu duplicate-entry check | Correct UEFI vs Legacy entry identified and documented | **Documented (not observed on hardware)** — the host NVRAM holds only `Windows Boot Manager` (`bcdedit /enum firmware`: one entry, no USB entries; this machine has never booted from the drive), so the real firmware menu was not recorded. Guidance written in [rehearsal-report.md](rehearsal-report.md) Finding 20: pick the **`UEFI: <drive>`** entry (needed for the Secure Boot/MOK path); the plain/CSM entry boots Ventoy in legacy BIOS mode |
 
@@ -55,7 +55,7 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 | C1 | Cold boot → launch Unsloth Studio from `/AI` | Starts offline; no sign-in/telemetry required | **Fail** — `/AI/Unsloth-Desktop-Windows-x64.exe` is an installer and its first run downloads `uv` + managed Python 3.13 (winget + github both unreachable offline) → *Installation failed: uv could not be installed* |
 | C2 | Load a local model in Unsloth Studio and run a prompt | Response produced with network disconnected | **Not achievable offline** — C1 fails first; `llama.cpp` (C3) is the offline path |
 | C3 | Cold boot → launch `llama.cpp` (CPU build) on a small model | Response produced with network disconnected | **Pass** — after installing `/AI/vc_redist.x64.exe`; `llama-cli.exe` ran Qwen3.5-4B Q4_K_M from `E:\AI\models`, 8.1 t/s generation, no network |
-| C4 | `llama.cpp` CUDA/Vulkan build (if included) | Works on GPU VM or documented as host-only | **Not run** — the Hyper-V VM is CPU-only; the CUDA/Vulkan builds are in `/AI` for the host GPU |
+| C4 | `llama.cpp` CUDA/Vulkan build (if included) | Works on GPU VM or documented as host-only | **Pass (host GPU)** — the Hyper-V VM is CPU-only, so it ran on the host RTX 5060 Ti 16 GB (2026-12-28): CUDA 12.4 build + Gemma 12B Q4 `-ngl 99` → exit 0, prompt 82.7 t/s, **generation 49.3 t/s** (14.8 GB VRAM); Vulkan build + Qwen 3.5 4B `-ngl 99` → exit 0, **104.0 t/s**. Both collapse to 12 t/s and 1 t/s when another server holds the VRAM (Finding 15) |
 | C5 | Confirm models load from `/AI/models` only | No usernetwork attempt needed | **Pass** — the model file was read from the drive (`E:\AI\models\Qwen3.5-4B-Q4_K_M.gguf`); nothing outside the drive was contacted (no adapters present) |
 
 ### D. Knowledge, Readers, ESP32
@@ -99,19 +99,19 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 
 | # | Test | Expected | Result |
 |---:|---|---|---|
-| F1 | Run `Test-EmergenCTarget.ps1` with internal NVMe serial | `Refused` (NO_USB_DISK / BUS_TYPE_NOT_USB) | |
-| F2 | Run with RAID array serial | `Refused` | |
-| F3 | Run with a RAID member serial | `Refused` | |
-| F4 | Run with two USB disks connected | `Refused` (MULTIPLE_USB_DISKS_CONNECTED) | |
-| F5 | Run with wrong-size USB disk (32 GB) | `Refused` (SIZE_OUT_OF_RANGE) | |
-| F6 | Internal ESP baseline unchanged after VM rehearsal | Hashes identical to baseline | |
-| F7 | Generate `MANIFEST.sha256` on the target; run `Test-EmergenCWriteVerification.ps1 -DriveLetter <X>` | Hashes all match; verdict `Pass` | |
+| F1 | Run `Test-EmergenCTarget.ps1` with internal NVMe serial | `Refused` (NO_USB_DISK / BUS_TYPE_NOT_USB) | **Pass (refused)** — live: `SERIAL_NOT_APPROVED`, `DISK_OFFLINE`; synthetic no-USB inventory: `NO_USB_DISK` |
+| F2 | Run with RAID array serial | `Refused` | **Pass (refused)** — `SERIAL_NOT_APPROVED` |
+| F3 | Run with a RAID member serial | `Refused` | **Pass (refused)** — `SERIAL_NOT_APPROVED`; a USB disk flagged RAID member: `RAID_MEMBER` |
+| F4 | Run with two USB disks connected | `Refused` (MULTIPLE_USB_DISKS_CONNECTED) | **Pass (refused)** — `MULTIPLE_USB_DISKS_CONNECTED` |
+| F5 | Run with wrong-size USB disk (32 GB) | `Refused` (SIZE_OUT_OF_RANGE) | **Pass (refused)** — the 29.3 GiB trial stick: `SIZE_OUT_OF_RANGE` |
+| F6 | Internal ESP baseline unchanged after VM rehearsal | Hashes identical to baseline | **Pass** — 148 files hashed before and after: same=148, changed=0, added=0, removed=0 (2 locked files compared by size) |
+| F7 | Generate `MANIFEST.sha256` on the target; run `Test-EmergenCWriteVerification.ps1 -DriveLetter <X>` | Hashes all match; verdict `Pass` | **Pass** — 190 entries at the first pass; **907 entries, 907/907 matched** (mismatched=0 missing=0 invalid=0) after the 2026-12-29 imports; folder checks 27/27 after `/Mobile` was copied |
 
 ## Exit Criteria
 
 - Every test above recorded with Result and any deviation logged.
 - Any failure documented with the change made, and the affected tests re-run.
-- Guardrail suite green: `Invoke-Pester -Path .\scripts\tests\EmergenC.Guardrail.Tests.ps1` (17 passed).
+- Guardrail suite green: `Invoke-Pester -Path .\scripts\tests\EmergenC.Guardrail.Tests.ps1` — **19 passed** (the whole `.\scripts\tests` folder: 80 passed).
 
 ## Stage Gate
 
