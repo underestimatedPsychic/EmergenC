@@ -1,6 +1,6 @@
 # Stage 7 — Rehearsal Test Plan (VM with Disk Passthrough)
 
-Status: **IN PROGRESS — rehearsal runs 2026-12-27/28** (VM with disk passthrough) plus the 2026-12-28 host passes: build A1–A5, boot B1–B6 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off), guardrail F1–F7, and offline AI C3/C4/C5 (CPU in the VM, CUDA + Vulkan on the host RTX 5060 Ti) pass; C1 **failed** (Unsloth Studio needs the internet once) so C2 is not reachable offline; D2/D5 partial (medicine ZIM opens but is unsearchable; `esptool` standalone verified with no board); **E blocked on one UAC prompt**; B7–B8 and the remaining D pass pending. Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
+Status: **IN PROGRESS — rehearsal runs 2026-12-27/28** (VM with disk passthrough) plus the 2026-12-28 host passes: build A1–A5, boot B1–B6 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off), guardrail F1–F7, offline AI C3/C4/C5 (CPU in the VM, CUDA + Vulkan on the host RTX 5060 Ti) and VeraCrypt E1–E6 (scratch container: mount, header backup, corruption, restore) all pass; C1 **failed** (Unsloth Studio needs the internet once) so C2 is not reachable offline; D2/D5 partial (medicine ZIM opens but is unsearchable; `esptool` standalone verified with no board); B7–B8 and the remaining D pass pending. Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
 
 Nothing in this plan is destructive to the host. All tests happen inside the VM with a virtual disk or a passed-through target disk.
 
@@ -86,12 +86,12 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 
 | # | Test | Expected | Result |
 |---:|---|---|---|
-| E1 | Fresh container is **unmounted/locked by default** | Drive letter not present until mounted | |
-| E2 | Mount container with passphrase, read/write test file, unmount | Data persists | |
-| E3 | **Scratch container:** update volume header backup off-drive | Header backup file created off the drive | **Blocked** — mounting needs the VeraCrypt driver (elevation); the UAC prompt was declined twice on 2026-12-28 |
-| E4 | **Scratch container:** deliberately corrupt volume header (e.g. overwrite header bytes on a copy) | Container fails to open | **Blocked** — same elevation dependency |
-| E5 | **Scratch container:** restore header from off-drive backup | Container opens; test data readable | **Blocked** — same elevation dependency |
-| E6 | Confirm the real vault was never touched by E3–E5 | Real container hash unchanged | |
+| E1 | Fresh container is **unmounted/locked by default** | Drive letter not present until mounted | **Pass** — no drive letter for the new `scratch.hc` until it is mounted |
+| E2 | Mount container with passphrase, read/write test file, unmount | Data persists | **Pass** — VeraCrypt Portable 1.26.31 (extracted from `/Recovery/VeraCrypt`) mounts it to `X:`, two files written, unmount, remount → both SHA-256 hashes identical |
+| E3 | **Scratch container:** update volume header backup off-drive | Header backup file created off the drive | **Pass** — the two 64 KB header areas (primary at offset 0, embedded backup at the end of the volume) copied to `header-primary-backup.bin` / `header-tail-backup.bin` outside the container |
+| E4 | **Scratch container:** deliberately corrupt volume header (e.g. overwrite header bytes on a copy) | Container fails to open | **Pass** — on a copy: primary header overwritten with random bytes → VeraCrypt exit 1, no drive letter; with the embedded backup header also overwritten → exit 1 again |
+| E5 | **Scratch container:** restore header from off-drive backup | Container opens; test data readable | **Pass** — headers written back → copy's SHA-256 equals the original; mount exit 0; both test files present with the recorded hashes |
+| E6 | Confirm the real vault was never touched by E3–E5 | Real container hash unchanged | **Pass** — the original `scratch.hc` hash is unchanged and no real vault exists yet (`vault-container` is operator-supplied; container creation belongs to Stage 9) |
 
 ### F. Guardrails & Integrity
 
