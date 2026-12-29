@@ -37,7 +37,7 @@ Describe 'EmergenC.PayloadManifest.json' {
     }
 
     It 'targets only approved top-level folders' {
-        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing', 'Comms', 'Bench', 'Power', 'Mobility', 'FieldOps', 'Torrents', 'Vault')
+        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing', 'Comms', 'Bench', 'Power', 'Mobility', 'FieldOps', 'Torrents', 'Net', 'Vault')
         foreach ($item in $script:Manifest.items) {
             $top = ($item.folder -split '/')[0]
             $allowedTop | Should -Contain $top
@@ -953,5 +953,94 @@ Describe 'Torrents pack (Torrents)' {
         $readme | Should -Match '(?i)legal use only'
         $readme | Should -Match 'Start-Torrents\.cmd'
         $readme | Should -Match 'Get-Torrent\.cmd'
+    }
+}
+
+Describe 'Net pack (Net)' {
+    BeforeAll {
+        $script:NetManifest = Get-Content -LiteralPath $script:ManifestPath -Raw | ConvertFrom-Json
+        $script:NetRepoDir = Join-Path (Split-Path -Parent $script:ScriptsDir) 'content/Net'
+    }
+
+    It 'ships the README, reference, VPN guide, tools catalogue, launchers and templates as repo items' {
+        foreach ($name in @('README.html', 'Net-Reference.html', 'VPN-Guide.html', 'network-tools.csv', 'Net-Check.cmd', 'Serve-Folder.cmd', 'Start-TorBrowser.cmd', 'Start-TorProxy.cmd')) {
+            $found = @($script:NetManifest.items | Where-Object { $_.status -eq 'repo' -and $_.folder -eq 'Net' -and $_.fileName -eq $name })
+            $found.Count | Should -Be 1
+        }
+        foreach ($name in @('wireguard-client.conf.example', 'wireguard-server.conf.example', 'openvpn-client.ovpn.example')) {
+            $found = @($script:NetManifest.items | Where-Object { $_.status -eq 'repo' -and $_.folder -eq 'Net/templates' -and $_.fileName -eq $name })
+            $found.Count | Should -Be 1
+        }
+    }
+
+    It 'pins the VPN, Tor and privacy tools with install plans and update checks' {
+        $expected = @{
+            'wireguard-windows'   = @('copy', 'WireGuard', 'wireguard-amd64-1.1.1.msi', 'urlRegex')
+            'openvpn-windows'     = @('copy', 'OpenVPN', 'OpenVPN-2.7.10-I001-amd64.msi', 'urlRegex')
+            'tor-browser-portable' = @('copy', 'TorBrowser', 'tor-browser-windows-x86_64-portable-16.0.4.exe', 'urlRegex')
+            'tor-expert-bundle'   = @('tgz', 'tor-expert', 'tor\tor.exe', 'urlRegex')
+            'dnscrypt-proxy'      = @('zip', 'dnscrypt-proxy', 'dnscrypt-proxy.exe', 'github')
+        }
+        foreach ($id in $expected.Keys) {
+            $item = @($script:NetManifest.items | Where-Object { $_.id -eq $id })
+            $item.Count | Should -Be 1
+            $item[0].folder | Should -Be 'Net'
+            $item[0].status | Should -Be 'pinned'
+            $item[0].installType | Should -Be $expected[$id][0]
+            $item[0].targetFolder | Should -Be $expected[$id][1]
+            $item[0].launch | Should -Be $expected[$id][2]
+            $item[0].updateCheck.type | Should -Be $expected[$id][3]
+        }
+    }
+
+    It 'pins the network utilities with install plans and update checks' {
+        $expected = @{
+            'nmap-windows'       = @('copy', 'Nmap', 'nmap-7.993-setup.exe')
+            'angry-ip-scanner'   = @('7z', 'AngryIPScanner', 'ipscan.exe')
+            'winmtr'             = @('zip', 'WinMTR', 'WinMTR64.exe')
+            'iperf3-windows'     = @('zip', 'iperf3', 'iperf3.exe')
+            'caddy-windows'      = @('zip', 'Caddy', 'caddy.exe')
+            'localsend-windows'  = @('zip', 'LocalSend', 'localsend_app.exe')
+        }
+        foreach ($id in $expected.Keys) {
+            $item = @($script:NetManifest.items | Where-Object { $_.id -eq $id })
+            $item.Count | Should -Be 1
+            $item[0].folder | Should -Be 'Net'
+            $item[0].status | Should -Be 'pinned'
+            $item[0].installType | Should -Be $expected[$id][0]
+            $item[0].targetFolder | Should -Be $expected[$id][1]
+            $item[0].launch | Should -Be $expected[$id][2]
+            $item[0].updateCheck.type | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    It 'lists every pinned Net tool in network-tools.csv with a licence and category' {
+        $rows = @(Import-Csv -LiteralPath (Join-Path $script:NetRepoDir 'network-tools.csv'))
+        $rows.Count | Should -BeGreaterOrEqual 10
+        $ids = @($rows | ForEach-Object { $_.id })
+        foreach ($item in @($script:NetManifest.items | Where-Object { $_.folder -eq 'Net' -and $_.status -eq 'pinned' })) {
+            $ids | Should -Contain $item.id
+        }
+        foreach ($row in $rows) {
+            $row.name | Should -Not -BeNullOrEmpty
+            $row.category | Should -Not -BeNullOrEmpty
+            $row.license | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    It 'mentions the VPN, Tor and launchers in the README and reference pages' {
+        $readme = Get-Content -LiteralPath (Join-Path $script:NetRepoDir 'README.html') -Raw
+        $readme | Should -Match 'VPN-Guide\.html'
+        $readme | Should -Match 'Net-Reference\.html'
+        $readme | Should -Match 'Net-Check\.cmd'
+        $readme | Should -Match 'Serve-Folder\.cmd'
+        $readme | Should -Match 'Start-TorBrowser\.cmd'
+        $readme | Should -Match 'Start-TorProxy\.cmd'
+        $readme | Should -Match '(?i)authorised'
+        $vpn = Get-Content -LiteralPath (Join-Path $script:NetRepoDir 'VPN-Guide.html') -Raw
+        $vpn | Should -Match 'WireGuard'
+        $vpn | Should -Match 'OpenVPN'
+        $vpn | Should -Match 'Tor'
+        $vpn | Should -Match 'dnscrypt-proxy'
     }
 }

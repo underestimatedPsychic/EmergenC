@@ -54,12 +54,13 @@ The orchestrator updates the manifest and staging only. Deploy to the drive with
 # /Apps folders (extract/reinstall portable apps from cache)
 .\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Apps -Apply
 
-# /Dev, /Printing and /Torrents tool platforms (extract/reinstall from cache; data dirs and launchers are preserved)
+# /Dev, /Printing, /Torrents and /Net tool platforms (extract/reinstall from cache; data dirs and launchers are preserved)
 .\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
 .\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Printing -Folder Printing -Apply
 .\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Torrents -Folder Torrents -Apply
+.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Net -Folder Net -Apply
 
-# Other payload folders (ISO, AI, Kiwix, Recovery, ESP32, Maps, Radio, Docs, Torrents content)
+# Other payload folders (ISO, AI, Kiwix, Recovery, ESP32, Maps, Radio, Docs, Torrents and Net content)
 .\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
 
 # Refresh checksums and verify
@@ -89,6 +90,7 @@ Items with no `updateCheck` recipe are listed under `Manual/no update check` wit
 - `dev-docset-python`, `dev-docset-nodejs`, `dev-docset-bash`, `dev-docset-cmake`, `dev-docset-sqlite` — rolling Dash/Zeal docset feeds without a versioned URL; re-pin the snapshot when a download fails its SHA-256 check.
 - `docs-rfc-*` — plain-text RFCs are static; add new RFCs by hand when needed.
 - `torrents-*` — repo-authored `content/Torrents/` files (README, catalogue, CSV, launchers); edit the content and re-stage. Catalogue entries (Kiwix ZIMs, ISOs, dumps) are dated snapshots refreshed by hand from publisher `.torrent` files.
+- `net-*` — repo-authored `content/Net/` files (README, Net-Reference, VPN-Guide, network-tools.csv, launchers, templates); edit the content and re-stage. The pinned `/Net` tools have automatic checks: `wireguard-windows`, `openvpn-windows`, `tor-browser-portable`, `tor-expert-bundle` and `nmap-windows` use `urlRegex`; `angry-ip-scanner`, `winmtr`, `iperf3-windows`, `dnscrypt-proxy`, `caddy-windows` and `localsend-windows` use `github`.
 - `fieldops-emp-cisa-guidelines`, `fieldops-emp-commission-report` — static US Government PDFs with no versioned download URL; re-pin by hand if the publisher replaces the file.
 - `esp32-micropython` — MicroPython's firmware files carry a date in the name and the site publishes no digest; check https://micropython.org/download/ESP32_GENERIC/ and re-pin by hand.
 - `ai-model-cpu`, `ai-model-gpu` — GGUF model files from HuggingFace; the SHA-256 is the LFS oid at pin time. A model change is a deliberate operator choice (size/licence), not an automated update.

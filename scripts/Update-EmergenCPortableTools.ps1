@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    EmergenC portable tools updater for /Apps and /Dev (dry-run by default).
+    EmergenC portable tools updater for /Apps, /Dev, /Printing, /Torrents and /Net (dry-run by default).
 
 .DESCRIPTION
     Handles the approved portable tools from the payload manifest for one top-level
-    folder (-Folder, default 'Apps'; use 'Dev' for the development platform slice).
+    folder (-Folder, default 'Apps'; e.g. 'Dev', 'Printing', 'Torrents' or 'Net').
 
     For each pinned item in that folder (and, for sub-folders, only items that declare
     an installType or targetFolder):
@@ -16,7 +16,7 @@
       item's installType:
         copy        - copy the file into the target folder (single-file tools)
         zip         - extract a zip archive (optionally stripping a single root folder)
-        7z          - extract a .7z archive
+        7z          - extract a .7z archive or an installer 7z can open (e.g. an NSIS setup exe)
         paf         - extract a PortableApps .paf.exe package with 7z (excluding $PLUGINSDIR)
         nested7z    - extract an outer installer with 7z, then extract innerArchive
         tar         - extract a .tar.gz with tar.exe (optional include patterns, stripComponents)
@@ -54,8 +54,8 @@
     Target folder on the drive (for example 'E:\Apps' or 'E:\Dev'). Required with -Apply.
 
 .PARAMETER Folder
-    Manifest top-level folder to install. Default 'Apps'. Use 'Dev' for the development
-    platform slice.
+    Manifest top-level folder to install. Default 'Apps'. Use 'Dev', 'Printing',
+    'Torrents' or 'Net' for the other tool slices.
 
 .PARAMETER Apply
     Perform the work. Without it the script prints the plan and writes nothing.

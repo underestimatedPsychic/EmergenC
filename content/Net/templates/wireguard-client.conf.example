@@ -1,0 +1,25 @@
+# EmergenC WireGuard client example — replace EVERY placeholder before use.
+# Save as a .conf file, then in WireGuard for Windows: Add Tunnel -> Import tunnel(s) from file.
+# Never share the PrivateKey, and never store real keys in a plain-text file on this drive.
+
+[Interface]
+# Client private key: on a Linux box run `wg genkey`; keep it secret.
+PrivateKey = REPLACE_WITH_CLIENT_PRIVATE_KEY
+# The client's address inside the VPN subnet.
+Address = 10.8.0.2/32
+# DNS server(s) pushed to Windows while the tunnel is active (use your own resolver if you prefer).
+DNS = 1.1.1.1, 9.9.9.9
+
+[Peer]
+# The server's PUBLIC key (not its private key); on the server run `wg pubkey < server.key`.
+PublicKey = REPLACE_WITH_SERVER_PUBLIC_KEY
+# Optional extra symmetric key shared by server and client (generate with `wg genpsk`).
+PresharedKey = REPLACE_WITH_OPTIONAL_PRESHARED_KEY
+# Server address and UDP port that must be reachable from the client network.
+Endpoint = vpn.example.com:51820
+# Full tunnel: send all IPv4 + IPv6 traffic through the VPN.
+AllowedIPs = 0.0.0.0/0, ::/0
+# Split tunnel instead: only the VPN subnet (and LAN) goes through the tunnel; normal internet is untouched.
+# AllowedIPs = 10.8.0.0/24
+# Keep NAT mappings open on mobile/hotspot links; remove on a stable LAN.
+PersistentKeepalive = 25

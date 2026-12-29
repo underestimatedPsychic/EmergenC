@@ -1,0 +1,21 @@
+# EmergenC WireGuard server example (Linux, for example the Linux Mint live system or your own server).
+# Replace EVERY placeholder before use. On Debian/Ubuntu/Mint: apt install wireguard, then place
+# this file at /etc/wireguard/wg0.conf (chmod 600) and run: sudo wg-quick up wg0
+# On an emergency drive there is no bundled server binary: this is a template for a machine you
+# control, or your VPN provider's own configuration.
+
+[Interface]
+# Server private key: `wg genkey | tee server.key | wg pubkey > server.pub`
+PrivateKey = REPLACE_WITH_SERVER_PRIVATE_KEY
+Address = 10.8.0.1/24
+ListenPort = 51820
+# Replace eth0 with the server's internet-facing interface.
+# Enable IPv4 forwarding first: sysctl -w net.ipv4.ip_forward=1
+PostUp = iptables -A FORWARD -i %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+PostDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
+
+[Peer]
+# Client 1 — its PUBLIC key is `wg pubkey < client.key`.
+PublicKey = REPLACE_WITH_CLIENT_PUBLIC_KEY
+PresharedKey = REPLACE_WITH_OPTIONAL_PRESHARED_KEY
+AllowedIPs = 10.8.0.2/32

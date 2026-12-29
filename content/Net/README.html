@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Net — Network Utilities, VPN &amp; Diagnostics</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>Net — Network Utilities, VPN &amp; Diagnostics</h1>
+  <p class="sub">Everything on this drive for working with a network: a quick triage when the internet is down, VPN clients (WireGuard, OpenVPN), Tor, LAN file sharing (Caddy, LocalSend), scanning and diagnostics (Nmap/Zenmap, Angry IP Scanner, WinMTR, iperf3), encrypted DNS (dnscrypt-proxy), plus launchers, templates and a field reference. Most tools need a network connection to do their job; the docs and launchers work offline.</p>
+
+  <div class="notice">
+    <strong>Read this first.</strong> Use scanning/capture tools only on networks you own or are authorised to test. Use VPNs only with your own accounts/keys and never for emergency calls (911/112). Store real VPN configs and keys in the encrypted <code>/Vault</code> container, never in this folder or the repository. When there is no link at all, a VPN cannot help &mdash; go to <code>Net-Reference.html</code> &sect;1 for no-connection triage and <code>/Comms</code> for radio.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>File / folder</th><th>What it is</th><th>Open with / notes</th></tr>
+    <tr><td><code>Net-Reference.html</code></td><td><strong>Start here when something is broken.</strong> No-connection triage flow, built-in Windows command cheat sheet, addresses/ports/Wi-Fi channels, tethering, common faults and fixes, LAN file transfer, VPN/Tor overview, scan and throughput tests, security on untrusted networks</td><td>Any browser</td></tr>
+    <tr><td><code>VPN-Guide.html</code></td><td>WireGuard, OpenVPN, Tor Browser/Tor SOCKS proxy and dnscrypt-proxy setup, key concepts, config options, trouble-shooting, safe/lawful use</td><td>Any browser</td></tr>
+    <tr><td><code>network-tools.csv</code></td><td>Machine-readable list of every tool (here and related folders): id, name, category, version, licence, source, location, launch path, notes</td><td>Any text editor / spreadsheet</td></tr>
+    <tr><td><code>Net-Check.cmd</code></td><td>Read-only diagnostic collector: writes adapters, Wi-Fi scan, routes, ARP, gateway/Internet pings, DNS lookups, traceroute and an HTTPS check to a timestamped log in <code>Logs\</code></td><td>Double-click; open the log it prints in Notepad</td></tr>
+    <tr><td><code>Serve-Folder.cmd</code></td><td>Starts Caddy as a read-only HTTP file server for a folder on your LAN: <code>Serve-Folder.cmd [folder] [port]</code> (defaults: drive root, 8080); prints <code>http://&lt;this-PC-IP&gt;:&lt;port&gt;/</code></td><td>Needs the Net tools installed; stop with Ctrl+C; trusted LAN only</td></tr>
+    <tr><td><code>Start-TorBrowser.cmd</code></td><td>Launches Tor Browser from <code>TorBrowser\</code> once the pinned installer has been installed there</td><td>Double-click</td></tr>
+    <tr><td><code>Start-TorProxy.cmd</code></td><td>Starts the command-line <code>tor.exe</code> from the Tor expert bundle as a SOCKS5 proxy on <code>127.0.0.1:9050</code></td><td>Keep its window open; Ctrl+C stops Tor</td></tr>
+    <tr><td><code>templates\</code></td><td><code>wireguard-client.conf.example</code>, <code>wireguard-server.conf.example</code>, <code>openvpn-client.ovpn.example</code> &mdash; placeholder-only examples to copy and fill with your own keys</td><td>Text editor; real configs go in <code>/Vault</code></td></tr>
+    <tr><td><code>WireGuard\</code></td><td>WireGuard for Windows 1.1.1 &mdash; official MSI (signed); modern VPN client, self-hostable; installs the tunnel service/driver</td><td>Run the MSI (admin); see <code>VPN-Guide.html</code> &sect;3</td></tr>
+    <tr><td><code>OpenVPN\</code></td><td>OpenVPN Community 2.7.10-I001 &mdash; official MSI (signed) with OpenVPN GUI; widest VPN compatibility</td><td>Run the MSI (admin); import your <code>.ovpn</code>; see <code>VPN-Guide.html</code> &sect;4</td></tr>
+    <tr><td><code>TorBrowser\</code></td><td>Tor Browser 16.0.4 portable installer (signed) &mdash; anonymity network browser; install into this folder once</td><td>Installer, then <code>Start-TorBrowser.cmd</code></td></tr>
+    <tr><td><code>tor-expert\</code></td><td>Tor 0.4.9.18 expert bundle &mdash; command-line <code>tor\tor.exe</code>, <code>data\geoip*</code>, pluggable transports</td><td><code>Start-TorProxy.cmd</code> (SOCKS5 127.0.0.1:9050)</td></tr>
+    <tr><td><code>Nmap\</code></td><td>Nmap 7.993 self-installer (signed) &mdash; includes Zenmap GUI, <code>nmap</code>, <code>Ncat</code>, <code>Nping</code>, <code>Ndiff</code></td><td>Run the installer; see <code>Net-Reference.html</code> &sect;8</td></tr>
+    <tr><td><code>AngryIPScanner\</code></td><td>Angry IP Scanner 3.12.2 &mdash; GUI LAN scanner; NSIS installer (bundled JRE) extracted with 7z into this folder</td><td><code>AngryIPScanner\ipscan.exe</code></td></tr>
+    <tr><td><code>WinMTR\</code></td><td>WinMTR 1.0 (static build) &mdash; live ping + traceroute per hop</td><td><code>WinMTR\WinMTR64.exe</code></td></tr>
+    <tr><td><code>iperf3\</code></td><td>iperf3 3.22.2 &mdash; client/server throughput test (Windows build by ar51an)</td><td><code>iperf3\iperf3.exe</code> (server: <code>-s</code>, client: <code>-c &lt;ip&gt;</code>)</td></tr>
+    <tr><td><code>dnscrypt-proxy\</code></td><td>dnscrypt-proxy 2.1.22 &mdash; encrypted DNS forwarder (DNSCrypt/DoH) with cache</td><td>See <code>VPN-Guide.html</code> &sect;6</td></tr>
+    <tr><td><code>Caddy\</code></td><td>Caddy 2.11.9 &mdash; web/file server and reverse proxy (used by <code>Serve-Folder.cmd</code>)</td><td><code>Caddy\caddy.exe</code> or <code>Serve-Folder.cmd</code></td></tr>
+    <tr><td><code>LocalSend\</code></td><td>LocalSend 1.19.1 &mdash; local file transfer between phone and PC over a LAN, no internet</td><td><code>LocalSend\localsend_app.exe</code></td></tr>
+  </table>
+
+  <h2>Quick start</h2>
+  <ol>
+    <li><strong>No internet?</strong> Follow <a href="Net-Reference.html#triage">Net-Reference.html &sect;1</a>, then run <code>Net-Check.cmd</code> to capture diagnostics.</li>
+    <li><strong>Need a VPN?</strong> Install WireGuard or OpenVPN from its folder, then follow <a href="VPN-Guide.html">VPN-Guide.html</a> with your own config from <code>/Vault</code>.</li>
+    <li><strong>Need anonymity / censorship circumvention?</strong> Install Tor Browser into <code>TorBrowser\</code> and run <code>Start-TorBrowser.cmd</code>; for other apps use <code>Start-TorProxy.cmd</code> (SOCKS5 127.0.0.1:9050).</li>
+    <li><strong>Move files to a phone/another PC with no internet:</strong> run <code>Serve-Folder.cmd "D:\FieldOps" 8080</code> and open the printed URL on the phone, or use <code>LocalSend</code> on both devices.</li>
+    <li><strong>Check your LAN / find devices:</strong> Nmap (<code>nmap -sn 192.168.1.0/24</code> or Zenmap) or Angry IP Scanner &mdash; authorised networks only.</li>
+    <li><strong>Slow network?</strong> Test with iperf3 and WinMTR (<a href="Net-Reference.html#path">Net-Reference.html &sect;9</a>).</li>
+    <li><strong>Already in another folder:</strong> Wireshark Portable, PuTTY, WinSCP and Sysinternals (TCPView, PsPing, WhoIs) are in <code>/Apps</code>; qBittorrent/aria2 are in <code>/Torrents</code>; Python, PowerShell and OpenSSH are in <code>/Dev</code> and Windows.</li>
+  </ol>
+
+  <h2>Installing the pinned Net tools</h2>
+  <p>The installer packages in <code>Net\</code> are pinned in the manifest. Extract the portable/unpacked tools (Caddy, LocalSend, dnscrypt-proxy, iperf3, WinMTR, the Tor expert bundle) and copy the single-file/installer tools into their target folders with the repository script:</p>
+  <pre>.\scripts\Update-EmergenCPortableTools.ps1 -Destination D:\Net -Folder Net -Apply
+.\scripts\New-EmergenCManifest.ps1 -Root D:\
+.\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter D</pre>
+  <p>That produces <code>Caddy\caddy.exe</code>, <code>LocalSend\localsend_app.exe</code>, <code>dnscrypt-proxy\dnscrypt-proxy.exe</code>, <code>iperf3\iperf3.exe</code>, <code>WinMTR\WinMTR64.exe</code>, <code>tor-expert\tor\tor.exe</code>, <code>AngryIPScanner\ipscan.exe</code> (plus its bundled <code>jre\</code>), and the installer files under <code>WireGuard\</code>, <code>OpenVPN\</code>, <code>Nmap\</code>, <code>TorBrowser\</code>. The launchers check for those paths and print the install command if a tool is missing.</p>
+
+  <h2>Notes and caveats</h2>
+  <ul>
+    <li><strong>Installs need admin:</strong> WireGuard, OpenVPN and Nmap install drivers/services and ask for UAC. Tor Browser installs without admin (install it into <code>TorBrowser\</code>); the Tor expert bundle, Caddy, LocalSend, iperf3, WinMTR, dnscrypt-proxy and Angry IP Scanner do not need an install (the Net tool installer extracts or copies them and they run from the drive).</li>
+    <li><strong>Some tools reach the internet</strong> (Tor, iperf3 between hosts, dnscrypt-proxy, VPNs, scanners against non-LAN targets). Everything on the drive remains usable offline; the docs and diagnostics are local.</li>
+    <li><strong>Signatures:</strong> WireGuard, OpenVPN, Nmap and Tor Browser installers are Authenticode-signed by their publishers (verified at pin); Angry IP Scanner is not Authenticode-signed (NSIS installer extracted with 7z; sha256 recorded). Caddy matched the publisher's SHA-512 checksums; other hashes are computed at pin and recorded in the manifest.</li>
+    <li><strong>Why these tools:</strong> WireGuard + OpenVPN cover self-hosted and legacy VPNs; Tor covers no-account anonymity; Nmap + Angry IP cover scanning; WinMTR + iperf3 cover path/throughput; dnscrypt-proxy covers DNS privacy; Caddy + LocalSend cover LAN sharing without the internet. Already-shipped network tools (Wireshark, PuTTY, WinSCP, Sysinternals/TCPView/PsPing, qBittorrent, aria2, curl) are linked rather than duplicated.</li>
+    <li><strong>Licences:</strong> recorded in the manifest and <code>THIRD_PARTY.md</code> in the EmergenC repository; nothing here is relicensed. Templates/guides/scripts are CC0-1.0.</li>
+    <li><strong>Keep it legal and safe:</strong> see the notice at the top and <code>Net-Reference.html</code> &sect;7, &sect;10. No warranty &mdash; verify critical changes.</li>
+  </ul>
+
+  <h2>Related pages</h2>
+  <ul>
+    <li><code>/Recovery/Restore-Runbook.md</code> &mdash; verify/restore the drive; vault unlocking.</li>
+    <li><code>/FieldOps/EMP/EMP-Protection.html</code> &mdash; EMP/surge protection for the drive and network gear.</li>
+    <li><code>/Comms</code> &mdash; radio, antennas, Meshtastic (when there is no network at all).</li>
+    <li><code>/Apps</code> &mdash; Wireshark Portable, PuTTY, WinSCP, Sysinternals, scanners; <code>/Torrents</code> &mdash; BitTorrent; <code>/Dev</code> &mdash; PowerShell, Python, VS Code, docs search.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content in this folder is CC0-1.0. Third-party tools keep their own licences (recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository).</p>
+</body>
+</html>

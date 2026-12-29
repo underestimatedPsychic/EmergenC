@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC VPN Guide — WireGuard, OpenVPN, Tor &amp; Encrypted DNS</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 26px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 16px 0 4px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    .tip { border: 1px solid #2a6; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #f4fbf6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    .toc { columns: 2; column-gap: 28px; }
+    .toc li { break-inside: avoid; }
+    @media print { body { margin: 0; font-size: 10.5pt; } .toc { columns: 2; } a { color: inherit; text-decoration: none; } }
+  </style>
+</head>
+<body>
+  <h1>VPN Guide — WireGuard, OpenVPN, Tor &amp; Encrypted DNS</h1>
+  <p class="sub">How to use the VPN and privacy tools on this drive: install what needs installing, import your own configuration, start Tor, stop DNS leaks, and fix the usual failures. Companion to <a href="Net-Reference.html">Net-Reference.html</a> and the templates in <code>templates\</code>.</p>
+
+  <div class="notice">
+    <strong>Before an emergency, not during one.</strong> A VPN is useless without a configuration and credentials you already hold. Prepare your own WireGuard/OpenVPN config now, store it in the encrypted <code>/Vault</code> container, and test it. Use only your own accounts and servers &mdash; never share keys. <strong>Never use a VPN, Tor or proxy to contact emergency services</strong> (911/112): location-based routing can fail. VPNs also need the internet: when the link is down, no VPN helps &mdash; the drive itself still works offline.
+  </div>
+
+  <h2>Contents</h2>
+  <ol class="toc">
+    <li><a href="#prep">Before you need it — checklist</a></li>
+    <li><a href="#compare">Which tool for what</a></li>
+    <li><a href="#wireguard">WireGuard for Windows</a></li>
+    <li><a href="#openvpn">OpenVPN Community</a></li>
+    <li><a href="#tor">Tor Browser and the Tor SOCKS proxy</a></li>
+    <li><a href="#dns">Encrypted DNS with dnscrypt-proxy</a></li>
+    <li><a href="#safety">Safe and lawful use</a></li>
+    <li><a href="#troubleshoot">Troubleshooting</a></li>
+    <li><a href="#related">Related pages</a></li>
+  </ol>
+
+  <h2 id="prep">1. Before you need it — checklist</h2>
+  <ul>
+    <li><strong>Get a config you control.</strong> Ask your VPN provider for a WireGuard <code>.conf</code> or an OpenVPN <code>.ovpn</code> profile + certificate files; or build your own WireGuard server on a machine you own (template in <code>templates\wireguard-server.conf.example</code>).</li>
+    <li><strong>Test it once</strong> on the target Windows PC while you still have internet: install, import, connect, load a page, disconnect cleanly.</li>
+    <li><strong>Store the real config + keys in <code>/Vault</code></strong> (the VeraCrypt container), never in the repository, never in a plain folder on exFAT. Keep a second copy off-drive if you can.</li>
+    <li><strong>Know your fallback:</strong> if the VPN fails during an outage, you need to be able to turn it off quickly (&sect;7).</li>
+    <li><strong>Keep the drive with the tools</strong>: <code>Net\WireGuard</code> and <code>Net\OpenVPN</code> hold the official signed installers; the Tor tools are portable.</li>
+  </ul>
+
+  <h2 id="compare">2. Which tool for what</h2>
+  <table>
+    <tr><th>Need</th><th>Use</th><th>Notes</th></tr>
+    <tr><td>Reach your own home/shelter network from the internet, or encrypt traffic on untrusted Wi-Fi</td><td><strong>WireGuard</strong> (<code>Net\WireGuard\wireguard-amd64-1.1.1.msi</code>)</td><td>Fast, small, modern; one <code>.conf</code> per tunnel; admin install</td></tr>
+    <tr><td>Connect to an existing corporate/community VPN that gives you an <code>.ovpn</code></td><td><strong>OpenVPN Community</strong> (<code>Net\OpenVPN\OpenVPN-2.7.10-I001-amd64.msi</code>)</td><td>Widest compatibility; admin install; OpenVPN GUI included</td></tr>
+    <tr><td>Browse anonymously/through censorship without your own server</td><td><strong>Tor Browser</strong> (<code>Net\TorBrowser</code> installer, then <code>Start-TorBrowser.cmd</code>)</td><td>No server or account needed; slow; not for bulk downloads</td></tr>
+    <tr><td>Send another app through Tor</td><td><strong>Tor expert bundle</strong> (<code>Start-TorProxy.cmd</code> &rarr; SOCKS5 <code>127.0.0.1:9050</code>)</td><td>Command-line <code>tor.exe</code> only; app must support SOCKS5</td></tr>
+    <tr><td>Stop local DNS leaking to the network/ISP</td><td><strong>dnscrypt-proxy</strong> (<code>Net\dnscrypt-proxy</code>)</td><td>Local DNSCrypt/DoH resolver; needs internet; see &sect;6</td></tr>
+  </table>
+
+  <h2 id="wireguard">3. WireGuard for Windows</h2>
+  <p>The pinned installer is the official WireGuard project MSI (v1.1.1, amd64; Authenticode-signed by WireGuard LLC; contains <code>wireguard.exe</code> and <code>wg.exe</code>).</p>
+  <h3>Install (needs Administrator)</h3>
+  <ol>
+    <li>Run <code>Net\WireGuard\wireguard-amd64-1.1.1.msi</code> and accept the UAC prompt. It installs the tunnel service and the WireGuardNT driver; a tray icon appears.</li>
+    <li>Open <strong>WireGuard</strong> from the Start menu. (Installing to Program Files is required for the service; it is not a portable app.)</li>
+  </ol>
+  <h3>Add a tunnel</h3>
+  <ol>
+    <li><strong>From a file you prepared:</strong> <em>Add Tunnel &rarr; Import tunnel(s) from file&hellip;</em>, choose your <code>.conf</code>. The file stays where you keep it (a copy in <code>/Vault</code> is safest); clear the private key from any plain-text copies afterwards.</li>
+    <li><strong>From scratch:</strong> <em>Add Tunnel &rarr; Add empty tunnel&hellip;</em> &mdash; WireGuard generates the private key and shows the public key. Copy the public key to your server admin/config, and paste the server's public key, endpoint and <code>AllowedIPs</code>. Use <code>templates\wireguard-client.conf.example</code> as a guide.</li>
+    <li>Select the tunnel and press <strong>Activate</strong>. Check the handshake time appears and the transfer counters rise.</li>
+  </ol>
+  <h3>Key settings that matter</h3>
+  <table>
+    <tr><th>Setting</th><th>Meaning</th></tr>
+    <tr><td><code>Address = 10.8.0.2/32</code></td><td>Client address inside the VPN subnet; must match a peer <code>AllowedIPs</code> entry on the server</td></tr>
+    <tr><td><code>AllowedIPs = 0.0.0.0/0, ::/0</code></td><td><strong>Full tunnel</strong>: all traffic goes through the VPN</td></tr>
+    <tr><td><code>AllowedIPs = 10.8.0.0/24</code></td><td><strong>Split tunnel</strong>: only the VPN/LAN subnet goes through; normal internet stays direct</td></tr>
+    <tr><td><code>Endpoint = vpn.example.com:51820</code></td><td>Server address and UDP port &mdash; use an IP if DNS is unreliable; two endpoints (IPv4/IPv6) are allowed</td></tr>
+    <tr><td><code>PersistentKeepalive = 25</code></td><td>Keeps NAT/hotspot mappings alive; remove on stable LANs</td></tr>
+    <tr><td><code>DNS = 1.1.1.1, 9.9.9.9</code></td><td>Sets Windows DNS while the tunnel is active; omit to keep the current DNS</td></tr>
+  </table>
+  <div class="tip"><strong>Block untunneled traffic.</strong> In the tunnel's edit window, the WireGuard Windows client offers a kill-switch option (<em>Block untunneled traffic</em>). Enable it only if you understand you lose all internet when the tunnel is down &mdash; the opposite of what you want in an outage unless you're deliberately only using the VPN.</div>
+  <h3>Running your own WireGuard server (brief)</h3>
+  <pre># On a Linux host you control (e.g. the Linux Mint live system, or a VPS when you have internet):
+sudo apt install wireguard
+umask 077
+wg genkey | tee server.key | wg pubkey &gt; server.pub
+wg genpsk &gt; shared.psk
+# Put template values in /etc/wireguard/wg0.conf (see templates\wireguard-server.conf.example)
+sudo sysctl -w net.ipv4.ip_forward=1
+sudo wg-quick up wg0
+# Open UDP 51820 on the server firewall; give each client its own peer block (public key + AllowedIPs 10.8.0.X/32)</pre>
+  <ul>
+    <li>The server needs a reachable address (public IP, DNS or a port-forward on the router) and UDP 51820 open.</li>
+    <li>Both ends must know the other's <strong>public</strong> key; private keys never leave the machine that generated them.</li>
+    <li>If the server is behind a home router, forward UDP 51820 to it; if the ISP uses CGNAT there is no inbound port &mdash; use a relay/VPS or a provider's config instead.</li>
+  </ul>
+
+  <h2 id="openvpn">4. OpenVPN Community</h2>
+  <p>The pinned installer is the official OpenVPN Community MSI (v2.7.10-I001, amd64; Authenticode-signed by OpenVPN Inc.; includes OpenVPN GUI and the virtual network driver).</p>
+  <ol>
+    <li>Run <code>Net\OpenVPN\OpenVPN-2.7.10-I001-amd64.msi</code>, accept UAC and the driver prompt. OpenVPN GUI runs in the notification area.</li>
+    <li><strong>Right-click the OpenVPN GUI tray icon &rarr; Import file&hellip;</strong> and choose your <code>.ovpn</code> (with its referenced <code>ca.crt</code>/<code>client.crt</code>/<code>client.key</code>/<code>ta.key</code> in the same folder, or inlined in the profile). See <code>templates\openvpn-client.ovpn.example</code>.</li>
+    <li>Right-click the icon again &rarr; select the profile &rarr; <strong>Connect</strong>. The icon turns green when connected; hover for the assigned address.</li>
+    <li>Keep the profile/certificates in <code>/Vault</code>, not in the repository; imported profiles are copied to <code>%APPDATA%\OpenVPN\config</code> &mdash; remember they leave copies on the machine's system drive.</li>
+  </ol>
+  <h3>Profile options worth knowing</h3>
+  <table>
+    <tr><th>Line</th><th>Purpose</th></tr>
+    <tr><td><code>proto udp</code> / <code>proto tcp</code></td><td>UDP is typical and faster; <code>proto tcp</code> on port 443 sometimes gets through restrictive networks</td></tr>
+    <tr><td><code>dev tun</code></td><td>Routed tunnel (normal); <code>dev tap</code> is rare/legacy</td></tr>
+    <tr><td><code>remote-cert-tls server</code></td><td>Rejects server certificates not intended for TLS server use &mdash; keep it</td></tr>
+    <tr><td><code>redirect-gateway def1</code></td><td>Full tunnel (all traffic via VPN); omit for split tunnel</td></tr>
+    <tr><td><code>mssfix 1360</code></td><td>Works around MTU/blackhole problems (large pages hang)</td></tr>
+    <tr><td><code>verb 3</code></td><td>Normal log verbosity; right-click tray icon &rarr; View Log for details</td></tr>
+  </table>
+  <p>Troubleshooting: if the client hangs on &ldquo;Connecting&rdquo;, verify the server name resolves (try its IP in <code>remote</code>), UDP 1194 is allowed outbound, and the system clock is correct (certificates!). A log line about a certificate/verify error means the profile or server certificate is wrong &mdash; do not disable verification to &ldquo;make it work&rdquo;.</p>
+
+  <h2 id="tor">5. Tor Browser and the Tor SOCKS proxy</h2>
+  <h3>Tor Browser (graphical)</h3>
+  <ol>
+    <li>The pinned package is the official Tor Browser portable installer (<code>tor-browser-windows-x86_64-portable-16.0.4.exe</code>, Authenticode-signed by The Tor Project). Run it once and install/extract it into <code>Net\TorBrowser</code> on the drive (choose that folder in the installer).</li>
+    <li>Start it with <code>Start-TorBrowser.cmd</code>. First launch can take a while to connect; the Tor Browser window is a privacy-hardened Firefox.</li>
+    <li>If the network blocks Tor, use Tor Browser's built-in <em>Connection &rarr; Bridges</em> options (built-in bridges/obfs4/meek/snowflake). Bridges are fetched on demand &mdash; with no internet, Tor cannot connect at all.</li>
+  </ol>
+  <h3>Tor command-line SOCKS proxy (expert bundle)</h3>
+  <ol>
+    <li>Unpack the expert bundle with the Net tool installer (extracts to <code>Net\tor-expert\tor\tor.exe</code> + <code>data\geoip</code>).</li>
+    <li>Run <code>Start-TorProxy.cmd</code>. It starts Tor and creates a SOCKS5 proxy on <code>127.0.0.1:9050</code> (keep its window open; Ctrl+C stops it). Logs go to <code>Net\TorData\tor.log</code>.</li>
+    <li>Configure an app to use <strong>SOCKS5, host 127.0.0.1, port 9050</strong>, and enable &ldquo;proxy DNS when using SOCKS v5&rdquo; so DNS also goes through Tor. Check with a browser by visiting a Tor check page while online.</li>
+  </ol>
+  <ul>
+    <li>Tor protects only apps configured to use it. Tor Browser is preconfigured; Windows system traffic is not.</li>
+    <li>Do not log into sensitive personal accounts over Tor unless you understand the implications; do not download large files over Tor (it is slow and relays are volunteer-run).</li>
+    <li>Tor is lawful in most places; some networks/organisations block or restrict it &mdash; follow the law where you are.</li>
+  </ul>
+
+  <h2 id="dns">6. Encrypted DNS with dnscrypt-proxy</h2>
+  <p><code>dnscrypt-proxy</code> (v2.1.22, ISC licence) is a local DNS forwarder that encrypts lookups to public resolvers using DNSCrypt or DNS-over-HTTPS, and caches answers briefly. It needs a working internet connection.</p>
+  <ol>
+    <li>Unpack the Net tools so <code>Net\dnscrypt-proxy\dnscrypt-proxy.exe</code> and <code>example-dnscrypt-proxy.toml</code> exist.</li>
+    <li>Copy <code>example-dnscrypt-proxy.toml</code> to <code>dnscrypt-proxy.toml</code> and review: <code>listen_addresses = ['127.0.0.1:53']</code>, <code>server_names</code>, <code>cache = true</code>, <code>require_dnssec</code>/<code>require_nolog</code> as you prefer. A custom config is not included on the drive because resolver names change; the example comments explain each setting.</li>
+    <li>From <code>Net\dnscrypt-proxy</code>: <code>dnscrypt-proxy.exe -config dnscrypt-proxy.toml</code> (keep the window open; logs go to the console).</li>
+    <li>Point Windows DNS at <code>127.0.0.1</code> (adapter &rarr; IPv4 properties, or <code>netsh interface ip set dns name="Wi-Fi" static 127.0.0.1</code>). Test: <code>nslookup example.com 127.0.0.1</code>.</li>
+    <li>To undo: set DNS back to automatic (DHCP) and stop dnscrypt-proxy. If port 53 is already in use (e.g. Docker/ICS), stop the other service or use dnscrypt-proxy as an app-specific resolver instead of the system DNS.</li>
+  </ol>
+  <p>dnscrypt-proxy doesn't hide your IP address &mdash; it encrypts DNS queries. Pair it with a VPN or Tor if you need traffic privacy. While offline it cannot resolve new names; existing cached answers may work briefly.</p>
+
+  <h2 id="safety">7. Safe and lawful use</h2>
+  <ul>
+    <li><strong>Turn it off when it breaks things:</strong> disconnect in the VPN client (or stop <code>Start-TorProxy.cmd</code>); restore DNS to automatic if you changed it; disable any kill-switch before trying to work offline.</li>
+    <li><strong>Emergency services:</strong> never route 911/112 through a VPN/proxy; if you need emergency services, use a normal phone call on a normal cellular connection.</li>
+    <li><strong>Credentials:</strong> only your own. Never buy, borrow or share VPN accounts; do not use free VPNs that log/trade traffic. A VPN provider is a trust decision &mdash; in a blackout your own self-hosted WireGuard server needs no third party.</li>
+    <li><strong>Keys belong in the vault:</strong> <code>/Vault</code> (VeraCrypt). Don't leave real keys in <code>Net\templates</code> or commit them to the repository. The bundled templates contain placeholders only.</li>
+    <li><strong>Battery and time:</strong> VPN encryption and Tor cost power and add latency; on a battery/solar budget use them only when you need them.</li>
+    <li><strong>Legal:</strong> using encryption/VPN/Tor is legal in most countries; some restrict or require licences. You are responsible for obeying local law and any network acceptable-use rules.</li>
+  </ul>
+
+  <h2 id="troubleshoot">8. Troubleshooting</h2>
+  <table>
+    <tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
+    <tr><td>WireGuard shows no handshake</td><td>Wrong endpoint/port, UDP blocked, wrong public key on server</td><td>Confirm endpoint IP:port; check keys match (<code>wg pubkey</code>); try another network/hotspot; verify firewall UDP 51820</td></tr>
+    <tr><td>WireGuard handshake works, nothing loads</td><td>Full-tunnel <code>AllowedIPs</code> but server has no forwarding/NAT, or MTU</td><td>Enable IP forwarding + NAT on server; lower client MTU (e.g. 1420) or test split tunnel</td></tr>
+    <tr><td>WireGuard connects, only LAN unreachable</td><td><code>AllowedIPs</code> doesn't include your LAN subnet</td><td>Add the private subnet or use split tunnel; check server firewall allows FORWARD</td></tr>
+    <tr><td>OpenVPN &ldquo;TLS handshake failed&rdquo; / verify error</td><td>Wrong/missing CA or cert/key, wrong clock, config mismatch</td><td>Fix clock; re-copy the whole profile + cert files; check with server owner; never disable verification</td></tr>
+    <tr><td>OpenVPN connects but no internet</td><td>Server doesn't push a redirect-gateway, DNS push fails, or MTU</td><td>Check log; add <code>redirect-gateway def1</code> if the server should be full tunnel; add <code>mssfix 1360</code></td></tr>
+    <tr><td>Tor Browser cannot connect</td><td>No internet; Tor blocked; wrong clock</td><td>Check internet with <code>curl.exe -I https://example.com</code>; try bridges; fix clock; wait and retry</td></tr>
+    <tr><td><code>Start-TorProxy.cmd</code> starts then exits</td><td>Missing bundle files; port 9050 already used by Tor Browser</td><td>Re-run the Net tool install; stop Tor Browser's own tor or use its SOCKS port from the app</td></tr>
+    <tr><td>App can't reach sites via SOCKS5</td><td>DNS not proxied, or app doesn't support SOCKS5</td><td>Enable remote DNS (SOCKS5h / proxy DNS); use Tor Browser instead</td></tr>
+    <tr><td>All sites fail after VPN/DNS changes</td><td>Leftover proxy/DNS/kill-switch</td><td>Disconnect VPN, Windows Proxy off, DNS back to automatic, <code>ipconfig /flushdns</code>, restart adapter</td></tr>
+  </table>
+
+  <h2 id="related">9. Related pages</h2>
+  <ul>
+    <li><a href="README.html">README.html</a> &mdash; Net folder overview and quick start.</li>
+    <li><a href="Net-Reference.html">Net-Reference.html</a> &mdash; diagnostics, addressing, LAN sharing, command cheat sheet.</li>
+    <li><code>templates\wireguard-client.conf.example</code>, <code>wireguard-server.conf.example</code>, <code>openvpn-client.ovpn.example</code>.</li>
+    <li><code>/Recovery/Restore-Runbook.md</code> &mdash; vault unlocking and drive verification.</li>
+    <li><code>/FieldOps/EMP/EMP-Protection.html</code> &mdash; protecting the equipment (and the keys) against EMP/surge.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content on this page is CC0-1.0. WireGuard, OpenVPN, Tor and dnscrypt-proxy keep their own licences (see <code>THIRD_PARTY.md</code> in the EmergenC repository). Informational guide &mdash; no warranty; follow local law and your organisation's policies.</p>
+</body>
+</html>

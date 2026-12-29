@@ -45,6 +45,7 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 | `/FieldOps` | Medical/water/sanitation/food pack: water treatment + dosing calculator, sanitation & food storage, ration calculator, medical decision aids, NHS Medicines/Water/Food/Canning/Medical Sciences/Outdoors ZIMs; `/FieldOps/EMP` adds EMP & solar-storm protection (guide, printable quick cards, container test log, CISA guidelines + EMP Commission report PDFs) (see [emp-protection.md](emp-protection.md)) |
 | `/Docs/Index` | Offline knowledge index: RFC corpus + instructions for the local FTS5 docs search / MCP server |
 | `/Torrents` | BitTorrent client slice: qBittorrent Portable + aria2, catalogue of 36 verified legal torrents with magnets, guide and launchers (see [torrents.md](torrents.md)) |
+| `/Net` | Network utilities & VPN slice: WireGuard, OpenVPN, Tor Browser + Tor expert bundle, Nmap/Zenmap, Angry IP Scanner, WinMTR, iperf3, dnscrypt-proxy, Caddy, LocalSend; diagnostic collector, LAN file-server launcher, field reference, VPN guide and config templates (see [net-utilities.md](net-utilities.md)) |
 | `/Vault` | VeraCrypt container (default unmounted/locked); manifest entry is operator-supplied (see [domain-packs.md](domain-packs.md)) |
 | root | `MANIFEST.sha256` |
 
@@ -143,6 +144,7 @@ Scope confirmed: **hardware BoM + software/firmware**.
 | 9b | CHIRP and radio load files | `CHIRP-Guide.html` opens; channel CSV files are valid in CHIRP on a Windows test machine (upload tested on radio if available) |
 | 9c | First aid, planning, phrases docs | `FirstAidCards.html`, `PlanningAids.html`, `EmergencyPhrases.html` open offline and print legibly |
 | 9d | Torrents pack and client | `/Torrents/README.html` and `Legal-Torrents.html` open offline (filter works, magnet/`.torrent` links present); `Start-Torrents.cmd` starts qBittorrent Portable; `Get-Torrent.cmd` prints usage / runs `aria2c --help`; `Downloads/` is operator scratch outside `MANIFEST.sha256` |
+| 9e | Net pack and clients | `/Net/README.html`, `Net-Reference.html` and `VPN-Guide.html` open offline; `Net-Check.cmd` writes a diagnostic log; `Serve-Folder.cmd` serves a LAN folder over HTTP; `Start-TorProxy.cmd` opens SOCKS5 127.0.0.1:9050 (needs internet); WireGuard/OpenVPN/Tor Browser/Nmap install or start from `/Net` on a test machine; `network-tools.csv` matches the manifest |
 | 10 | VeraCrypt default state | Container is locked until mounted |
 | 11 | Scratch-container header corruption + restore | Corrupted header restored from off-drive backup; data readable |
 | 12 | Target gate refusal cases | Internal/RAID/Storage Spaces/dynamic/multiple-USB refused |

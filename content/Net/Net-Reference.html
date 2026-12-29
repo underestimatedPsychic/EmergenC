@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Net Reference — Network Diagnostics, LAN Sharing &amp; Tools</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 26px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    h3 { margin: 16px 0 4px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    .tip { border: 1px solid #2a6; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #f4fbf6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    .toc { columns: 2; column-gap: 28px; }
+    .toc li { break-inside: avoid; }
+    @media print { body { margin: 0; font-size: 10.5pt; } .toc { columns: 2; } a { color: inherit; text-decoration: none; } }
+  </style>
+</head>
+<body>
+  <h1>Net Reference — Network Diagnostics, LAN Sharing &amp; Tools</h1>
+  <p class="sub">A field guide to the network utilities on this drive: how to find out why a connection is down, how to move files between devices with no internet, how to reach the internet privately when it exists, and how to test a network without breaking it. Companion to <a href="VPN-Guide.html">VPN-Guide.html</a> and the tool list in <code>network-tools.csv</code>.</p>
+
+  <div class="notice">
+    <strong>Permission and law first.</strong> Scan, capture or test only networks and devices you own or are explicitly authorised to test. Port scanning or packet capture on someone else's network can be illegal. A VPN protects the connection, not the account: use only your own credentials and lawful services. <strong>Never use a VPN/proxy to call emergency services</strong> &mdash; 911/112 location routing can fail. When you have no connection, nothing here creates one: the drive still works offline, and the references below are for when a link exists.
+  </div>
+
+  <h2>Contents</h2>
+  <ol class="toc">
+    <li><a href="#triage">No connection? First 10 minutes</a></li>
+    <li><a href="#commands">Built-in Windows command cheat sheet</a></li>
+    <li><a href="#addresses">Addresses, ports and Wi-Fi channels</a></li>
+    <li><a href="#links">Wi-Fi, Ethernet and phone tethering</a></li>
+    <li><a href="#fixes">Common faults and fixes</a></li>
+    <li><a href="#lan">Moving files over a LAN (no internet)</a></li>
+    <li><a href="#vpn">VPN, Tor and encrypted DNS at a glance</a></li>
+    <li><a href="#scan">Scanning and inventory (authorised networks)</a></li>
+    <li><a href="#path">Throughput and path testing</a></li>
+    <li><a href="#security">Security on untrusted networks</a></li>
+    <li><a href="#related">Related pages on this drive</a></li>
+  </ol>
+
+  <h2 id="triage">1. No connection? First 10 minutes</h2>
+  <p>Work from the bottom up: is the adapter alive, does it have an address, can it reach the gateway, can it reach the internet by IP, does DNS work, does HTTPS work? Stop at the first step that fails &mdash; that is where the problem is.</p>
+  <ol>
+    <li><strong>Physical:</strong> is Wi-Fi switched on (airplane mode off)? Is the Ethernet cable seated with link lights? Try another cable/port; on a laptop, try the other band (2.4 GHz vs 5 GHz).</li>
+    <li><strong>Adapter:</strong> <code>ipconfig /all</code> &mdash; does the adapter have an IPv4 address? <code>169.254.x.x</code> means DHCP failed (no address from the router). <code>Media disconnected</code> means no link.</li>
+    <li><strong>Loopback:</strong> <code>ping -n 2 127.0.0.1</code> &mdash; should succeed. Failure means the TCP/IP stack is broken (try <a href="#fixes">resets</a>).</li>
+    <li><strong>Gateway:</strong> ping the default gateway <code>ipconfig /all</code> shows (often <code>192.168.1.1</code> or <code>192.168.0.1</code>). No reply &rarr; Wi-Fi/Ethernet/router problem, not the internet.</li>
+    <li><strong>Internet by IP:</strong> <code>ping 1.1.1.1</code> then <code>ping 8.8.8.8</code>. Replies &rarr; the link works; the problem is DNS or the browser/proxy. No replies &rarr; upstream/router/ISP/tethering problem.</li>
+    <li><strong>DNS:</strong> <code>nslookup example.com</code> (uses your configured DNS) and <code>nslookup example.com 1.1.1.1</code> (bypasses it). Only the first fails &rarr; DNS problem.</li>
+    <li><strong>HTTPS/clock:</strong> <code>curl.exe -I https://example.com</code>. Certificate errors with a wrong system clock &rarr; fix time/date first (&sect;5).</li>
+    <li><strong>Browser only:</strong> check proxy settings (VPN/proxy left enabled), <code>hosts</code> file, firewall/security software, and try another browser. Run <code>Net-Check.cmd</code> to capture everything to a log file for later.</li>
+  </ol>
+
+  <table>
+    <tr><th>Symptom</th><th>Most likely cause</th><th>Go to</th></tr>
+    <tr><td>No Wi-Fi networks listed</td><td>Wi-Fi off/airplane mode; adapter disabled or driver failed</td><td>&sect;5 adapter/driver</td></tr>
+    <tr><td>Connected, &ldquo;No internet&rdquo;, 169.254.x.x</td><td>DHCP failed or router not handing out addresses; bad cable/port</td><td>&sect;5 DHCP</td></tr>
+    <tr><td>Ping 8.8.8.8 works, names fail</td><td>DNS servers wrong/unreachable; stale DNS cache</td><td>&sect;5 DNS</td></tr>
+    <tr><td>Websites fail with certificate warnings</td><td>Wrong system clock; captive portal; proxy</td><td>&sect;5 clock/captive</td></tr>
+    <tr><td>Some sites work, one does not</td><td>Wrong hosts-file entry, proxy, MTU, server-side outage</td><td>&sect;5 MTU/hosts</td></tr>
+    <tr><td>Slow but working</td><td>Weak Wi-Fi, channel congestion, old 2.4 GHz, duplex/negotiation, VPN overhead</td><td>&sect;4, &sect;9</td></tr>
+    <tr><td>Works for 1 minute then drops</td><td>IP conflict, DHCP lease, Wi-Fi power saving, bad cable/adapter</td><td>&sect;5 IP conflict</td></tr>
+    <tr><td>Website login page loops</td><td>Captive portal (hotel, public Wi-Fi)</td><td>&sect;5 captive portal</td></tr>
+    <tr><td>Only this PC cannot connect</td><td>Static IP left set, proxy left on, firewall, hosts file, VPN still active</td><td>&sect;5</td></tr>
+  </table>
+
+  <div class="tip"><strong>Capture it once.</strong> Run <code>Net-Check.cmd</code> in this folder. It writes a timestamped text file to <code>Net\Logs</code> with adapters, Wi-Fi scan, routes, ARP, gateway/Internet pings, DNS lookups, a traceroute and an HTTPS check. It changes nothing.</div>
+
+  <h2 id="commands">2. Built-in Windows command cheat sheet</h2>
+  <p>Open <strong>Command Prompt</strong> (cmd) or <strong>PowerShell</strong>. In PowerShell 5.1, <code>curl</code> is an alias for <code>Invoke-WebRequest</code> &mdash; call <code>curl.exe</code> when you mean real curl. A few commands need an elevated (Administrator) prompt; they are marked <strong>(admin)</strong>.</p>
+  <table>
+    <tr><th>Command</th><th>What it tells you</th><th>What &ldquo;good&rdquo; looks like</th></tr>
+    <tr><td><code>ipconfig /all</code></td><td>Every adapter: IPv4, mask, gateway, DNS, DHCP, MAC</td><td>IPv4 in a private range, a Default Gateway, DNS servers</td></tr>
+    <tr><td><code>ipconfig /flushdns</code></td><td>Clears the DNS cache</td><td>&ldquo;Successfully flushed the DNS Resolver Cache&rdquo;</td></tr>
+    <tr><td><code>ipconfig /release</code> then <code>ipconfig /renew</code></td><td>Re-asks DHCP for an address</td><td>New IPv4 address and gateway appear</td></tr>
+    <tr><td><code>ping -n 4 127.0.0.1</code></td><td>Is the local IP stack alive</td><td>4 replies, 0% loss</td></tr>
+    <tr><td><code>ping -n 4 192.168.1.1</code></td><td>Can you reach the router (use your gateway)</td><td>Replies &lt;5 ms on Wi-Fi/lan</td></tr>
+    <tr><td><code>ping -n 4 1.1.1.1</code></td><td>Can you reach the internet by IP</td><td>Replies (latency varies by link)</td></tr>
+    <tr><td><code>ping -n 4 example.com</code></td><td>IP + DNS + routing together</td><td>Resolves a name and replies</td></tr>
+    <tr><td><code>ping -f -l 1472 1.1.1.1</code></td><td>MTU test for 1500-byte Ethernet (no fragmentation)</td><td>&ldquo;Packet needs to be fragmented&rdquo; means reduce the size; try 1392 inside a VPN</td></tr>
+    <tr><td><code>tracert -d -h 12 1.1.1.1</code></td><td>Hop-by-hop path to the internet</td><td>Each hop appears; <code>*</code> rows are not always faults</td></tr>
+    <tr><td><code>pathping -n 1.1.1.1</code></td><td>Per-hop loss/latency over ~5 minutes</td><td>0% loss at each hop</td></tr>
+    <tr><td><code>nslookup example.com</code></td><td>Name resolution with configured DNS</td><td>Returns an Address</td></tr>
+    <tr><td><code>nslookup example.com 1.1.1.1</code></td><td>Name resolution with a public resolver</td><td>Returns an Address even if local DNS fails</td></tr>
+    <tr><td><code>Test-NetConnection 1.1.1.1 -Port 443</code></td><td>PowerShell: TCP reachability and ping</td><td><code>TcpTestSucceeded : True</code></td></tr>
+    <tr><td><code>Resolve-DnsName example.com</code></td><td>PowerShell: DNS records (add <code>-Server 1.1.1.1</code>)</td><td>An <code>A</code> record is returned</td></tr>
+    <tr><td><code>netstat -ano</code></td><td>All connections and listening ports with PIDs</td><td>Expected services listening on local ports</td></tr>
+    <tr><td><code>netstat -ano | findstr LISTENING</code></td><td>What is listening on this PC</td><td>You recognise every entry (use Task Manager to match a PID)</td></tr>
+    <tr><td><code>arp -a</code></td><td>Neighbours the PC has learned (IP &harr; MAC)</td><td>Gateway and LAN devices listed</td></tr>
+    <tr><td><code>route print -4</code></td><td>IPv4 routing table and default gateway</td><td>One <code>0.0.0.0 0.0.0.0</code> default route</td></tr>
+    <tr><td><code>getmac /v /fo list</code></td><td>MAC address and connection per adapter</td><td>Adapters with their MACs</td></tr>
+    <tr><td><code>netsh interface show interface</code></td><td>Adapter state (connected/disconnected, enabled)</td><td>The adapter you expect is Connected</td></tr>
+    <tr><td><code>netsh wlan show interfaces</code></td><td>Current SSID, signal %, channel, radio type</td><td>Signal &gt; 50%, expected SSID and band</td></tr>
+    <tr><td><code>netsh wlan show networks mode=bssid</code></td><td>Visible Wi-Fi networks, channels, signal</td><td>Your network listed; note free/least-crowded channels</td></tr>
+    <tr><td><code>netsh wlan show profiles</code></td><td>Saved Wi-Fi names</td><td>Your network listed</td></tr>
+    <tr><td><code>netsh wlan show profile name="SSID"</code></td><td>Saved profile settings (add <code>key=clear</code> <strong>(admin)</strong> to reveal the stored Wi-Fi password)</td><td>Known network settings; <code>key=clear</code> shows the PSK &mdash; keep it private</td></tr>
+    <tr><td><code>netsh winhttp show proxy</code></td><td>WinHTTP proxy configuration</td><td>&ldquo;Direct access (no proxy server)&rdquo;</td></tr>
+    <tr><td><code>curl.exe -I https://example.com</code></td><td>HTTP/HTTPS reachability and headers</td><td><code>HTTP/1.1 200</code> or <code>301</code> and a certificate that validates</td></tr>
+    <tr><td><code>curl.exe -s https://1.1.1.1/cdn-cgi/trace</code></td><td>Visible public IP and network path (needs internet)</td><td><code>ip=</code> shows your public address</td></tr>
+    <tr><td><code>netsh advfirewall show allprofiles state</code></td><td>Windows Firewall state per profile</td><td>ON for public networks</td></tr>
+    <tr><td><code>w32tm /query /status</code></td><td>System clock sync status</td><td>Last successful sync; source listed</td></tr>
+    <tr><td><code>ssh user@host</code></td><td>OpenSSH client (optional Windows feature)</td><td>Login prompt / key prompt</td></tr>
+    <tr><td><code>netsh winsock reset</code> <strong>(admin)</strong></td><td>Repairs a corrupted Winsock catalog</td><td>Restart required afterwards</td></tr>
+    <tr><td><code>netsh int ip reset</code> <strong>(admin)</strong></td><td>Resets TCP/IP stack settings to defaults</td><td>Restart required afterwards; static IP/hosts unaffected mostly, re-check</td></tr>
+  </table>
+
+  <h2 id="addresses">3. Addresses, ports and Wi-Fi channels</h2>
+  <h3>Private and special IPv4 ranges</h3>
+  <table>
+    <tr><th>Range</th><th>Use</th><th>Notes</th></tr>
+    <tr><td><code>192.168.0.0/16</code></td><td>Home/small-office LANs</td><td>Most home routers use <code>192.168.0.x</code> or <code>192.168.1.x</code></td></tr>
+    <tr><td><code>10.0.0.0/8</code></td><td>Larger LANs, VPNs, some routers</td><td>VPN example in the templates uses <code>10.8.0.0/24</code></td></tr>
+    <tr><td><code>172.16.0.0/12</code> (172.16&ndash;172.31)</td><td>Docker, VPNs, enterprise</td><td>&mdash;</td></tr>
+    <tr><td><code>169.254.0.0/16</code></td><td>APIPA / link-local</td><td><strong>DHCP failed</strong> &mdash; no router handed out an address</td></tr>
+    <tr><td><code>127.0.0.0/8</code></td><td>Loopback (this PC)</td><td><code>127.0.0.1</code> = localhost</td></tr>
+    <tr><td><code>100.64.0.0/10</code></td><td>Carrier-grade NAT</td><td>Not a private LAN; common on mobile/carrier links</td></tr>
+    <tr><td><code>224.0.0.0/4</code></td><td>Multicast</td><td>mDNS/LocalSend discovery lives here</td></tr>
+  </table>
+
+  <h3>Typical gateways and DNS</h3>
+  <table>
+    <tr><th>Where</th><th>Typical gateway</th></tr>
+    <tr><td>Home routers</td><td><code>192.168.0.1</code>, <code>192.168.1.1</code>, <code>10.0.0.1</code>, <code>10.0.1.1</code> (check <code>ipconfig /all</code>)</td></tr>
+    <tr><td>Android phone Wi-Fi hotspot</td><td><code>192.168.43.1</code> (some build/phones differ) &mdash; the PC's gateway shows the truth</td></tr>
+    <tr><td>Windows Mobile Hotspot</td><td><code>192.168.137.1</code></td></tr>
+    <tr><td>iPhone Personal Hotspot</td><td><code>172.20.10.1</code></td></tr>
+    <tr><td>Public DNS</td><td><code>1.1.1.1</code> / <code>1.0.0.1</code> (Cloudflare), <code>8.8.8.8</code> / <code>8.8.4.4</code> (Google), <code>9.9.9.9</code> (Quad9), <code>208.67.222.222</code> (OpenDNS)</td></tr>
+  </table>
+
+  <h3>Common TCP/UDP ports worth knowing</h3>
+  <table>
+    <tr><th>Port</th><th>Service</th><th>Port</th><th>Service</th></tr>
+    <tr><td>22</td><td>SSH / SFTP (PuTTY, WinSCP, Windows OpenSSH)</td><td>143 / 993</td><td>IMAP / IMAPS</td></tr>
+    <tr><td>53</td><td>DNS (UDP and TCP)</td><td>161</td><td>SNMP (UDP)</td></tr>
+    <tr><td>67 / 68</td><td>DHCP (UDP)</td><td>389</td><td>LDAP</td></tr>
+    <tr><td>80 / 443</td><td>HTTP / HTTPS</td><td>445</td><td>SMB file sharing</td></tr>
+    <tr><td>110 / 995</td><td>POP3 / POP3S</td><td>1194</td><td>OpenVPN (UDP or TCP)</td></tr>
+    <tr><td>123</td><td>NTP (UDP)</td><td>3389</td><td>Remote Desktop (RDP)</td></tr>
+    <tr><td>137&ndash;139</td><td>NetBIOS / legacy Windows sharing</td><td>51820</td><td>WireGuard (UDP default)</td></tr>
+    <tr><td>5201</td><td>iperf3 throughput test</td><td>8080</td><td>Alternate HTTP / Serve-Folder.cmd</td></tr>
+    <tr><td>9050</td><td>Tor SOCKS5 proxy (Start-TorProxy.cmd)</td><td>53317</td><td>LocalSend (UDP/TCP discovery + transfer)</td></tr>
+  </table>
+
+  <h3>Wi-Fi facts that solve most slow/intermittent problems</h3>
+  <ul>
+    <li><strong>2.4 GHz</strong> travels farther and penetrates walls better but is slower and crowded; use channels <strong>1, 6 or 11</strong> at 20 MHz when possible (channels 1&ndash;11 US/Canada, 1&ndash;13 most of Europe).</li>
+    <li><strong>5 GHz</strong> is much faster at short range and usually less crowded; walls hurt it more. <strong>6 GHz</strong> (Wi-Fi 6E) is shorter still and needs compatible devices.</li>
+    <li>In a crowded emergency shelter, set your router/AP to 2.4 GHz, 20 MHz, channel 1/6/11 and connect clients at moderate distance; use a phone hotspot if the router is down.</li>
+    <li><strong>Signal strength</strong> from <code>netsh wlan show interfaces</code>: &gt; 70% is good; below ~40% expect drops and slow speeds.</li>
+    <li><strong>Hidden SSID</strong> is not security. Use <strong>WPA2-AES</strong> or <strong>WPA3</strong> with a strong passphrase; turn off WPS and old TKIP.</li>
+    <li>One band/SSID name per radio avoids confusion; a dual-band router may share the same SSID &mdash; check the displayed band in <code>netsh wlan show interfaces</code>.</li>
+  </ul>
+
+  <h2 id="links">4. Wi-Fi, Ethernet and phone tethering</h2>
+  <h3>Ethernet (always try first)</h3>
+  <ul>
+    <li>Check both ends of the cable; link lights should glow/ blink. No light &rarr; try another cable or port before blaming software.</li>
+    <li>A USB Ethernet/USB-C adapter is a valuable spare: faster and more stable than Wi-Fi.</li>
+    <li>Ethernet is not affected by Wi-Fi congestion and is the right choice for sharing a folder over a LAN.</li>
+  </ul>
+  <h3>Wi-Fi</h3>
+  <ul>
+    <li>Reconnect to the SSID; on a fresh Windows install, choose &ldquo;Set network profile to Private&rdquo; for your home/shelter LAN only, never for public Wi-Fi.</li>
+    <li>If the network doesn't show, move closer, restart the router/AP, try 2.4 vs 5 GHz, or connect by Ethernet to configure the router.</li>
+    <li>Power-cycle order when the router is up but nothing works: modem/ONT (wait for lock light) &rarr; router &rarr; PC/phone, one at a time.</li>
+  </ul>
+  <h3>Tethering a PC to a phone (a working emergency uplink)</h3>
+  <ol>
+    <li><strong>USB tethering</strong> (Android: USB cable &rarr; Settings &rarr; Network/ Hotspot &rarr; USB tethering): best choice &mdash; charges the phone, usually more stable, no hotspot password to mistype. Windows appears a new &ldquo;Remote NDIS&rdquo; adapter (or iPhone &ldquo;Apple Mobile Device Ethernet&rdquo;).</li>
+    <li><strong>Wi-Fi hotspot</strong>: phone Settings &rarr; Hotspot &rarr; enable, set WPA2/WPA3 password; on PC connect to the phone's SSID. Keep the phone plugged in; it gets hot and drains fast.</li>
+    <li><strong>Bluetooth tethering</strong> is a last resort &mdash; slow but nearly always works if Wi-Fi/USB fail.</li>
+    <li>Watch data caps: turn off Windows Update / cloud sync / OneDrive / game launchers when on a phone link (&ldquo;Set this connection as metered&rdquo; in Windows Settings &rarr; Network &rarr; Status &rarr; Properties).</li>
+    <li>Tip: run <code>Serve-Folder.cmd</code> or LocalSend over the phone hotspot to move files between devices without using mobile data at all.</li>
+  </ol>
+
+  <h2 id="fixes">5. Common faults and fixes</h2>
+  <h3>DNS failure (addresses work by IP, names do not)</h3>
+  <ol>
+    <li><code>ipconfig /flushdns</code>; re-test <code>nslookup example.com</code>.</li>
+    <li>Set DNS servers manually as a test: Settings &rarr; Network &amp; Internet &rarr; your adapter &rarr; DNS server assignment &rarr; Manual, e.g. <code>1.1.1.1</code> and <code>9.9.9.9</code>. Or from an elevated prompt: <code>netsh interface ip set dns name="Wi-Fi" static 1.1.1.1</code>, then <code>netsh interface ip add dns name="Wi-Fi" 9.9.9.9 index=2</code>. Revert to &ldquo;Automatic (DHCP)&rdquo; later if the router is fixed.</li>
+    <li>Still failing with <code>nslookup example.com 1.1.1.1</code>? UDP 53 may be blocked or the link is down &mdash; try a DoH resolver or the VPN (see VPN-Guide).</li>
+  </ol>
+  <h3>DHCP failure (169.254.x.x, no gateway)</h3>
+  <ol>
+    <li><code>ipconfig /release</code> then <code>ipconfig /renew</code> (run in an elevated prompt if needed).</li>
+    <li>Power-cycle the router; try another port/cable; forget and rejoin Wi-Fi; on a hotspot, toggle it off/on.</li>
+    <li>If the router's DHCP is dead, set a temporary static IP: address in the router's subnet (e.g. <code>192.168.1.50</code>), mask <code>255.255.255.0</code>, gateway the router's IP, DNS <code>1.1.1.1</code>. Choose an address outside the DHCP pool to avoid conflicts; revert when fixed.</li>
+  </ol>
+  <h3>IP conflict or duplicate address warning</h3>
+  <ul>
+    <li>Another device uses the same address (common after a static IP was set). Switch the PC back to DHCP, or pick a different static address; reboot the router to clear a stale lease.</li>
+  </ul>
+  <h3>Proxy or VPN left on</h3>
+  <ul>
+    <li>Windows Settings &rarr; Network &amp; Internet &rarr; Proxy: turn <strong>off</strong> &ldquo;Use a proxy server&rdquo; and check &ldquo;Automatically detect settings&rdquo;. <code>netsh winhttp show proxy</code> should say direct access.</li>
+    <li>If a VPN client is installed, disconnect/deactivate the tunnel; check the VPN is not set to block all traffic when disconnected (&ldquo;kill switch&rdquo; / &ldquo;block untunneled traffic&rdquo;).</li>
+    <li>Browser-specific proxies (extensions, FoxyProxy) and Tor Browser proxy settings are separate from Windows settings.</li>
+  </ul>
+  <h3>Hosts file and bad cached settings</h3>
+  <ul>
+    <li>Notepad (as admin) &rarr; <code>C:\Windows\System32\drivers\etc\hosts</code>; look for unexpected entries. Default is comments only.</li>
+    <li>Malware/ad-blockers may add entries; remove the specific line, then <code>ipconfig /flushdns</code>.</li>
+  </ul>
+  <h3>HTTPS / certificate errors on every site</h3>
+  <ol>
+    <li><strong>Check the date and time first.</strong> Wrong clock = rejected certificates. Settings &rarr; Time &amp; Language &rarr; Date &amp; time &rarr; &ldquo;Sync now&rdquo; (needs internet); or set it manually from a known clock. <code>w32tm /query /status</code> shows sync state.</li>
+    <li>Check the certificate's issuer: if it is your router's or a hotel's, you are on a captive portal.</li>
+    <li>Rogue proxy/antivirus HTTPS scanning can cause it too &mdash; temporarily disable HTTPS scanning.</li>
+  </ol>
+  <h3>Captive portal (hotel, café, public Wi-Fi)</h3>
+  <ul>
+    <li>Open a plain HTTP page such as <code>http://neverssl.com</code> or <code>http://1.1.1.1</code> in a browser to be redirected to the sign-in page. If it never appears, use the gateway address (<code>ipconfig /all</code>) in the browser or accept the portal from a phone hotspot instead.</li>
+    <li>After sign-in, test with <code>curl.exe -I https://example.com</code>. On public Wi-Fi, use a VPN (if you have your own) and do not log into accounts you can avoid.</li>
+  </ul>
+  <h3>MTU / VPN blackholes (small sites load, large pages hang)</h3>
+  <ul>
+    <li>Test with <code>ping -f -l 1472 1.1.1.1</code>: no fragmentation error = 1500 MTU is fine. Inside WireGuard/OpenVPN the practical MTU is lower; if large transfers stall over a VPN, lower the interface MTU in the client config (e.g. 1420 or 1380 for WireGuard) or add <code>mssfix 1360</code> to an OpenVPN profile.</li>
+  </ul>
+  <h3>Slow Wi-Fi or flaky link</h3>
+  <ul>
+    <li>Check signal/band/channel with <code>netsh wlan show interfaces</code> and <code>netsh wlan show networks mode=bssid</code>; move to 2.4 GHz channel 1/6/11 at 20 MHz if the airwaves are crowded.</li>
+    <li>Turn off Wi-Fi power saving on the adapter (Device Manager &rarr; adapter &rarr; Properties &rarr; Advanced &rarr; Power Saving Mode / Roaming aggressiveness) and Windows &ldquo;Allow the computer to turn off this device&rdquo;.</li>
+    <li>On Ethernet, a 100 Mb/s link (no gigabit light) usually means a bad cable or a laptop USB adapter negotiation issue &mdash; try another cable/port.</li>
+  </ul>
+  <h3>Reset steps (last resort, elevated prompt)</h3>
+  <pre>ipconfig /flushdns
+netsh winsock reset
+netsh int ip reset
+netsh advfirewall reset
+taskkill /im "WireGuard.exe" /f
+shutdown /r /t 0</pre>
+  <p>Reboot after <code>winsock</code>/<code>int ip reset</code>. These reset rules/settings you may have customised (static IPs, firewall rules); do them only after simpler tries, and note what you changed.</p>
+  <h3>Router access</h3>
+  <ul>
+    <li>Gateway IP from <code>ipconfig /all</code>, open <code>http://&lt;gateway&gt;</code> in a browser; the admin password is usually on the router label (or one you set). Common router pages: Status/WAN, DHCP client list, Wireless channel, Reboot, Backup/Restore config.</li>
+    <li>Don't flash firmware over an unstable link or on battery; a failed flash bricks the router. Save a config backup to this drive if the router allows.</li>
+  </ul>
+
+  <h2 id="lan">6. Moving files over a LAN (no internet needed)</h2>
+  <p>All of these work with a router, a phone hotspot or a direct Ethernet cable &mdash; no internet required, as long as both devices are on the same subnet.</p>
+  <table>
+    <tr><th>Tool on this drive</th><th>How</th><th>Best for</th></tr>
+    <tr><td><strong>Serve-Folder.cmd</strong> (Caddy)</td><td>In this folder: <code>Serve-Folder.cmd "D:\" 8080</code> (defaults: the drive root, port 8080). It prints <code>http://&lt;this-PC-IP&gt;:8080/</code>. Any device on the same LAN opens that URL and browses/downloads files.</td><td>Phone &harr; PC, any browser, no app needed. Read-only; no password &mdash; trusted LAN only. Stop with Ctrl+C.</td></tr>
+    <tr><td><strong>LocalSend</strong> (phone app + PC zip)</td><td>Extract <code>LocalSend-1.19.1-windows-x86-64.zip</code> (Update-EmergenCPortableTools does it), run <code>LocalSend\localsend_app.exe</code>; install LocalSend on the phone (<code>/Maps/Android</code> has no APK for it; get it before you go offline). Both devices on the same Wi-Fi/hotspot.</td><td>Direct two-way transfer between phone and PC with no internet; allow the firewall prompt.</td></tr>
+    <tr><td><strong>SMB share</strong></td><td>On the PC: right-click a folder &rarr; Properties &rarr; Sharing &rarr; Advanced Sharing (Private network profile). From another Windows PC: <code>\\&lt;PC-name&gt;\&lt;share&gt;</code> or <code>net use \\&lt;PC-name&gt;\&lt;share&gt;</code>. Set a password on the sharing account &mdash; Windows 11 disables guest SMB by default.</td><td>PC &harr; PC; not reliable on phones. Firewall must allow File and Printer Sharing (Private).</td></tr>
+    <tr><td><strong>USB drive / SD card</strong></td><td>Copy to a FAT32/exFAT stick and walk it over. Always eject safely.</td><td>Huge files, no shared network, or untrusted devices (&ldquo;sneakernet&rdquo;).</td></tr>
+    <tr><td><strong>WinSCP / PuTTY (SFTP/SCP/SSH)</strong></td><td>If the target runs SSH/SFTP (Linux live ISO, server, phone with sshd), connect to its IP as user. WinSCP GUI in <code>/Apps</code>; <code>ssh</code> built into Windows 10+.</td><td>Encrypted transfer to Linux/SSH hosts.</td></tr>
+    <tr><td><strong>Ncat / Nping</strong> (Nmap)</td><td>Quick raw TCP test or file pipe: <code>ncat -l 9999 &gt; file.bin</code> on the receiver, <code>ncat &lt;receiver-ip&gt; 9999 &lt; file.bin</code> on the sender (no encryption).</td><td>Ad-hoc lab transfers and port checks only.</td></tr>
+    <tr><td><strong>aria2c</strong></td><td><code>aria2c http://&lt;ip&gt;:8080/somefile.zip</code> pulls a file from Serve-Folder.cmd into <code>/Torrents/Downloads</code> (or <code>--dir=</code>).</td><td>Scripted/resumable fetch from the LAN server.</td></tr>
+    <tr><td><strong>Windows Mobile Hotspot</strong></td><td>Settings &rarr; Network &amp; Internet &rarr; Mobile hotspot: PC becomes the Wi-Fi AP (no internet needed).</td><td>Giving phones/tablets a LAN to reach Serve-Folder or LocalSend.</td></tr>
+  </table>
+  <pre># Example: share the whole drive's /FieldOps folder to phones on the shelter Wi-Fi
+Serve-Folder.cmd "D:\FieldOps" 8080
+# ...then open http://192.168.137.1:8080/ on a phone connected to this PC's hotspot</pre>
+  <div class="notice"><strong>Sharing is unauthenticated.</strong> <code>Serve-Folder.cmd</code> and LocalSend expose files/services to every device on the same network. Use only on a LAN you control, stop the server when done, and never serve the <code>/Vault</code> folder or anything private.</div>
+
+  <h2 id="vpn">7. VPN, Tor and encrypted DNS at a glance</h2>
+  <table>
+    <tr><th>Tool</th><th>What it does</th><th>Needs</th><th>Where</th></tr>
+    <tr><td><strong>WireGuard for Windows</strong></td><td>Modern, fast, self-hostable VPN tunnel; works on LAN too with AllowedIPs set to your private subnets</td><td>Admin install; a <code>.conf</code> (your own Linux server or provider)</td><td><code>Net\WireGuard</code>, <a href="VPN-Guide.html">VPN-Guide.html</a></td></tr>
+    <tr><td><strong>OpenVPN Community (GUI)</strong></td><td>Widest compatibility with existing VPN servers/profiles</td><td>Admin install; an <code>.ovpn</code> profile + certificates</td><td><code>Net\OpenVPN</code>, <a href="VPN-Guide.html">VPN-Guide.html</a></td></tr>
+    <tr><td><strong>Tor Browser</strong></td><td>Bundled browser routed through the Tor network; censorship-resistant browsing</td><td>Internet to reach the Tor network; no account; slow</td><td>Installer <code>Net\TorBrowser</code> &rarr; <code>Start-TorBrowser.cmd</code></td></tr>
+    <tr><td><strong>Tor expert bundle</strong></td><td>Command-line <code>tor.exe</code> exposing SOCKS5 on <code>127.0.0.1:9050</code> for any app</td><td>Internet; extracted with the Net tools</td><td><code>Start-TorProxy.cmd</code></td></tr>
+    <tr><td><strong>dnscrypt-proxy</strong></td><td>Encrypts DNS queries (DNSCrypt/DoH) via a local resolver with a cache</td><td>Internet; a working upstream resolver</td><td><code>Net\dnscrypt-proxy</code>, <a href="VPN-Guide.html#dns">VPN-Guide.html &sect;6</a></td></tr>
+  </table>
+  <ul>
+    <li>A VPN hides traffic from the local network/ISP and gives you a trusted exit; it does not make you anonymous and does not protect a compromised endpoint.</li>
+    <li>Use only your own credentials for servers/providers you trust. Free VPNs often monetise metadata; do not install random VPN apps.</li>
+    <li>Store real keys/profiles (<code>.conf</code>, <code>.ovpn</code>, certificates) in the encrypted <code>/Vault</code> container, never as plain files on the exFAT volume or in the repository.</li>
+    <li>Tor routes only the apps you configure to it. Tor Browser is preconfigured; other apps need a SOCKS5 proxy setting (127.0.0.1:9050). Tor is slow &mdash; use it for text, not bulk downloads.</li>
+  </ul>
+
+  <h2 id="scan">8. Scanning and inventory (authorised networks only)</h2>
+  <p>These tools are for finding out what is on your own LAN after a failure: which device has an address, whether a printer/router is up, what is listening on a host.</p>
+  <table>
+    <tr><th>Tool</th><th>Typical commands / use</th></tr>
+    <tr><td><strong>Nmap + Zenmap</strong> (<code>Net\Nmap</code>, installed)</td><td>Ping sweep of the LAN: <code>nmap -sn 192.168.1.0/24</code>. Fast top-port scan of one host: <code>nmap -T4 -F 192.168.1.10</code>. Service/version: <code>nmap -sV -p 1-1024 192.168.1.10</code>. Zenmap is the GUI (profile &ldquo;Ping scan&rdquo;, &ldquo;Quick scan&rdquo;). Ncat and Nping are installed with Nmap.</td></tr>
+    <tr><td><strong>Angry IP Scanner</strong> (<code>Net\AngryIPScanner\ipscan.exe</code>)</td><td>GUI live-host and port scan of an IP range; results export to CSV/TXT; the setup exe is extracted with 7z so the bundled JRE travels with it. Best for a quick visual LAN inventory.</td></tr>
+    <tr><td><strong>Wireshark Portable</strong> (<code>/Apps</code>)</td><td>Packet capture/analysis for deep faults (DNS not resolving, ARP storms, DHCP failing). Live capture needs Npcap installed separately &mdash; the PortableApps package has no Npcap. Filter examples: <code>dns</code>, <code>dhcp</code>, <code>arp</code>, <code>tcp.port == 443</code>.</td></tr>
+    <tr><td><strong>TCPView / Sysinternals</strong> (<code>/Apps/SysinternalsSuite.zip</code>)</td><td>Which process owns a connection; <code>psping</code> for TCP ping/latency; <code>whois</code>; <code>ping</code>.</td></tr>
+    <tr><td><strong>Ncat</strong> (from Nmap)</td><td>Port check: <code>ncat -vz 192.168.1.10 445</code>; listen/connect: <code>ncat -l 9999</code>, <code>ncat 192.168.1.10 9999</code>.</td></tr>
+  </table>
+  <p><strong>Report your findings back into the drive:</strong> note the LAN subnet/gateway in a text file (or <code>Net-Check.cmd</code> log); record devices in your own inventory; don't publish someone else's network details.</p>
+
+  <h2 id="path">9. Throughput and path testing</h2>
+  <h3>iperf3 (measured bandwidth between two PCs)</h3>
+  <pre># PC A (server) - allow it through Windows Firewall when prompted (TCP 5201):
+iperf3 -s
+
+# PC B (client), 10 second TCP test:
+iperf3 -c 192.168.1.20 -t 10
+# 4 parallel streams / reverse direction:
+iperf3 -c 192.168.1.20 -P 4
+iperf3 -c 192.168.1.20 -R
+# UDP test at 100 Mb/s:
+iperf3 -c 192.168.1.20 -u -b 100M -t 10</pre>
+  <p>Blame the Wi-Fi/AP if TCP throughput is far below the link speed; compare Ethernet vs Wi-Fi vs hotspot to isolate it. Wi-Fi throughput is typically 40&ndash;60% of the negotiated rate.</p>
+  <h3>Path and loss testing</h3>
+  <ul>
+    <li><code>pathping -n 1.1.1.1</code> gives per-hop loss; run <code>tracert -d 1.1.1.1</code> first to see the route.</li>
+    <li><strong>WinMTR</strong> (<code>Net\WinMTR\WinMTR64.exe</code>): type a host, Start &mdash; live ping + traceroute with per-hop loss%; leave it running through the problem period. Stop, then File &rarr; Save (or copy the table) into your notes.</li>
+    <li>Latency/jitter: <code>ping -n 20 1.1.1.1</code>; <code>Test-NetConnection 1.1.1.1 -Port 443</code> for TCP reachability.</li>
+  </ul>
+
+  <h2 id="security">10. Security on untrusted networks</h2>
+  <ul>
+    <li>On public/shared Wi-Fi: Windows network profile = <strong>Public</strong> (disables file sharing). Turn off &ldquo;Network discovery&rdquo; and sharing in Settings &rarr; Network &amp; Internet &rarr; Advanced network settings.</li>
+    <li>Use HTTPS everywhere; use your VPN for anything sensitive; prefer phone USB tethering over open Wi-Fi (your phone's carrier link is usually more trustworthy than a random AP).</li>
+    <li>Never enter Vault/backup/bank credentials into a device or page you don't trust; watch for certificate warnings and captive-portal look-alikes.</li>
+    <li>Scan any downloaded executable/archive with <code>/Apps/EmsisoftEmergencyKit</code> or <code>/Apps/AdwCleaner</code> before running it. Verify hashes from the publisher where possible.</li>
+    <li>Keep the exFAT volume clean: the tools here are unmodified upstream packages; check sha256 by re-running the repo's <code>Test-EmergenCWriteVerification.ps1</code> or comparing the manifest.</li>
+    <li>Turn off the hotspot/Serve-Folder/SMB share when finished; unplug unknown USB devices.</li>
+  </ul>
+
+  <h2 id="related">11. Related pages on this drive</h2>
+  <ul>
+    <li><a href="README.html">Net\README.html</a> &mdash; what is in this folder and quick start.</li>
+    <li><a href="VPN-Guide.html">VPN-Guide.html</a> &mdash; WireGuard, OpenVPN, Tor and dnscrypt-proxy setup, templates and troubleshooting.</li>
+    <li><code>network-tools.csv</code> &mdash; machine-readable list of every tool here and in related folders.</li>
+    <li><code>/Apps</code> &mdash; Wireshark Portable, PuTTY, WinSCP, Sysinternals (TCPView, PsPing, WhoIs), antivirus scanners.</li>
+    <li><code>/Torrents</code> &mdash; qBittorrent Portable + aria2 and the legal torrent catalogue (also usable over a LAN with <code>--dir</code>).</li>
+    <li><code>/Dev</code> &mdash; Python (http.server), PowerShell, SSH client, VS Code, docs server.</li>
+    <li><code>/Recovery/Restore-Runbook.md</code> &mdash; verify/restore the drive; <code>/FieldOps/EMP</code> &mdash; keep equipment protected.</li>
+    <li><code>/Comms</code> &mdash; radio and mesh (Meshtastic) when there is no internet at all.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content on this page is CC0-1.0. Third-party tools keep their own licences (recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository). Field reference &mdash; no warranty; verify critical network changes and follow local law.</p>
+</body>
+</html>
