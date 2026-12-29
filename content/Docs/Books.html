@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Books — your own ebook collections</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+  </style>
+</head>
+<body>
+  <h1>Books — your own ebook collections</h1>
+  <p class="sub">Two collections of ebooks under <code>/Docs/Books</code>: 675 files, about 1.2 GB, copied from the operator's library on 2026-12-29. They are part of <em>this</em> drive, not of the redistributable payload.</p>
+
+  <div class="notice">
+    <strong>Personal copies.</strong> These books are the operator's own purchases. They are not covered by the repository's CC0 content or the third-party list, they are not downloaded by any script, and they should not be redistributed with the drive. Keep the drive's copy for personal offline reading only.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>Folder</th><th>Format</th><th>Files</th><th>Notes</th></tr>
+    <tr><td><code>Books/Prepper collection 2</code></td><td>Mobipocket <code>.mobi</code></td><td>315</td><td>310 in the folder plus 5 in its <code>299 Days collection</code> subfolder. No DRM (PalmDOC encryption type 0 on all 315)</td></tr>
+    <tr><td><code>Books/Prepper collection six</code></td><td>EPUB <code>.epub</code></td><td>360</td><td>Same theme, EPUB. 8 files carry Adobe font obfuscation only (no DRM); the rest are plain</td></tr>
+  </table>
+
+  <h2>How to read them offline</h2>
+  <ol>
+    <li><strong>Calibre Portable</strong> is the reader on this drive: run <code>/Apps/calibre-portable-installer-9.21.0.exe</code> once to unpack it to a local disk (for example <code>C:\Calibre Portable</code>) &mdash; it is a portable installer, not a copy-and-run program. Point it at <code>\Docs\Books</code> (Add books &rarr; pick the folder).</li>
+    <li><strong>Convert if a reader dislikes a format:</strong> Calibre converts .mobi &harr; .epub. Do the conversion on a local disk, not on the drive, so the drive stays as copied.</li>
+    <li><strong>Phone or tablet:</strong> copy the book you want to the device; there is no reader for these formats on the drive itself.</li>
+    <li><strong>No Calibre?</strong> Sumatrapdf on this drive reads PDF only; these two folders are .mobi and .epub.</li>
+  </ol>
+
+  <h2>Adding or removing books</h2>
+  <ol>
+    <li>Drop or delete files under <code>/Docs/Books/&lt;collection&gt;/</code>.</li>
+    <li>Regenerate the integrity manifest so the drive still verifies: <code>scripts\New-EmergenCManifest.ps1 -Root &lt;drive&gt;:\</code>, then <code>scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter &lt;drive&gt;</code>.</li>
+    <li>These files are not listed one by one in <code>scripts\EmergenCPayloadManifest.json</code> &mdash; they are operator-supplied, and <code>MANIFEST.sha256</code> at the drive root is the record of them.</li>
+  </ol>
+
+  <h2>Other reading on this drive</h2>
+  <ul>
+    <li><code>/Kiwix/wikipedia_en_all_maxi_2026-08.zim</code> &mdash; Wikipedia with images, 21.6 million articles, full-text search (the whole of Wikipedia, not just a sample).</li>
+    <li><code>/Kiwix/zimgit-medicine_en_2024-08.zim</code> &mdash; <em>Medical Library</em>: 12 PDF books, no search index &mdash; open them from the ZIM's home page.</li>
+    <li><code>/Bench/ifixit_en_all_2025-12.zim</code> &mdash; iFixit repair guides, 103,480 articles, full-text search.</li>
+    <li><code>/Docs/FirstAidCards.html</code>, <code>/Docs/PlanningAids.html</code>, <code>/Docs/EmergencyPhrases.html</code> &mdash; printable cards and aids.</li>
+  </ul>
+</body>
+</html>

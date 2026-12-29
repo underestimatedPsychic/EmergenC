@@ -162,16 +162,18 @@
       "fileName": "wikipedia_en_all_maxi_2026-08.zim",
       "version": "2026-08",
       "url": "https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_maxi_2026-08.zim",
-      "sha256": null,
-      "sizeMb": 121856,
+      "sha256": "34162d18b9f96f494eac48a73a309c72e0bc95d85f76be405d0f5de795854aa6",
+      "sizeMb": 121515,
       "license": "Wikimedia CC BY-SA 4.0 / GFDL",
-      "status": "pinned-no-checksum",
+      "status": "pinned",
       "updateCheck": {
         "type": "urlRegex",
         "url": "https://download.kiwix.org/zim/wikipedia/",
         "pattern": "wikipedia_en_all_maxi_(?<v>\\d{4}-\\d{2})\\.zim",
         "urlTemplate": "https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_maxi_{v}.zim"
-      }
+      },
+      "checksumSource": "publisher",
+      "notes": "Wikipedia with images (maxi): 21,673,012 articles, 30,142,538 entries, full-text and title index. Kiwix ZIM; open with Kiwix Desktop (/Kiwix). SHA-256 matched the published .sha256 sidecar; file copied from the operator's archive 2026-12-29 and hash-verified on the drive. Open it with a local Kiwix Desktop — it is 118 GB, so the first open takes ~15 s to read the header."
     },
     {
       "id": "medicine-zim",
@@ -3982,6 +3984,37 @@
         "versionStrip": "^v",
         "fileNameTemplate": "PocketPal-AI-{v}.apk"
       }
+    },
+    {
+      "id": "bench-ifixit-zim",
+      "folder": "Bench",
+      "fileName": "ifixit_en_all_2025-12.zim",
+      "version": "2025-12",
+      "url": "https://download.kiwix.org/zim/ifixit/ifixit_en_all_2025-12.zim",
+      "sha256": "9bb5f3408707fd0300c6ef47a425c3217187f144cd9154a928183816aa72eead",
+      "sizeMb": 3405.3,
+      "license": "CC BY-NC-SA 3.0 (iFixit guides, via Kiwix — verify)",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "notes": "iFixit repair guides: 103,480 articles, full-text and title index (search verified offline 2026-12-29: 'battery replacement' 37,000 matches). Kiwix ZIM; open with Kiwix Desktop (/Kiwix). SHA-256 matched the published .sha256 sidecar and the copy on the drive.",
+      "updateCheck": {
+        "type": "urlRegex",
+        "url": "https://download.kiwix.org/zim/ifixit/",
+        "pattern": "ifixit_en_all_(?<v>\\d{4}-\\d{2})\\.zim",
+        "urlTemplate": "https://download.kiwix.org/zim/ifixit/ifixit_en_all_{v}.zim"
+      }
+    },
+    {
+      "id": "docs-books",
+      "folder": "Docs",
+      "fileName": "Books.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Docs/Books.html",
+      "sha256": "c429d8d055b621ac732ebce22d093caecec0d4c98aa8a979fcdb1c1dfd92996e",
+      "sizeMb": 0.0044,
+      "license": "CC0-1.0",
+      "status": "repo"
     }
   ]
 }

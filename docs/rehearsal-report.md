@@ -111,6 +111,21 @@ Not run from the drive: D1 (Wikipedia ZIM, 119 GB, not staged), D4/D12 app launc
 
 **Side effects cleaned up:** the RAG index (`Dev/Reference/rag/docs-index.sqlite`) was deleted after the check, and SumatraPDF again wrote `Apps\SumatraPDF-settings.txt` + `Apps\sumatrapdfcache\` when run straight from the drive (Finding 17) — both removed, manifest regenerated.
 
+## Operator archive imports (2026-12-29): Wikipedia, iFixit, ebooks
+
+The operator's archive `Z:\Offline documents` supplied the remaining content. Everything was checksum-verified before and after copying.
+
+| Import | Result |
+|---|---|
+| **Wikipedia** → `/Kiwix/wikipedia_en_all_maxi_2026-08.zim` | **Pass** — 118.67 GiB (127,418,087,648 bytes). SHA-256 `34162d18…795854aa6` computed on the source (1,205 s, 101 MB/s), matched the publisher's `.sha256` sidecar, and matched again on the drive copy (3,360 s at 37 MB/s). `libzim`: 21,673,012 articles / 30,142,538 entries, full-text **and** title index — *Faraday cage* 500 matches, *water purification* 7,000, *cardiopulmonary resuscitation* 700. In Kiwix Desktop 2.5.1 from the drive: main page renders (*7,233,067 articles in English*, [29](rehearsal-evidence/29-kiwix-wikipedia-main-page.png)), search *Faraday cage* loads the article with images ([30](rehearsal-evidence/30-kiwix-wikipedia-search-faraday.png)). Manifest item `wikipedia-en-all-maxi` moved from `pinned-no-checksum` to **pinned** with the publisher hash |
+| **iFixit repair guides** → `/Bench/ifixit_en_all_2025-12.zim` | **Pass** — 3.33 GiB (3,570,695,757 bytes); SHA-256 `9bb5f340…aa72eead` matched the publisher's `.sha256` and the drive copy. 103,480 articles, full-text + title index; offline search: *battery replacement* → 37,000 matches, *screen* → 22,722. New manifest item `bench-ifixit-zim` (CC BY-NC-SA 3.0 — non-commercial, noted in THIRD_PARTY) |
+| **Operator ebooks** → `/Docs/Books/` | **Copied** — `Prepper collection 2` (315 `.mobi`: 310 + 5 in a nested `299 Days collection` folder) and `Prepper collection six` (360 `.epub`); 675 files, 1.20 GB. All 315 MOBI files have PalmDOC encryption type 0 (**no DRM**); 8 EPUBs carry Adobe **font obfuscation only** (no DRM). These are the operator's own purchases: not payload items, not in the repo, not listed one by one in the payload manifest — they are covered by `MANIFEST.sha256` and described by the new `/Docs/Books.html` page (`docs-books`, CC0) |
+| Skipped | `wikipedia_en_all_02_2014.zim` (39.92 GB — superseded by the 2026 edition), `IFIXit pdfs.zip` (61.27 GB — the ZIM is the same content in a better format) |
+
+The copy throughput to the drive was **~39 MB/s** (the 5.4 GB ISO copy earlier ran at 35 MB/s), so the 118 GB file took about an hour — budget for that if the Wikipedia ZIM is ever refreshed.
+
+**Drive integrity after the imports.** `New-EmergenCManifest.ps1` regenerated `MANIFEST.sha256` to **907 entries** (4,322 s — the drive is now ~178 GB and reads at ~37 MB/s), then `Test-EmergenCWriteVerification.ps1 -DriveLetter D` re-hashed all 907 (4,274 s): **matched=907 mismatched=0 missing=0 invalid=0**. The verdict line reads *27 checks, 1 failed* — the one failure is `Folder:Mobile`, because a concurrent session committed a `/Mobile` phone/tablet pack and added it to the script's expected folders but has not yet copied it to the drive. Everything this session added is verified.
+
 ## Findings and deviations
 
 1. **Ventoy CLI refuses a non-USB disk.** Inside the guest the passed-through disk reports `BusType: SAS`, so `VTOYCLI /I` aborts with `[ERROR] PhyDrive 2 is NOT USB type` and `cli_done.txt = 1`. Adding **`/NOUSBCheck`** makes it succeed. This is a rehearsal-only flag — on the host the same drive is `BusType: USB` and the check passes.
@@ -139,8 +154,8 @@ Not run from the drive: D1 (Wikipedia ZIM, 119 GB, not staged), D4/D12 app launc
 
 | Item | State |
 |---|---|
-| Target disk | MBR; exFAT `Ventoy` 803.81 GB (**776.7 GB free** after the Windows ISO, ~27 GB payload); `VTOYEFI` 32 MB; 150 GiB unallocated headroom; **229 files** + `MANIFEST.sha256` (229/229 matched, 0 drift) — 206 earlier items + the operator-supplied `windows-repair.iso` (5.42 GB) + the `/Net` network-utilities pack (22 files) added by a concurrent session on 2026-12-28 and included in the regenerated manifest |
-| Not staged (2) | `wikipedia-en-all-maxi` (119 GB — left for the Stage 8 write), `chirp-windows` (Cloudflare 403 — needs a browser download) |
+| Target disk | MBR; exFAT `Ventoy` 803.81 GB (**653.4 GB free** — 150 GB of it the reserved headroom); `VTOYEFI` 32 MB; 150 GiB unallocated headroom; **907 files** + `MANIFEST.sha256` (907 entries, regenerated 2026-12-29; **907/907 hashes matched**, missing=0 invalid=0). Verification: 26 of 27 checks pass — the single failure is `Folder:Mobile`, the `/Mobile` pack a concurrent session committed but has not yet copied to the drive. A full hash pass over the drive takes ~72 min at its ~37 MB/s USB throughput |
+| Not staged (1) | `chirp-windows` (Cloudflare 403 — needs a browser download). `wikipedia-en-all-maxi` is now **on the drive** (118.67 GiB, hash-verified) |
 | Pending pin/selection | **none** — SystemRescue 13.04, esptool 5.7.0, MicroPython 1.29.0, Qwen3.5-4B Q4_K_M, Gemma 4 12B Q4_K_M and the VC++ redistributable 14.52.37025 pinned 2026-12-28 and copied to the drive |
 | Operator-supplied (2) | `windows-repair-iso` — **now on the drive** (Windows 11 24H2 English x64, sha256 `b56b911b…bf190b11`); `vault-container` — not yet (Stage 9) |
 | VMs | `EmergenC-Test` — off, boot order restored to OS + Apps disks, Secure Boot On (`MicrosoftUEFICertificateAuthority`), memory back to 4 GB dynamic (2–6 GB); `EmergenC-BIOS-Test` — off, no disk attached |
@@ -150,7 +165,7 @@ Not run from the drive: D1 (Wikipedia ZIM, 119 GB, not staged), D4/D12 app launc
 
 - **B7 pass**; **B8 is documented** (Finding 20) but the real firmware boot menu was not observed — this machine's NVRAM only holds `Windows Boot Manager` and it has never booted from the drive.
 - **C1–C2** — Unsloth Studio needs the internet once (Finding 12), so C1 fails and C2 is not reachable offline; **C3/C4/C5 pass** (CPU in the VM, CUDA + Vulkan on the host GPU).
-- **D** — the D functional pass ran on 2026-12-28 (§D functional pass): pages, calculators, maps, ZIM indexes, OpenSCAD, PDF reader and the RAG server pass. Still operator-side: **D1** Wikipedia ZIM (not staged), **D4/D12** the remaining app launches, **D16** the physical EMP container test, **D17** the optional network download, **D10** the remaining toolchains (VS Code, git, .NET, w64devkit, Zeal). ESP32 (`esptool` verified standalone) needs a board for a real `chip-id`/flash.
+- **D** — the D functional pass ran on 2026-12-28 (§D functional pass): pages, calculators, maps, ZIM indexes, OpenSCAD, PDF reader and the RAG server pass; **D1 passes** since the Wikipedia ZIM arrived on 2026-12-29 (Kiwix Desktop + libzim search). Still operator-side: **D4/D12** the remaining app launches, **D16** the physical EMP container test, **D17** the optional network download, **D10** the remaining toolchains (VS Code, git, .NET, w64devkit, Zeal). ESP32 (`esptool` verified standalone) needs a board for a real `chip-id`/flash.
 - ~~**E** — VeraCrypt~~ **E1–E6 pass** (2026-12-28, scratch container); the real vault is created in Stage 9.
 
 ## Gate

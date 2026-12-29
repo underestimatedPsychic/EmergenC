@@ -98,6 +98,7 @@ All three are repo-authored, printable HTML (CC0-1.0), staged via manifest `stat
 - **First aid content** is original concise summaries of widely taught public guidance and must be reviewed/validated against current local protocols and official sources (WHO, IFRC, AHA, Red Cross, Stop the Bleed) before relying on it. It is not medical advice.
 - **Translations** are common everyday forms and may vary by region; have a fluent speaker review before use. For medical/emergency communication, use professional interpreters or local services when available.
 - The Kiwix library `/Kiwix` (Wiktionary, Wikivoyage, Wikipedia, Medical Library) complements these docs for deeper reference. Note that the Medical Library ZIM is a set of PDF books with no search index — use the NHS Medicines ZIM in `/FieldOps` for searchable drug reference.
+- **What is actually on the drive (2026-12-29):** `wikipedia_en_all_maxi_2026-08.zim` (118.7 GiB, 21.6 million articles, searchable — the whole of Wikipedia), `zimgit-medicine_en_2024-08.zim` (Medical Library, 12 PDFs, browse only), `ifixit_en_all_2025-12.zim` in `/Bench` (103,480 repair guides, searchable), the NHS Medicines ZIM and seven Stack Exchange ZIMs (searchable), and the operator's own ebook collections under `/Docs/Books` (675 .mobi/.epub files — see `/Docs/Books.html`; personal copies, not redistributable). The full ZIM index table is in [payload.md](payload.md).
 - Printing: each HTML has print CSS; print on A4/Letter and keep a paper copy in the go-bag.
 
 ## 4. Payload Pipeline Support
