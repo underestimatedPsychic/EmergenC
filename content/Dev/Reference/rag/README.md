@@ -1,47 +1,118 @@
-# Offline docs search (RAG) and MCP server
+# Offline docs index, MCP server, and Q&A with citations
 
-`mcp-docs-server.py` indexes the offline documentation on the drive into a local
-SQLite FTS5 database and exposes it as a Model Context Protocol (MCP) stdio
-server and as a small command-line search tool.
+`docsindex.py` indexes the documents on the drive into a local SQLite database
+(schema v3, FTS5 full-text search); `mcp-docs-server.py` exposes it as a Model
+Context Protocol (MCP) stdio server and a small command line; `ask_docs.py` asks
+the local `llama.cpp` model using the indexed excerpts and prints the sources
+with a citation check.
 
-Corpora indexed (when present):
+## What is indexed
 
-| Corpus | Source folder |
-|---|---|
-| `tldr` | `Dev\Reference\tldr` (tldr-pages markdown) |
-| `PowerShell-docs` | `Dev\Reference\PowerShell-docs` (PowerShell 7.7 markdown) |
-| `Python-Doc` | `Dev\Reference\Python-Doc` (CPython `Doc\**\*.rst`) |
-| `rfc` | `Docs\Index\rfc` (plain-text RFCs + `rfc-index.txt`) |
-| `Docs`, `Comms`, `Bench`, `Power`, `Mobility`, `FieldOps`, `Recovery`, `Printing` | the authored HTML/markdown field guides in those top-level folders |
+| Corpus | Source folder | Formats |
+|---|---|---|
+| `tldr` | `Dev\Reference\tldr` | markdown |
+| `PowerShell-docs` | `Dev\Reference\PowerShell-docs` | markdown |
+| `Python-Doc` | `Dev\Reference\Python-Doc` | reStructuredText |
+| `rfc` | `Docs\Index\rfc` | plain text |
+| `Docs`, `Comms`, `Bench`, `Power`, `Mobility`, `FieldOps`, `Recovery`, `Printing` | those top-level folders | HTML, markdown, text, PDF |
+| `Books` | `Docs\Books` (the operator's EPUB/MOBI collections) | EPUB, MOBI |
+| `ZIM-PDF` | the PDF shelves inside the index-less ZIMs (virtual documents `<zim>::<entry>`) | PDF |
 
-HTML files are converted to text with their h1&ndash;h3 headings preserved, so the
-same chunker works for markdown, reStructuredText and HTML. Sample queries:
-`--search "git commit amend"`, `--search "water treatment chlorine dose"`,
-`--search "torque spec"`, `--search "1918 private address"`.
+Indexed ZIM archives (Wikipedia, iFixit, the Stack Exchange sites, NHS
+Medicines) are **not** copied into SQLite: they are registered in `zim_sources`
+and searched at query time through their own Xapian index with `libzim`.
 
-It uses only the Python standard library, so it runs with the portable Python
-on this drive (`..\..\Python\python.exe`) and nothing is downloaded.
+MOBI decoding is a built-in PalmDOC decoder (312 of the 315 books are PalmDOC;
+three have a damaged or empty record table and are recorded as `error` rows).
+EPUB and MOBI text is extracted without any external tool. PDF text comes from
+the vendored `pypdf` wheel; the index-less ZIM shelves' embedded PDFs go through
+the same extractor.
 
 ## Quick check from a shell
 
 ```powershell
 # open Start-DevShell.cmd first so `python` resolves to the portable interpreter
-python ..\Reference\rag\mcp-docs-server.py --stats
+python ..\Reference\rag\mcp-docs-server.py --update-index      # blocking incremental scan
+python ..\Reference\rag\mcp-docs-server.py --stats             # corpora, chunks, errors, ZIMs
 python ..\Reference\rag\mcp-docs-server.py --search "git commit amend"
-python ..\Reference\rag\mcp-docs-server.py --rebuild-index
+python ..\Reference\rag\mcp-docs-server.py --search "sourdough starter"
+python ..\Reference\rag\mcp-docs-server.py --search-zim "faraday cage"
+python ..\Reference\rag\mcp-docs-server.py --verify            # PRAGMA quick_check + sample query
 ```
 
-The first run builds `docs-index.sqlite` here (a few seconds, a few MB). The
-index version is stored in the database; after documentation updates run
-`--rebuild-index` (or delete the `.sqlite` file) and the next run rebuilds it.
+Or from Explorer: `Update-DocsIndex.cmd` (blocking incremental scan) and
+`Ask-Docs.cmd "your question"` (retrieve, ask, cite).
+
+## The on-drive update pipeline
+
+`Update-DocsIndex.cmd` (or `--update-index`) runs the same incremental ingest the
+MCP server runs in the background when it starts:
+
+- every corpus file is compared on `(size, mtime)` and extractor version — an
+  unchanged file is skipped, a changed or new file is re-extracted and its old
+  chunks replaced, a deleted file's chunks are removed;
+- an extractor failure is recorded on that file (`status = error`) and the rest
+  of the scan continues; a PDF page with no text is `status = empty`;
+- a schema-version mismatch rebuilds the database; a corrupt database (only the
+  SQLite `malformed` / `not a database` signatures) is moved to
+  `docs-index.sqlite.corrupt` and rebuilt — a locked database is never renamed;
+- writers serialise on `docs-index.lock` with an OS byte-range lock
+  (`msvcrt.locking`), so a crashed run or a drive moved between machines cannot
+  leave a stale lock, and a second writer skips while one is running;
+- all stored paths are **drive-root-relative POSIX** (`Docs/Books/...`,
+  `Dev/Reference/tldr/...`), so mounting the stick as `E:` instead of `D:`
+  reuses the index with no re-index.
+
+New files added offline to any corpus folder are picked up by the next
+`Update-DocsIndex.cmd` or the next MCP server start — no network, no models, no
+extra tools.
 
 ## Tools exposed over MCP
 
 | Tool | Arguments | Returns |
 |------|-----------|---------|
-| `search_docs` | `query`, `limit` (1-25, default 8) | Best matching chunks with file path, title and a highlighted snippet |
-| `read_doc` | `path` (Reference-relative), `max_chars` | The document text (path is restricted to the Reference folder) |
-| `list_sources` | none | Document and chunk counts per corpus |
+| `search_docs` | `query`, `limit` (1-25, default 8) | Best matching chunks with drive-relative path, title, heading, page and a highlighted snippet |
+| `read_doc` | `path` (drive-relative), `max_chars`, `offset` | The document text (binary documents are read from their indexed text; paths outside the drive root are refused) |
+| `list_sources` | none | Document, chunk, error and empty counts per corpus plus the registered ZIMs |
+| `search_zim` | `query`, `limit`, `zims` (optional filter) | Article titles, entry paths and snippets from the indexed ZIM archives |
+| `read_zim_article` | `zim`, `path`, `max_chars` | One ZIM article as plain text |
+| `list_zims` | none | The ZIM archives and whether each carries a search index |
+
+Queries strip common English stopwords and AND the remaining terms; when AND
+finds nothing the same terms are retried OR-ed. That keeps a natural-language
+question from being flooded by stopword hits.
+
+## Asking the local model — `ask_docs.py`
+
+```powershell
+python ..\Reference\rag\ask_docs.py "How much chlorine per litre for clear water?"
+python ..\Reference\rag\ask_docs.py --sources-only "sourdough starter"
+python ..\Reference\rag\ask_docs.py --gpu "What does the iFixit guide say about battery adhesive?"
+```
+
+1. **Retrieve.** SQLite chunks and ZIM hits are two separate ranked lists (BM25
+   and Xapian scores are never compared) interleaved by rank position. Budgets:
+   `--sql-chunks 8`, at most `--sql-docs 4` documents, `--per-doc 2`,
+   `--zim-per-zim 2`, `--zim-max 6` (`--no-zim` to skip ZIMs, `--zims` to limit
+   them).
+2. **Prompt.** The excerpts are numbered `[1..N]`; the model must cite every
+   claim as `[n]` and quote the supporting words. Excerpts are dropped from the
+   lowest rank until the prompt fits `--ctx` (default 8192, reserve
+   `--answer-tokens` 512).
+3. **Answer.** A healthy `llama-server` on `--port 8080` is reused; otherwise the
+   drive's build is started (`AI\llama.cpp\cpu\llama-server.exe` by default,
+   `--gpu` uses `cuda\` and `-ngl 99`) and stopped again on exit, Ctrl-C and
+   kill of the wrapper — no orphaned server is left behind (`--keep-server`
+   opts out).
+4. **Verify.** The `Sources` block comes from the retrieved excerpts, never
+   from the model's text. The check flags an `[n]` that is not a retrieved
+   source, an answer with no citation (`NO_SOURCE_FOUND` is the only accepted
+   uncited reply), an `[n]` with no quote in its sentence, and a quote of 20+
+   characters that is not found in the cited chunk (after normalising
+   whitespace, markup, case, curly punctuation and de-hyphenated line breaks).
+
+If the excerpts do not answer the question, the wrapper prints `NO_SOURCE_FOUND`
+and exits without pretending to have a source.
 
 ## Wiring it into VS Code
 
@@ -78,15 +149,28 @@ Restart VS Code afterwards and confirm `emergencDocs` is running in the MCP
 servers list. Existing entries in those files are preserved; only the
 `emergencDocs` server entry is added or replaced.
 
+## Dependencies (vendored wheels)
+
+`libzim` 4.1.0 (ZIM reading and search) and `pypdf` 7.4.2 (PDF text) are the only
+non-stdlib pieces. They live in `vendor\` as unpacked wheels and are put on
+`sys.path` (and the DLL search path) by `docsindex.py`. Set
+`EMERGENC_VENDOR_DIR` to use another vendor folder. `libzim` is GPL-3.0, `pypdf`
+is BSD-3-Clause — see `THIRD_PARTY.md`.
+
 ## Notes and limits
 
-- FTS5 is used for ranking (bm25); queries are OR-ed quoted tokens, so extra
-  words widen the search. Use a few specific terms for best results.
+- FTS5 uses the `porter unicode61` tokenizer over an external-content table, so
+  the chunk text is stored once; ranking is BM25. No embeddings or vector store
+  are used yet (hybrid search is a separate, gated follow-up).
 - Corpus contents: tldr pages (CC-BY-4.0), PowerShell 7.7 cmdlet/conceptual
   markdown (CC-BY-4.0), CPython `Doc/**/*.rst` (PSF-2.0), RFCs (IETF/editor
-  documents), and the EmergenC-authored field guides (CC0-1.0). Kiwix ZIM
-  archives and Zeal docsets are not indexed here - use Kiwix/Zeal for those.
-- The index database lives on the drive (`docs-index.sqlite`). Delete it to
-  reset; it is rebuilt on the next run.
+  documents), the EmergenC-authored field guides (CC0-1.0), and the operator's
+  own EPUB/MOBI books (their own licences apply; not redistributed).
+- The index database (`docs-index.sqlite`) and its lock (`docs-index.lock`) live
+  next to this script. Delete the database to reset; the next
+  `Update-DocsIndex.cmd` rebuilds it.
+- The MCP `initialize` call returns immediately; the incremental scan runs in a
+  background thread, so the first search after a fresh start may not yet include
+  newly added files.
 
 Original EmergenC content is CC0-1.0.

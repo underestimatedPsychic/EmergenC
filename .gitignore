@@ -6,6 +6,8 @@
 /logs/
 *.log
 *.tmp
+__pycache__/
+*.pyc
 
 # Secrets, recovery material, and vault data
 /vault/

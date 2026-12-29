@@ -37,9 +37,11 @@
   <table>
     <tr><th>File / folder</th><th>What it is</th><th>Notes</th></tr>
     <tr><td><code>vc_redist.x64.exe</code></td><td>Microsoft Visual C++ v14 Redistributable (x64), 18 MB</td><td><strong>Install this first</strong> on any clean Windows (admin, one time, no reboot)</td></tr>
+    <tr><td><code>Extract-LlamaCpp.cmd</code></td><td>Extracts the four llama.cpp zips in place into <code>llama.cpp\cpu</code>, <code>llama.cpp\cuda</code> and <code>llama.cpp\vulkan</code></td><td>Run once (already run on this drive). No tools needed: uses the built-in .NET zip classes, works offline</td></tr>
+    <tr><td><code>llama.cpp\cpu\llama-server.exe</code>, <code>cuda\</code>, <code>vulkan\</code></td><td>The extracted builds (the zips stay next to them)</td><td><code>ask_docs.py</code> finds the CPU build first, or <code>cuda\</code> with <code>--gpu</code></td></tr>
     <tr><td><code>llama.cpp\llama-b13691-bin-win-cpu-x64.zip</code></td><td><code>llama.cpp</code> b13691 CPU build</td><td>Works on any x64 Windows; the build proven in the rehearsal</td></tr>
     <tr><td><code>llama.cpp\llama-b13691-bin-win-vulkan-x64.zip</code></td><td>Vulkan build</td><td>Any modern GPU (AMD/Intel/NVIDIA); not exercised in the VM (no GPU)</td></tr>
-    <tr><td><code>llama.cpp\llama-b13691-bin-win-cuda-12.4-x64.zip</code> + <code>cudart-llama-bin-win-cuda-12.4-x64.zip</code></td><td>CUDA 12.4 build + CUDA runtime DLLs</td><td>NVIDIA GPUs (the target laptop has an RTX 5060 Ti 16 GB); extract both into the same folder</td></tr>
+    <tr><td><code>llama.cpp\llama-b13691-bin-win-cuda-12.4-x64.zip</code> + <code>cudart-llama-bin-win-cuda-12.4-x64.zip</code></td><td>CUDA 12.4 build + CUDA runtime DLLs</td><td>NVIDIA GPUs (the target laptop has an RTX 5060 Ti 16 GB); both extract into <code>llama.cpp\cuda</code></td></tr>
     <tr><td><code>models\Qwen3.5-4B-Q4_K_M.gguf</code></td><td>2.6 GB CPU-friendly model (Apache-2.0)</td><td>Rehearsal: 8.1 t/s generation on 4 vCPU / 8 GB</td></tr>
     <tr><td><code>models\gemma-4-12b-it-Q4_K_M.gguf</code></td><td>6.8 GB GPU-oriented model, multimodal image+text (Apache-2.0)</td><td>Sized for a 12&ndash;16 GB GPU; slow on CPU</td></tr>
     <tr><td><code>Unsloth-Desktop-Windows-x64.exe</code></td><td>Unsloth Studio installer (v0.1.940-beta)</td><td>Needs internet on first run (see the notice above)</td></tr>
@@ -48,10 +50,9 @@
   <h2>Quick start &mdash; offline chat (Windows)</h2>
   <ol>
     <li><strong>Install the runtime:</strong> run <code>vc_redist.x64.exe</code> (admin, one time). Without it <code>llama-cli.exe</code> exits <code>-1073741515</code> / <code>0xC0000135</code>.</li>
-    <li><strong>Extract <code>llama.cpp\llama-b13691-bin-win-cpu-x64.zip</code> to a local folder</strong> (for example <code>C:\llama</code>). Running straight off the USB drive is much slower.</li>
+    <li><strong>Extract the builds in place:</strong> run <code>Extract-LlamaCpp.cmd</code> once (already run on this drive). It unpacks the zips into <code>llama.cpp\cpu</code>, <code>llama.cpp\cuda</code> and <code>llama.cpp\vulkan</code>, so the drive itself is a working <code>llama.cpp</code> installation. Copying a build to a local disk (for example <code>C:\llama</code>) is faster, but not required.</li>
     <li><strong>Run a prompt</strong> &mdash; use the drive letter of this drive (<code>E:</code> below):
-<pre>cd C:\llama
-llama-cli.exe -m E:\AI\models\Qwen3.5-4B-Q4_K_M.gguf ^
+<pre>E:\AI\llama.cpp\cpu\llama-cli.exe -m E:\AI\models\Qwen3.5-4B-Q4_K_M.gguf ^
   -p "In one sentence, what is a Faraday cage?" -n 256 -c 2048 --single-turn --simple-io</pre></li>
     <li><strong>Give it room to answer.</strong> These models "think" before answering, and the reasoning tokens count against <code>-n</code>. With <code>-n 48</code> you may see only the thinking block; use <code>-n 256</code> or more for a real reply.</li>
     <li><strong>Interactive chat:</strong> drop <code>-p</code> / <code>--single-turn</code> and the model stays in conversation mode (<code>/exit</code> to quit).</li>
@@ -66,12 +67,24 @@ llama-cli.exe -m E:\AI\models\Qwen3.5-4B-Q4_K_M.gguf ^
     <li><strong>Close other model servers first.</strong> A background server holding the VRAM drops these to 12 t/s and 1 t/s. A large context on Gemma 12B (e.g. <code>-c 2048</code>) can also exhaust 16 GB — use the model's default or a smaller context.</li>
   </ul>
 
+  <h2>Asking the documents (sources and citations)</h2>
+  <p>Use <code>Dev\Reference\rag\ask_docs.py</code> (or <code>Ask-Docs.cmd</code>): it searches the indexed documents (field guides, RFCs, the EPUB/MOBI books, PDFs and the indexed Kiwix ZIM archives), prompts the local model with the numbered excerpts, and prints a <code>Sources</code> list built from those excerpts plus a citation check. The index is built and kept current offline by <code>Dev\Reference\rag\Update-DocsIndex.cmd</code>.</p>
+<pre>E:\Dev\Reference\rag\Update-DocsIndex.cmd
+E:\Dev\Reference\rag\Ask-Docs.cmd "How much chlorine per litre for clear water?"
+E:\Dev\Reference\rag\Ask-Docs.cmd --gpu "What does the iFixit guide say about iPhone battery adhesive?"</pre>
+  <ul>
+    <li><code>ask_docs.py</code> reuses a healthy <code>llama-server.exe</code> on port 8080, or starts the drive's CPU build (<code>llama.cpp\cpu\llama-server.exe</code>) for the question and stops it afterwards; <code>--gpu</code> uses the CUDA build with <code>-ngl 99</code> and the Gemma 12B model.</li>
+    <li>The answer must cite excerpts as <code>[n]</code> and quote the supporting words. The wrapper flags an <code>[n]</code> that is not a retrieved source, an answer with no citation (only <code>NO_SOURCE_FOUND</code> is accepted uncited) and any quote that is not found in the cited chunk.</li>
+    <li><code>--sources-only "query"</code> prints what would be retrieved without calling the model.</li>
+    <li>Details, budgets and limits: <code>Dev\Reference\rag\README.md</code> and <code>docs/offline-rag.md</code>.</li>
+  </ul>
+
   <h2>Limits and caveats</h2>
   <ul>
     <li>Both models are dated snapshots (pinned 2026-12-28). They are small: expect confident mistakes. Verify anything that matters against <code>/Docs</code>, <code>/FieldOps</code> or the Kiwix ZIMs.</li>
     <li>Nothing here is a substitute for a doctor, lawyer or engineer. Do not use model output as medical, legal or electrical-safety advice.</li>
-    <li>Small models invent citations and instructions. Treat commands from the model like advice from a stranger.</li>
-    <li>Keep the drive's free space intact: do not extract the zip files into the drive's own folders; use a local disk.</li>
+    <li>Small models invent citations and instructions. Treat commands from the model like advice from a stranger; <code>ask_docs.py</code>'s citation check catches invented citations and quotes, not wrong reasoning.</li>
+    <li>The in-place extraction adds about 0.5 GB under <code>llama.cpp\cpu|cuda|vulkan</code>; the zips stay next to the extracted folders.</li>
     <li>This folder ships no weights beyond the two GGUF files listed above, and no telemetry: <code>llama.cpp</code> never contacts the network once the model file is local.</li>
   </ul>
 
