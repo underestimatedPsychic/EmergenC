@@ -13,8 +13,11 @@ missing; set EMERGENC_VENDOR_DIR to a scratch vendor folder to point them elsewh
 
 from __future__ import annotations
 
+import hashlib
 import io
+import math
 import os
+import random
 import shutil
 import sqlite3
 import struct
@@ -33,6 +36,7 @@ if "EMERGENC_VENDOR_DIR" not in os.environ:
 
 import docsindex  # noqa: E402
 import benchmark  # noqa: E402
+import vectors  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
@@ -193,6 +197,14 @@ def build_zim(path: Path, title, articles, pdfs=None, indexed=True):
     return path
 
 
+def fake_vector(text, dim=vectors.DIM):
+    """Deterministic unit vector for a text (mock embedding for vector-store tests)."""
+    rng = random.Random(hashlib.sha256((text or "").encode("utf-8")).digest())
+    values = [rng.uniform(-1.0, 1.0) for _ in range(dim)]
+    norm = math.sqrt(sum(v * v for v in values)) or 1.0
+    return [v / norm for v in values]
+
+
 # --------------------------------------------------------------------------- #
 # Corpus fixture
 # --------------------------------------------------------------------------- #
@@ -268,6 +280,11 @@ class TestDependencies(unittest.TestCase):
     def test_pypdf_imports_from_vendor(self):
         pypdf = docsindex.load_pypdf()
         self.assertIsNotNone(pypdf, "pypdf must be importable from %s" % docsindex.vendor_dir())
+
+    def test_numpy_imports(self):
+        self.assertIsNotNone(
+            vectors.load_numpy(),
+            "numpy must be importable (host numpy on 3.14, vendor/py315 on 3.15)")
 
 
 class BaseIndexCase(unittest.TestCase):
@@ -693,6 +710,322 @@ class TestBenchmark(unittest.TestCase):
             self.assertIn("--make-bench", buf.getvalue())
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class TestVectors(BaseIndexCase):
+    SHA = "ab" * 32
+
+    def _embed(self, embed_fn=None, model_sha256=None, **kwargs):
+        vectors_path = self.index.with_name(vectors.SIDECAR_NAME)
+        fn = embed_fn or (lambda texts: [fake_vector(text) for text in texts])
+        stats = vectors.embed_index(index_path=self.index, vectors_path=vectors_path,
+                                    embed_fn=fn, token_count_fn=None,
+                                    model_sha256=model_sha256 or self.SHA, **kwargs)
+        return stats, vectors_path
+
+    def _chunk_rows(self):
+        connection = docsindex.connect(self.index)
+        try:
+            return connection.execute(
+                "SELECT c.chunk_id, c.heading, c.body FROM chunks c "
+                "JOIN documents d ON d.doc_id = c.doc_id ORDER BY c.chunk_id").fetchall()
+        finally:
+            connection.close()
+
+    def test_sidecar_round_trip_and_validation(self):
+        np = vectors.load_numpy()
+        self.assertIsNotNone(np)
+        temp = tempfile.mkdtemp()
+        try:
+            path = Path(temp) / "docs-vectors.bin"
+            texts = ["alpha", "beta", "gamma"]
+            matrix = np.asarray([fake_vector(text) for text in texts], dtype=np.float16)
+            ids = np.asarray([5, 9, 12], dtype=np.int64)
+            hashes = np.asarray([vectors.content_hash(text) for text in texts], dtype=np.uint64)
+            self.assertIsNone(vectors.read_sidecar(path))
+            vectors.write_sidecar(path, ids, hashes, matrix, self.SHA.upper())
+            loaded = vectors.read_sidecar(path)
+            self.assertEqual(loaded.count, 3)
+            self.assertEqual(loaded.dim, vectors.DIM)
+            self.assertEqual(loaded.dtype, vectors.DTYPE_F16)
+            self.assertEqual(loaded.model_sha256, self.SHA)
+            self.assertEqual([int(x) for x in loaded.chunk_ids], [5, 9, 12])
+            self.assertEqual([int(x) for x in loaded.content_hashes], [int(x) for x in hashes])
+            self.assertTrue(np.allclose(loaded.matrix, matrix))
+            header = vectors.sidecar_header(path)
+            self.assertEqual(header["count"], 3)
+            self.assertEqual(header["dtype"], "float16")
+            self.assertEqual(header["model_sha256"], self.SHA)
+            # empty sidecar is valid too
+            empty = Path(temp) / "empty.bin"
+            vectors.write_sidecar(empty, [], [], np.zeros((0, vectors.DIM), dtype=np.float16), self.SHA)
+            self.assertEqual(vectors.read_sidecar(empty).count, 0)
+            # a flipped byte fails the crc32; a short file fails the size/header check
+            raw = bytearray(path.read_bytes())
+            raw[200] ^= 0xFF
+            path.write_bytes(raw)
+            with self.assertRaises(vectors.SidecarError):
+                vectors.read_sidecar(path)
+            path.write_bytes(bytes(raw[:len(raw) - 40]))
+            with self.assertRaises(vectors.SidecarError):
+                vectors.read_sidecar(path)
+            path.write_bytes(b"not a vector file at all" * 8)
+            with self.assertRaises(vectors.SidecarError):
+                vectors.read_sidecar(path)
+        finally:
+            shutil.rmtree(temp, ignore_errors=True)
+
+    def test_embed_index_is_incremental_and_prunes(self):
+        self.update()
+        rows = self._chunk_rows()
+        stats, vpath = self._embed()
+        self.assertEqual(stats["total_chunks"], len(rows))
+        self.assertEqual(stats["embedded"], len(rows))
+        self.assertEqual(stats["reused"], 0)
+        self.assertEqual(stats["vectors"], len(rows))
+        self.assertEqual(stats["failed_chunks"], 0)
+        sidecar = vectors.read_sidecar(vpath)
+        expected = {int(cid): vectors.content_hash(vectors.embed_text(heading, body))
+                    for cid, heading, body in rows}
+        self.assertEqual({int(cid): int(digest) for cid, digest in
+                          zip(sidecar.chunk_ids, sidecar.content_hashes)}, expected)
+        self.assertEqual([int(x) for x in sidecar.chunk_ids], sorted(int(x) for x in sidecar.chunk_ids))
+        # a second run embeds nothing and does not rewrite the file
+        mtime = vpath.stat().st_mtime_ns
+        stats2, _ = self._embed()
+        self.assertEqual(stats2["embedded"], 0)
+        self.assertEqual(stats2["reembedded"], 0)
+        self.assertEqual(stats2["reused"], len(rows))
+        self.assertEqual(stats2["checkpoints"], 0)
+        self.assertEqual(vpath.stat().st_mtime_ns, mtime)
+        # a new document adds only its own rows
+        extra = self.root / "Docs" / "extra.md"
+        extra.write_text("# Extra\n\nThe extra guide covers water storage.\n", encoding="utf-8")
+        self.update()
+        stats3, _ = self._embed()
+        self.assertGreaterEqual(stats3["embedded"], 1)
+        self.assertEqual(stats3["reused"], len(rows))
+        self.assertEqual(stats3["vectors"], len(rows) + stats3["embedded"])
+        # deleting it prunes its rows from the sidecar
+        extra.unlink()
+        self.update()
+        stats4, _ = self._embed()
+        self.assertEqual(stats4["embedded"], 0)
+        self.assertEqual(stats4["pruned"], stats3["embedded"])
+        self.assertEqual(stats4["vectors"], len(rows))
+        self.assertEqual(len(vectors.read_sidecar(vpath).chunk_ids), len(rows))
+
+    def test_edited_document_reusing_chunk_ids_is_reembedded(self):
+        temp = tempfile.mkdtemp()
+        try:
+            root = Path(temp) / "drive"
+            (root / "Docs").mkdir(parents=True)
+            doc = root / "Docs" / "note.md"
+            doc.write_text("# Note\n\nFirst version of the chlorine text.\n", encoding="utf-8")
+            index = Path(temp) / "index.sqlite"
+            vpath = index.with_name(vectors.SIDECAR_NAME)
+            docsindex.update_index(drive_root=root, index_path=index, timeout=0.0)
+            embed_fn = lambda texts: [fake_vector(text) for text in texts]
+            first = vectors.embed_index(index_path=index, vectors_path=vpath, embed_fn=embed_fn,
+                                        token_count_fn=None, model_sha256=self.SHA)
+            self.assertGreaterEqual(first["embedded"], 1)
+            before = vectors.read_sidecar(vpath)
+            old_ids = [int(x) for x in before.chunk_ids]
+            old_hashes = [int(x) for x in before.content_hashes]
+            doc.write_text("# Note\n\nSecond version of the chlorine text.\n", encoding="utf-8")
+            docsindex.update_index(drive_root=root, index_path=index, timeout=0.0)
+            connection = docsindex.connect(index)
+            after_rows = connection.execute(
+                "SELECT chunk_id, heading, body FROM chunks ORDER BY chunk_id").fetchall()
+            connection.close()
+            self.assertEqual([int(row[0]) for row in after_rows], old_ids,
+                             "the edited document is expected to reuse its chunk ids")
+            second = vectors.embed_index(index_path=index, vectors_path=vpath, embed_fn=embed_fn,
+                                         token_count_fn=None, model_sha256=self.SHA)
+            self.assertEqual(second["reused"], 0)
+            self.assertEqual(second["embedded"], 0)
+            self.assertEqual(second["reembedded"], len(after_rows))
+            after = vectors.read_sidecar(vpath)
+            self.assertEqual([int(x) for x in after.chunk_ids], old_ids)
+            self.assertNotEqual([int(x) for x in after.content_hashes], old_hashes)
+            self.assertEqual(
+                [int(x) for x in after.content_hashes],
+                [vectors.content_hash(vectors.embed_text(heading, body))
+                 for _cid, heading, body in after_rows])
+        finally:
+            shutil.rmtree(temp, ignore_errors=True)
+
+    def test_split_guard_and_overflow_fallback(self):
+        np = vectors.load_numpy()
+        calls = []
+
+        def embed_fn(texts):
+            calls.append(list(texts))
+            return [fake_vector(text) for text in texts]
+
+        self.assertTrue(vectors.needs_token_check("dense " + ("x." * 500)))
+        self.assertTrue(vectors.needs_token_check(" ".join("w%03d" % i for i in range(200))))
+        self.assertFalse(vectors.needs_token_check("short ordinary sentence about water."))
+        text = " ".join("w%03d" % i for i in range(200))
+        token_count = lambda value: len(value.split())
+        vector, windows = vectors.embed_with_guard(text, embed_fn, token_count_fn=token_count, max_tokens=10)
+        self.assertGreater(windows, 1)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(calls[0]), windows)
+        self.assertTrue(all(len(window.split()) <= 10 for window in calls[0]),
+                        [len(window.split()) for window in calls[0]])
+        self.assertAlmostEqual(sum(x * x for x in vector), 1.0, places=5)
+        expected = np.mean([np.asarray(fake_vector(window), dtype=np.float32) for window in calls[0]], axis=0)
+        expected = expected / np.linalg.norm(expected)
+        self.assertTrue(np.allclose(np.asarray(vector, dtype=np.float32), expected, atol=1e-5))
+
+        # a server that rejects long inputs with HTTP 400 is handled by splitting on words
+        long_text = " ".join("word%02d" % i for i in range(30))
+
+        def tiny_embed(texts):
+            out = []
+            for item in texts:
+                if len(item) > 40:
+                    raise vectors.EmbedOverflow("input is too large to process")
+                out.append(fake_vector(item))
+            return out
+
+        vector2, windows2 = vectors.embed_with_guard(long_text, tiny_embed, token_count_fn=None)
+        self.assertGreaterEqual(windows2, 2)
+        self.assertAlmostEqual(sum(x * x for x in vector2), 1.0, places=5)
+
+        calls.clear()
+        vector3, windows3 = vectors.embed_with_guard("water chlorine dose", embed_fn,
+                                                     token_count_fn=token_count)
+        self.assertEqual(windows3, 1)
+        self.assertEqual(calls, [["water chlorine dose"]])
+        pieces = vectors.halve_text("alpha beta gamma delta epsilon")
+        self.assertEqual(len(pieces), 2)
+        self.assertTrue(all(piece == piece.strip() for piece in pieces))
+
+    def test_corrupt_sidecar_falls_back_and_rebuilds(self):
+        self.update()
+        rows = self._chunk_rows()
+        stats, vpath = self._embed()
+        sidecar, reason = vectors.load_sidecar(vectors_path=vpath, model_sha256=self.SHA)
+        self.assertEqual(reason, "ok")
+        self.assertEqual(sidecar.count, len(rows))
+        raw = bytearray(vpath.read_bytes())
+        raw[len(raw) // 2] ^= 0xFF
+        vpath.write_bytes(raw)
+        vectors.clear_sidecar_cache()
+        sidecar, reason = vectors.load_sidecar(vectors_path=vpath, model_sha256=self.SHA)
+        self.assertIsNone(sidecar)
+        self.assertIn("unreadable", reason)
+        rebuilt, _ = self._embed()
+        self.assertEqual(rebuilt["reused"], 0)
+        self.assertEqual(rebuilt["embedded"], len(rows))
+        sidecar, reason = vectors.load_sidecar(vectors_path=vpath, model_sha256=self.SHA)
+        self.assertEqual(reason, "ok")
+        self.assertEqual(sidecar.count, len(rows))
+        # a model mismatch is treated as missing and --embed rebuilds for the new model
+        vectors.clear_sidecar_cache()
+        sidecar, reason = vectors.load_sidecar(vectors_path=vpath, model_sha256="cd" * 32)
+        self.assertIsNone(sidecar)
+        self.assertIn("built with model", reason)
+        rebuilt2, _ = self._embed(model_sha256="cd" * 32)
+        self.assertEqual(rebuilt2["reused"], 0)
+        self.assertEqual(rebuilt2["embedded"], len(rows))
+        self.assertEqual(vectors.read_sidecar(vpath).model_sha256, "cd" * 32)
+        vectors.clear_sidecar_cache()
+        sidecar, reason = vectors.load_sidecar(vectors_path=vpath, model_sha256="cd" * 32)
+        self.assertEqual(reason, "ok")
+
+    def test_missing_sidecar_and_vector_search_order(self):
+        self.update()
+        vpath = self.index.with_name(vectors.SIDECAR_NAME)
+        sidecar, reason = vectors.load_sidecar(vectors_path=vpath, model_sha256=self.SHA)
+        self.assertIsNone(sidecar)
+        self.assertIn("not found", reason)
+        np = vectors.load_numpy()
+        matrix = np.zeros((3, vectors.DIM), dtype=np.float16)
+        matrix[0, 0] = 1.0
+        matrix[1, 1] = 1.0
+        matrix[2, 0] = 0.8
+        matrix[2, 1] = 0.6
+        ids = np.asarray([30, 10, 20], dtype=np.int64)
+        hashes = np.asarray([1, 2, 3], dtype=np.uint64)
+        vectors.write_sidecar(vpath, ids, hashes, matrix, self.SHA)
+        sidecar, reason = vectors.load_sidecar(vectors_path=vpath, model_sha256=self.SHA)
+        self.assertEqual(reason, "ok")
+        query = [0.0] * vectors.DIM
+        query[0] = 1.0
+        hits = vectors.vector_search(query, sidecar, limit=2)
+        self.assertEqual([cid for cid, _score in hits], [30, 20])
+        self.assertAlmostEqual(hits[0][1], 1.0, places=3)
+        self.assertAlmostEqual(hits[1][1], 0.8, places=3)
+        empty = np.zeros((0, vectors.DIM), dtype=np.float16)
+        vectors.write_sidecar(vpath, [], [], empty, self.SHA)
+        vectors.clear_sidecar_cache()
+        empty_sidecar = vectors.read_sidecar(vpath)
+        self.assertEqual(empty_sidecar.count, 0)
+        self.assertEqual(vectors.vector_search(query, empty_sidecar, limit=5), [])
+
+    def test_embed_server_protocol_and_overflow(self):
+        import json
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def _send(self, code, payload):
+                body = json.dumps(payload).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                if self.path == "/tokenize":
+                    self._send(200, {"tokens": [0] * len(payload.get("content", "").split())})
+                elif self.path == "/v1/embeddings":
+                    texts = payload.get("input") or []
+                    if any(len(text) > 40 for text in texts):
+                        self._send(400, {"error": {"message": "input is too large to process"}})
+                        return
+                    data = [{"index": i, "embedding": fake_vector(text)} for i, text in enumerate(texts)]
+                    self._send(200, {"data": data})
+                else:
+                    self._send(404, {"error": "not found"})
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            client = vectors.EmbedServer(Path("missing.exe"), Path("missing.gguf"), port=port)
+            self.assertEqual(client.token_count("one two three"), 3)
+            embedded = client.embed(["short text", "another"])
+            self.assertEqual(len(embedded), 2)
+            self.assertEqual(len(embedded[0]), vectors.DIM)
+            with self.assertRaises(vectors.EmbedOverflow):
+                client.embed(["x" * 100])
+            client.stop()  # no child process: no-op
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_numpy_loader_respects_python_version(self):
+        np = vectors.load_numpy()
+        self.assertIsNotNone(np)
+        py315 = str(vectors.py315_vendor_dir())
+        if sys.version_info[:2] == (3, 15):
+            if vectors.py315_vendor_dir().is_dir():
+                self.assertIn(py315, sys.path)
+                self.assertTrue(str(np.__file__).lower().startswith(py315.lower()), np.__file__)
+        else:
+            self.assertNotIn(py315, sys.path)
+            self.assertFalse(str(np.__file__).lower().startswith(py315.lower()))
 
 
 class TestReadDocAndPaths(BaseIndexCase):

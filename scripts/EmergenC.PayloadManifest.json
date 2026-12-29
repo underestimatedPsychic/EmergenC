@@ -1820,8 +1820,8 @@
       "version": "2.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/README.md",
-      "sha256": "2745ca40cc8aabefdd31009e82ddddff8484f064abaaa5e1641d3b1eeb678660",
-      "sizeMb": 0.0104,
+      "sha256": "014d39f7e5368ac096c11b03d92a36f92aabf45c93cf3911e6e124c984e9b2a7",
+      "sizeMb": 0.0109,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1834,6 +1834,18 @@
       "sourcePath": "content/Dev/Reference/rag/docsindex.py",
       "sha256": "fa86908b18ffd41c5a6f25190108b22ee63177e1a75106bc68a52942c388ffd1",
       "sizeMb": 0.0603,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "dev-rag-vectors",
+      "folder": "Dev/Reference/rag",
+      "fileName": "vectors.py",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Dev/Reference/rag/vectors.py",
+      "sha256": "16713de44b53a81b67976541d2e906f7e3ce5c20ec4cd98d74db2e8d0b465e4a",
+      "sizeMb": 0.0330,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1880,8 +1892,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/tests/test_docsindex.py",
-      "sha256": "0817734a8b331e7f0aab65fb935d893899169eb917bb51a3c4c9a6abe05584e0",
-      "sizeMb": 0.0433,
+      "sha256": "5a072afd532c331306c30eb80e031fd2cd6b7822ba54ec1f8cf4ac20a2e4ab5c",
+      "sizeMb": 0.0596,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1930,6 +1942,23 @@
       "stripRoot": true,
       "sharedTarget": true,
       "notes": "pypdf 7.4.2 wheel (pure Python). Unpacked into Dev/Reference/rag/vendor next to libzim; extracts PDF page text for the docs index (page numbers recorded for citations)."
+    },
+    {
+      "id": "dev-rag-vendor-numpy",
+      "folder": "Dev/Reference/rag",
+      "fileName": "numpy-2.6.0-cp315-cp315-win_amd64.whl",
+      "version": "2.6.0",
+      "url": "https://files.pythonhosted.org/packages/5d/0f/5648117945a8b89ded72d2abf3a11e7911854659246d932996c332f8b4a1/numpy-2.6.0-cp315-cp315-win_amd64.whl",
+      "sha256": "002ad0765dbfce4f8e3320583656825fd1c20e436d4988ee4d23a9cdf6d61a7f",
+      "sizeMb": 13.6,
+      "license": "BSD-3-Clause",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "installType": "zip",
+      "targetFolder": "Reference/rag/vendor/py315",
+      "stripRoot": true,
+      "sharedTarget": true,
+      "notes": "numpy 2.6.0 cp315 wheel (NOT abi3: only loaded when the running Python is 3.15, i.e. the drive's portable python; host 3.14 uses its own numpy). Unpacked into Dev/Reference/rag/vendor/py315; vectors.py adds that folder to sys.path on 3.15 only. Float16 vector dot products for PR 2 hybrid search."
     },
     {
       "id": "dev-rag-benchmark",

@@ -426,6 +426,74 @@ once per MCP session (vectors held in RAM, refreshed on sidecar mtime) and once 
 is a small share); int8 is the fallback if cold latency dominates (2.57 s, at a 1.3 %
 mean top-50 overlap cost). Vector schema/layout design is next (after this gate).
 
+### 7.5 Storage choice locked and Task 1 implementation (2026-12-29)
+
+**Approved:** Candidate B — a flat `float16` sidecar (`Dev\Reference\rag\docs-vectors.bin`)
+with `numpy` 2.6.0 vendored under `vendor\py315\` and loaded only when
+`sys.version_info[:2] == (3, 15)` (cp315 wheels are not abi3; host Python 3.14 uses its own
+numpy). Latency gate redefined to **warm ≤ 0.5 s / cold first scan ≤ 6.0 s** (measured f16
+0.202 s warm, 5.05 s cold). PR 2 paraphrase gate: **≥ 5/10 strict hit@5 and ≥ 7/10 acc@5**
+(lexical baseline 0/10 strict, 3/10 acc@5) with no regression on the 14-query lexical set.
+
+**Query-time embedding is always the CPU `llama-server.exe` build** (`AI\llama.cpp\cpu`,
+0.5–1.0 s start, ~43 ms per query, no GPU VRAM contention with Gemma). Bulk `--embed` may
+use CUDA.
+
+**Quick CUDA flag check before the full embed** (598 real chunks ≤ 510 tokens, 600-chunk
+sample; `/tokenize` filtered):
+
+| Server flags | batch 32 | batch 64 | extrapolated 189,353 chunks |
+|---|---:|---:|---:|
+| CUDA `-ngl 99` (default batch) | 74.1 chunks/s | 68.7 chunks/s | 43–46 min |
+| CUDA `-ngl 99 -b 4096 -ub 4096 -np 4` | 67.6 chunks/s | 73.2 chunks/s | 43–47 min |
+| CPU (default) | 39.5 chunks/s | 39.8 chunks/s | ~79 min |
+
+Higher `-b`/`-ub`/`-np` does not lift CUDA above the defaults (it was not capped at the
+CPU rate); CUDA was ~1.8× faster than CPU in this sample. An earlier 2,000-chunk run
+measured ~40 chunks/s on both devices, so the device is at most a ~2× factor.
+
+**`content/Dev/Reference/rag/vectors.py`** (Task 1):
+
+- **Sidecar layout:** 112-byte header (`EMVEC001`, version 1, dim 384, dtype 0 = float16,
+  header_bytes 112, count u64, hash_kind 1, 64-char `model_sha256`), then `chunk_ids`
+  u64[count], `content_hash` u64[count] (first 8 bytes of sha256 of the embedded text,
+  LE), the row-major float16 matrix (rows L2-normalized), and a 12-byte footer
+  (`crc32` u32 + `EMVECEND`). File size = `112 + 16*count + count*384*2 + 12`; at 190k
+  rows ≈ 149 MB. Written to a `.tmp` and swapped with `os.replace`; read once into RAM
+  with the handle closed and re-read when `(size, mtime_ns)` changes (no long-lived
+  mmap, so `--embed` can replace the file on Windows).
+- **Identity:** `chunk_id` is not stable (SQLite reuses ids of a deleted-and-reinserted
+  document), so each row also stores `content_hash` and `--embed` re-embeds on mismatch.
+- **Incremental `--embed`:** `embed_index()` streams the chunk table in pages, keeps rows
+  whose `(chunk_id, content_hash)` match, embeds only missing/changed chunks, prunes rows
+  whose chunk is gone, and rewrites the sidecar atomically every 5,000 newly embedded
+  chunks (≈ 1.5 % extra writes over the full run) so an interrupted run resumes.
+- **Token guard:** `/tokenize` is called only when a chunk is ≥ 900 chars or has symbol
+  density ≥ 0.55 (covers the 10 % stress / 0.55 % random overflow rate without tokenizing
+  all 189k chunks). Any chunk over 510 tokens — or rejected by the server with HTTP
+  400 — is split at newline/word boundaries, each window embedded, and the vectors
+  mean-pooled and L2-normalized into one 384-d vector (`failed_chunks` stays 0).
+- **Query cache:** `load_sidecar()` returns `(Sidecar | None, reason)`; corrupt crc/size,
+  missing file, missing numpy or a `model_sha256` mismatch all return `None` with a
+  reason so search falls back to lexical.
+
+**Verification (Task 1):**
+
+- 69 unit tests pass on host Python 3.14 and on the drive's portable Python 3.15.3
+  (`TestVectors`: sidecar round trip + crc/size rejection, incremental add/prune, edited
+  document reusing chunk ids re-embeds by content hash, split/mean-pool guard for both
+  `/tokenize` and HTTP 400 paths, corrupt sidecar fallback and rebuild, model mismatch,
+  vector-search ordering, embed-server protocol, numpy loader 3.15-only rule).
+- Live CPU `llama-server --embeddings` run on a copy of the drive index: 32 chunks
+  embedded in 0.57 s (sidecar 25,212 bytes, `load_sidecar` → `ok`); a second run reused
+  all 32 and embedded the next 32; a real 1,253-token dense chunk (1,279 chars, density
+  0.98) split into 3 windows and returned a unit vector (norm 1.00000).
+- `vendor\py315\` now holds the numpy 2.6.0 cp315 wheel contents on `D:\`; manifest item
+  `dev-rag-vendor-numpy` (sha256 `002ad076…1a7f`, 13.6 MB, BSD-3-Clause, `installType:
+  zip`, `targetFolder: Reference/rag/vendor/py315`, `sharedTarget: true`) was verified
+  with `Update-EmergenCPortableTools.ps1` into a scratch destination; `dev-rag-vectors`
+  added as a repo manifest item.
+
 ## 8. Verification
 
 Unit suite (in-code fixtures: EPUB zip, PalmDOC MOBI, text PDF, image-only 0-text PDF and

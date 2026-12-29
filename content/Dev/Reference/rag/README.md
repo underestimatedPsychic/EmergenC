@@ -170,17 +170,24 @@ servers list. Existing entries in those files are preserved; only the
 
 ## Dependencies (vendored wheels)
 
-`libzim` 4.1.0 (ZIM reading and search) and `pypdf` 7.4.2 (PDF text) are the only
-non-stdlib pieces. They live in `vendor\` as unpacked wheels and are put on
-`sys.path` (and the DLL search path) by `docsindex.py`. Set
-`EMERGENC_VENDOR_DIR` to use another vendor folder. `libzim` is GPL-3.0, `pypdf`
-is BSD-3-Clause — see `THIRD_PARTY.md`.
+`libzim` 4.1.0 (ZIM reading and search) and `pypdf` 7.4.2 (PDF text) live in
+`vendor\` as unpacked wheels and are put on `sys.path` (and the DLL search path)
+by `docsindex.py`. Set `EMERGENC_VENDOR_DIR` to use another vendor folder.
+`libzim` is GPL-3.0, `pypdf` is BSD-3-Clause — see `THIRD_PARTY.md`.
+
+`numpy` 2.6.0 (BSD-3-Clause) is used for the PR 2 float16 vector sidecar and is
+vendored under `vendor\py315\` only: its cp315 wheel is not abi3, so `vectors.py`
+adds that folder to `sys.path` only when the running Python is 3.15 (the drive's
+portable Python); other interpreters use their own numpy.
 
 ## Notes and limits
 
 - FTS5 uses the `porter unicode61` tokenizer over an external-content table, so
-  the chunk text is stored once; ranking is BM25. No embeddings or vector store
-  are used yet (hybrid search is a separate, gated follow-up).
+  the chunk text is stored once; ranking is BM25. `vectors.py` (PR 2, in progress)
+  holds the float16 sidecar `docs-vectors.bin` next to the index: 112-byte header
+  (`model_sha256`, dim 384, dtype float16, count) + `chunk_id` and 64-bit
+  `content_hash` per row + the normalized float16 matrix + crc32 footer, loaded
+  into RAM and refreshed when the file changes. Hybrid search wires this in next.
 - Corpus contents: tldr pages (CC-BY-4.0), PowerShell 7.7 cmdlet/conceptual
   markdown (CC-BY-4.0), CPython `Doc/**/*.rst` (PSF-2.0), RFCs (IETF/editor
   documents), the EmergenC-authored field guides (CC0-1.0), and the operator's
