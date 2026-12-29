@@ -201,10 +201,14 @@ each question in different vocabulary from the answer document. Every target was
 | all five lexical builders | 0/10 | 0/10 | 0/10 | **0/10** | 0.000 |
 
 With the shipped builder at `limit=50`, only 1 of the 10 targets appears at all (rank 33,
-`filtering river sludge through cloth`); the other 9 are outside the top 50. This is the
-baseline a hybrid (BM25 + `bge-small-en-v1.5`) search must beat in PR 2; the 14-query lexical
-set stays as the exact/lexical regression check (the lexical rows must not fall below
-12/14 hit@1, 13/14 hit@5, 0.893 MRR@5).
+`filtering river sludge through cloth`); the other 9 are outside the top 50. Each paraphrase
+query also declares `alternates` (other guides, ZIM-PDF volumes or books accepted as valid
+sources; listed in `benchmark.py` before any hybrid evaluation). Against those accepted
+targets the lexical builders reach 3/10 acc@5 and 4–5/10 acc@10 (accepted MRR@5 0.100–0.200)
+— still weak, and both the strict and accepted columns are printed side by side by
+`benchmark.py --set paraphrase`. This is the baseline a hybrid (BM25 + `bge-small-en-v1.5`)
+search must beat in PR 2; the 14-query lexical set stays as the exact/lexical regression
+check (the lexical rows must not fall below 12/14 hit@1, 13/14 hit@5, 0.893 MRR@5).
 
 ### 6.3 Index, ZIM and query results
 
@@ -308,34 +312,119 @@ set stays as the exact/lexical regression check (the lexical rows must not fall 
   hit@10 (MRR@5 0.000) on the 10-query set; the shipped builder finds 1 of the 10 targets in
   its top 50. This is the bar hybrid search has to clear.
 
-## 7. PR 2 plan (gated)
+## 7. PR 2 plan and Task 0 spike (2026-12-29)
 
-1. 100 k-row USB spike: insert 100 k synthetic chunks and embed them on the real exFAT
-   drive with `llama-server --embeddings` (loopback only); record scan and embed
-   throughput. Size the spike from the 189,353-chunk index (152,786 before the Dev
-   references; +36,567 chunks, +24 %). Include the code-heavy corpora when measuring
-   the defensive 512-token tokenization behaviour: PowerShell-docs (483 docs / 13,831
-   chunks) and Python-Doc (557 docs / 14,805 chunks), alongside RFCs and the OBD-II
-   code tables — these tokenize densest and are the reason the split guard stays.
-2. Design the vector storage from those numbers (dimension 384, float16/float32, table
-   layout, same SQLite file or a sidecar) — not before.
-3. Implement: `ai-embed-model` pin (`bge-small-en-v1.5-f16.gguf`, 67 MB, MIT; sha256
-   `f0b2fef971e8366438bfd2d9aefea1b0115919389448806d290237f638bae999`), `--embed`
-   (keep a defensive split/truncate guard for dense text over the token limit and report
-   the overflow count; target 0), `search_docs(mode=hybrid)` with RRF, `--stats` embedding
-   coverage, lexical fallback when the model is absent, and the on-request agentic tool
-   loop (`ask_docs.py --tools`, `llama-server --jinja`).
-4. Check: `benchmark.py` in both sets and both modes — hybrid must beat the lexical
-   baseline on the 10-query paraphrase set (all five lexical builders are 0/10 at hit@10)
-   while the 14-query lexical set stays at or above 12/14 hit@1, 13/14 hit@5 and 0.893
-   MRR@5; every query within a latency ceiling set from the spike, 0 chunks over the
-   token limit / 0 embed overflows; lexical still works with the model renamed away.
-5. Paraphrase-set grading note (PR 2 eval): the paraphrase targets are currently a single
-   authored guide per query (e.g. `FirstAidCards.html`, `Water-Treatment.html`), but
-   hybrid search over 189k chunks may legitimately return a medical/water PDF from the
-   ZIM-PDF shelves or a prepper book above the HTML card. Inspect the top-5 hits for each
-   paraphrase query and record valid alternate sources (or add them as accepted targets);
-   do not count a valid alternate source as a miss.
+**Locked corrections (accepted 2026-12-29).** (1) b13691 has no `llama-embedding.exe`;
+use `llama-server --embeddings --pooling cls --embd-normalize 2`. (2) `chunk_id` is not
+stable (`INTEGER PRIMARY KEY` without AUTOINCREMENT; `_write_document` deletes and
+re-inserts chunks), so the sidecar stores a content fingerprint per vector and `--embed`
+re-embeds on mismatch. (3) Candidate A (stdlib `sumprod`) is ruled out by measurement;
+candidate B is numpy `f16`/`int8` vendored under `vendor\py315\` (cp315 is not abi3 and
+must not be loaded by host 3.14); candidate C is `sqlite-vec` (`py3-none-win_amd64`,
+`enable_load_extension` works on 3.15.3). (4) The GGUF source is
+`CompendiumLabs/bge-small-en-v1.5-gguf` `bge-small-en-v1.5-f16.gguf`, 67,308,128 bytes,
+LFS oid `f0b2fef9…d988e` (matches the pin). (5) The >510-token guard is client-side via
+`POST /tokenize` on the running server (the server rejects over-limit input, see 7.2).
+(6) No long-lived mmap of the sidecar; load to RAM at first use and refresh on mtime so
+`--embed` can write-temp + `os.replace`. (7) Paraphrase `alternates` are pre-declared in
+`benchmark.py` and both strict and accepted columns are reported. (8) `mode` keeps
+`auto`/`and`/`or` (PR 1 lexical; `lexical` is an alias for `auto`), and adds `vector` /
+`hybrid` (default `hybrid` only when vectors + model are present). Also: explicit
+`--embd-normalize 2` (returned norms 1.00000); BGE query prefix query-side only; sidecar
+header carries model sha/dim/dtype/hash/revision; `ask_docs.py` keeps its spawned embed
+server alive for the run and reaps it on exit.
+
+### 7.1 Binary and flag verification (b13691, bge-small-en-v1.5-f16)
+
+- `llama-server.exe --embeddings --pooling cls --embd-normalize 2` returns 384-d vectors,
+  L2 norm **1.00000** on both `cpu\` and `cuda\`; `--embd-normalize` default is 2. There is
+  no `llama-embedding.exe` in either build.
+- Startup to healthy: CPU **0.52–1.04 s** (warm), first embedding request **42.6 ms**;
+  CUDA **0.64–2.99 s** warm, **34.7 s** first cold start (cublas/cudart DLL load +
+  CUDA init), first embed 1.58 s.
+- `POST /tokenize` works (content → token ids; no special tokens in its count). The
+  embeddings endpoint adds 2 special tokens: a 706-token `/tokenize` text is reported as
+  708 tokens, so the client guard is **`/tokenize` count ≤ 510** (leaves room for
+  `[CLS]`/`[SEP]` under the 512 context).
+- Long input is **rejected, not silently truncated**: with default `-ub 512` a 708-token
+  input returns HTTP 400 `invalid_request_error` (“input (708 tokens) is too large to
+  process. increase the physical batch size (current batch size: 512)”); with
+  `-b 2048 -ub 1024` it returns HTTP 400 `exceed_context_size_error` (“input (708 tokens)
+  is larger than the max context size (512 tokens). skipping”).
+- A typical 1,297-char indexed chunk is only **353** bge tokens.
+- `--jinja` tool calling works on both chat models: Qwen3.5-4B (CPU, `enable_thinking:
+  false`) returned `tool_calls` `search_docs {"query":"chlorine dosage clear water"}` in
+  4.5 s; Gemma 4 12B (CUDA `-ngl 99`) returned `search_docs {"query":"chlorine dosage per
+  litre of clear water"}` in 16.6 s. Cold model load from USB: Qwen 46.3 s, Gemma 211.3 s.
+
+### 7.2 BGE token overflow (300-chunk stress sample + 2,000 random)
+
+Sample = 100 top non-alphanumeric-density chunks + 100 longest chunks across
+PowerShell-docs, Python-Doc, rfc, Books and ZIM-PDF + 100 random (seed 20261229), tokens
+counted with `/tokenize` + 2 special tokens:
+
+| Sample | p50 | p90 | p99 | max | over 512 |
+|---|---:|---:|---:|---:|---:|
+| 300 stress chunks (all) | 293 | 522 | 1,259 | 1,259 | **30 / 300 (10.0 %)** |
+| — density 100 | 72 | — | — | 1,259 | 27 / 100 |
+| — length 100 | 364 | — | — | 555 | 3 / 100 |
+| — random 100 | 254 | — | — | 491 | 0 / 100 |
+| 2,000 random chunks | 250 | 334 | 456 | 1,072 | **11 / 2,000 (0.55 %)** |
+
+By corpus in the 300 sample (n / max tokens / over 510): PowerShell-docs 29 / 555 / 1;
+Python-Doc 126 / 522 / 1; rfc 1 / 377 / 0; Books 135 / 1,259 / 27; ZIM-PDF 9 / 1,084 / 1.
+The worst chunks are dense dot-leader/index pages in Books (`The Survival Group Handbook`
+1,259 tokens in 1,311 chars; `MAGS` 1,255; `I Plan to Survive` 1,199) and
+`zimgit-water_en_2024-08.zim::files/Water (7).pdf` 1,084. This confirms the earlier
+165-chunk sample (0/165 over 512) was not representative: the defensive split guard is
+required and the client-side `/tokenize` > 510 check is the gate.
+
+### 7.3 Embedding throughput (2,000 real chunks, 1,989 ≤ 512 tokens)
+
+| Device / batch | 16 | 32 | 64 | 128 | 256 |
+|---|---:|---:|---:|---:|---:|
+| CPU (`cpu\`, chunks/s) | 43.4 | 40.4 | 40.9 | — | — |
+| CUDA (`cuda\ -ngl 99`, chunks/s) | 35.5 | 34.6 | 98.0 (outlier); 39.6, 39.6 repeats | 39.8 | 40.8 |
+
+Steady-state is ~40 chunks/s on both devices, i.e. **~79 min** for all 189,353 chunks
+(CUDA's one 98 chunks/s run would be 32 min but did not reproduce); a 100-chunk offline
+incremental update is ~2.5 s plus server startup. Batch size does not materially change
+throughput (b13691 processes the input list sequentially per request).
+
+### 7.4 190k-row vector storage and scan (portable Python 3.15.3)
+
+190,000 × 384 synthetic normalized vectors written to `D:\rag-spike\`; cold read measured
+with `CreateFileW(FILE_FLAG_NO_BUFFERING)` (sector-aligned `VirtualAlloc` buffer), warm
+scans are numpy 2.6.0 (cp315 wheel, scratch `--target`) on the same Python 3.15.3.
+
+| Sidecar | Bytes | Cold NO_BUFFERING read | Cold numpy scan | Warm top-50 (median) |
+|---|---:|---:|---:|---:|
+| `f16` | 145,920,000 (139.2 MiB) | 3.404 s @ 40.9 MiB/s | 5.047 s | **0.202 s** |
+| `int8` + scales | 72,962,048 + 761,856 | 1.700 s + 0.029 s @ 40.9 MiB/s | 2.574 s | **0.097 s** |
+
+- Candidate A (pure Python `math.sumprod`, f16 memoryview): **7.24 s** for 190k rows —
+  fails the 500 ms warm gate before any I/O.
+- Candidate C (`sqlite-vec` 0.1.9, `vec0` float32): 190k-row insert **36.5 s**, DB
+  **283.5 MB**, warm top-50 query **0.279 s**; cold ≈ 283.5 MB / 40.9 MB/s ≈ 6.9 s +
+  query. An `int8[384]` `vec0` column rejected raw int8 bytes in 0.1.9 (not tuned).
+- USB uncached sequential read on `D:` is **40.9 MiB/s** (3.4 s for 139.2 MiB, 1.70 s
+  for 69.6 MiB); a cold ≤1.5 s scan is already exceeded by the raw 69.6 MiB read alone
+  (1.70 s). The measured best cold first scan is int8 numpy **2.57 s**; f16 is **5.05 s**.
+- Recall delta (24 queries × 1,989 real chunk vectors, reference f32): **f16** mean
+  overlap@50 0.9992 (min 0.98), overlap@10 1.000, top-1 same 24/24; **int8** mean
+  overlap@50 0.9867 (min 0.94), overlap@10 0.9917, top-1 same 22/24. int8 is not
+  loss-free, so the rule “prefer float16 unless int8 recall delta is zero” points to
+  **float16**.
+
+**Task 0 reading.** Candidate B (flat sidecar + vendored numpy, `vendor\py315\`) is the
+simplest that meets **warm ≤ 500 ms** (f16 0.202 s, int8 0.097 s) and the f16 recall is
+effectively lossless; SQLite-vec is 2× the disk, 2.4× the insert time and slower warm.
+The **1.5 s cold** target is not met by any candidate on this 41 MB/s USB (best 2.57 s
+int8, 5.05 s f16). Recommended ceiling: warm ≤ 500 ms; cold first load ≤ 5.1 s (f16) paid
+once per MCP session (vectors held in RAM, refreshed on sidecar mtime) and once per
+`ask_docs.py` run (where the chat-model load from USB is 46 s Qwen / 211 s Gemma, so 5 s
+is a small share); int8 is the fallback if cold latency dominates (2.57 s, at a 1.3 %
+mean top-50 overlap cost). Vector schema/layout design is next (after this gate).
 
 ## 8. Verification
 

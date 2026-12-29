@@ -102,38 +102,76 @@ QUERIES = [
 # target below shares at most one or two query terms, and several share none), so the
 # lexical builders score poorly by construction.  PR 2's hybrid search must beat the
 # lexical rows here; `--verify-paraphrase` prints the shared terms per target.
+#
+# `alternates` are pre-declared accepted sources (other guides, PDFs or books that also
+# answer the question).  They were listed before any hybrid evaluation so that a valid
+# result from the larger corpus is not scored as a miss; both the strict (targets only)
+# and accepted (targets + alternates) ranks are reported.
+_ALT_FIRST_AID = ["FieldOps/FieldOps-Reference.html",
+                  "First Aid and Medicine",
+                  "Pathfinder Wilderness First Aid",
+                  "The Survival Medicine Handbook",
+                  "Wilderness and Survival Medicin",
+                  "Living Ready Pocket Manual"]
+_ALT_WATER = ["How to Purify Water",
+              "zimgit-water_en_2024-08.zim::files/Water",
+              "A Prepper's Guide to Rainwater",
+              "FieldOps/FieldOps-Reference.html"]
+
 PARAPHRASE_QUERIES = [
     {"q": "swallowed something toxic",
      "why": "FirstAidCards poisoning section; no query term occurs in the document",
-     "targets": ["Docs/FirstAidCards.html"]},
+     "targets": ["Docs/FirstAidCards.html"],
+     "alternates": _ALT_FIRST_AID},
     {"q": "something stuck in their throat",
      "why": "FirstAidCards choking section; only 'throat' occurs in the document",
-     "targets": ["Docs/FirstAidCards.html"]},
+     "targets": ["Docs/FirstAidCards.html"],
+     "alternates": _ALT_FIRST_AID},
     {"q": "sanitizing muddy creek water",
      "why": "Water-Treatment.html; only 'water' occurs in the document",
-     "targets": ["FieldOps/Water-Treatment.html"]},
+     "targets": ["FieldOps/Water-Treatment.html"],
+     "alternates": _ALT_WATER},
     {"q": "filtering river sludge through cloth",
      "why": "Water-Treatment.html pre-treatment section; only 'filtering'/'cloth' occur",
-     "targets": ["FieldOps/Water-Treatment.html"]},
+     "targets": ["FieldOps/Water-Treatment.html"],
+     "alternates": _ALT_WATER},
     {"q": "how thick a wire for twenty amp circuit",
      "why": "Circuit-Calc.html wire-gauge section; only 'wire' occurs in the document",
-     "targets": ["Power/Circuit-Calc.html"]},
+     "targets": ["Power/Circuit-Calc.html"],
+     "alternates": ["Power/Power-Reference.html",
+                    "Power/README.html",
+                    "Solar Electricity Handbook"]},
     {"q": "blinking check engine warning lamp",
      "why": "OBD-II-Codes.html; only 'check'/'engine' occur in the document",
-     "targets": ["Mobility/OBD-II-Codes.html"]},
+     "targets": ["Mobility/OBD-II-Codes.html"],
+     "alternates": ["Mobility/Mobility-Reference.html",
+                    "Mobility/README.html"]},
     {"q": "stop a frozen application",
      "why": "Stop-Process.md and taskkill.md; only 'stop' occurs, neither talks about a frozen app",
      "targets": ["Dev/Reference/PowerShell-docs/reference/7.7/Microsoft.PowerShell.Management/Stop-Process.md",
-                 "Dev/Reference/tldr/windows/taskkill.md"]},
+                 "Dev/Reference/tldr/windows/taskkill.md"],
+     "alternates": ["Dev/Reference/tldr/windows/tasklist.md",
+                    "Dev/Reference/tldr/common/kill.md",
+                    "Dev/Reference/PowerShell-docs/reference/7.7/Microsoft.PowerShell.Management/Get-Process.md"]},
     {"q": "watch a log file update live",
      "why": "tldr tail.md (follow mode); only 'file' occurs in the page",
-     "targets": ["Dev/Reference/tldr/common/tail.md"]},
+     "targets": ["Dev/Reference/tldr/common/tail.md"],
+     "alternates": ["Dev/Reference/PowerShell-docs/reference/7.7/Microsoft.PowerShell.Management/Get-Content.md",
+                    "Dev/Reference/tldr/windows/get-content.md",
+                    "Dev/Reference/tldr/common/less.md"]},
     {"q": "make a new folder including missing parents",
      "why": "tldr mkdir.md; only 'parents' occurs in the page",
-     "targets": ["Dev/Reference/tldr/common/mkdir.md"]},
+     "targets": ["Dev/Reference/tldr/common/mkdir.md"],
+     "alternates": ["Dev/Reference/PowerShell-docs/reference/7.7/Microsoft.PowerShell.Management/New-Item.md",
+                    "Dev/Reference/tldr/windows/new-item.md",
+                    "Dev/Reference/tldr/windows/mkdir.md",
+                    "Dev/Reference/Python-Doc/library/os.rst"]},
     {"q": "what is taking up room on my hard drive",
      "why": "tldr du.md; only 'taking' occurs in the page",
-     "targets": ["Dev/Reference/tldr/common/du.md"]},
+     "targets": ["Dev/Reference/tldr/common/du.md"],
+     "alternates": ["Dev/Reference/tldr/common/df.md",
+                    "Dev/Reference/PowerShell-docs/reference/7.7/Microsoft.PowerShell.Management/Get-ChildItem.md",
+                    "Dev/Reference/tldr/windows/get-childitem.md"]},
 ]
 
 QUERY_SETS = {"lexical": QUERIES, "paraphrase": PARAPHRASE_QUERIES}
@@ -209,28 +247,43 @@ def builders(connection):
     }
 
 
+def _first_rank(docs, patterns):
+    return next((i for i, d in enumerate(docs, 1) if any(t in d for t in patterns)), None)
+
+
 def run(connection, limit=10, selected=None, queries=None):
     queries = QUERIES if queries is None else queries
+    has_alternates = any(item.get("alternates") for item in queries)
     results = {}
     for name, fn in builders(connection).items():
         if selected and name not in selected:
             continue
         hits = {1: 0, 3: 0, 5: 0, 10: 0}
+        acc_hits = {1: 0, 3: 0, 5: 0, 10: 0}
         mrr = 0.0
+        acc_mrr = 0.0
         per_query = []
         for item in queries:
             docs = fn(item["q"])
-            rank = next((i for i, d in enumerate(docs, 1)
-                         if any(t in d for t in item["targets"])), None)
+            rank = _first_rank(docs, item["targets"])
+            alternates = item.get("alternates") or []
+            alt_rank = _first_rank(docs, item["targets"] + alternates) if alternates else rank
             for k in hits:
                 if rank and rank <= k:
                     hits[k] += 1
+                if alt_rank and alt_rank <= k:
+                    acc_hits[k] += 1
             if rank and rank <= 5:
                 mrr += 1.0 / rank
-            per_query.append((item["q"], rank, docs[:3]))
+            if alt_rank and alt_rank <= 5:
+                acc_mrr += 1.0 / alt_rank
+            per_query.append((item["q"], rank, alt_rank if has_alternates else None, docs[:3]))
         n = len(queries)
         results[name] = {"hit1": hits[1], "hit3": hits[3], "hit5": hits[5], "hit10": hits[10],
-                         "mrr5": mrr / n, "n": n, "per_query": per_query}
+                         "mrr5": mrr / n, "acc_hit1": acc_hits[1], "acc_hit3": acc_hits[3],
+                         "acc_hit5": acc_hits[5], "acc_hit10": acc_hits[10],
+                         "acc_mrr5": acc_mrr / n, "n": n, "per_query": per_query,
+                         "has_alternates": has_alternates}
     return results
 
 
@@ -322,11 +375,22 @@ def main(argv=None):
     for set_name in sets:
         results = run(connection, selected=arguments.builders, queries=QUERY_SETS[set_name])
         print("== %s set (%d queries) ==" % (set_name, len(QUERY_SETS[set_name])))
-        print("%-22s %7s %7s %7s %8s %8s" % ("builder", "hit@1", "hit@3", "hit@5", "hit@10", "MRR@5"))
+        has_alternates = any(row.get("has_alternates") for row in results.values())
+        if has_alternates:
+            print("%-22s %7s %7s %7s %8s %8s | %7s %8s %9s" % (
+                "builder", "hit@1", "hit@3", "hit@5", "hit@10", "MRR@5",
+                "acc@5", "acc@10", "accMRR@5"))
+        else:
+            print("%-22s %7s %7s %7s %8s %8s" % ("builder", "hit@1", "hit@3", "hit@5", "hit@10", "MRR@5"))
         for name, row in results.items():
             n = row["n"]
-            print("%-22s %3d/%-3d %3d/%-3d %3d/%-3d %4d/%-3d %8.3f" % (
-                name, row["hit1"], n, row["hit3"], n, row["hit5"], n, row["hit10"], n, row["mrr5"]))
+            if has_alternates:
+                print("%-22s %3d/%-3d %3d/%-3d %3d/%-3d %4d/%-3d %8.3f | %3d/%-3d %4d/%-3d %9.3f" % (
+                    name, row["hit1"], n, row["hit3"], n, row["hit5"], n, row["hit10"], n, row["mrr5"],
+                    row["acc_hit5"], n, row["acc_hit10"], n, row["acc_mrr5"]))
+            else:
+                print("%-22s %3d/%-3d %3d/%-3d %3d/%-3d %4d/%-3d %8.3f" % (
+                    name, row["hit1"], n, row["hit3"], n, row["hit5"], n, row["hit10"], n, row["mrr5"]))
     connection.close()
     return 0
 

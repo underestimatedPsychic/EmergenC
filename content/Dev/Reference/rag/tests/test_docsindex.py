@@ -632,6 +632,8 @@ class TestBenchmark(unittest.TestCase):
         for item in benchmark.PARAPHRASE_QUERIES:
             self.assertTrue(item["q"])
             self.assertTrue(item["targets"])
+            self.assertTrue(item.get("alternates"), "pre-declared accepted alternates missing: %s" % item["q"])
+            self.assertFalse(set(item["targets"]) & set(item["alternates"]))
 
     def test_paraphrase_overlap_and_custom_query_set(self):
         tmp = tempfile.mkdtemp()
@@ -660,6 +662,18 @@ class TestBenchmark(unittest.TestCase):
                 result = benchmark.run(connection, selected=["porter_and_fill_or"], queries=custom)
                 self.assertEqual(result["porter_and_fill_or"]["n"], 1)
                 self.assertEqual(result["porter_and_fill_or"]["hit10"], 0)
+                self.assertEqual(result["porter_and_fill_or"]["acc_hit10"], 0)
+                # alternates are accepted only for the accepted columns, never the strict ones
+                alt = [{"q": "water cooled hands", "targets": ["Docs/Missing.html"],
+                        "alternates": ["Docs/A.html"]}]
+                alt_result = benchmark.run(connection, selected=["porter_and_fill_or"], queries=alt)
+                row = alt_result["porter_and_fill_or"]
+                self.assertEqual(row["hit10"], 0)
+                self.assertEqual(row["acc_hit10"], 1)
+                self.assertEqual(row["acc_hit1"], 1)
+                self.assertAlmostEqual(row["acc_mrr5"], 1.0)
+                self.assertIsNone(row["per_query"][0][1])
+                self.assertEqual(row["per_query"][0][2], 1)
             finally:
                 connection.close()
         finally:
