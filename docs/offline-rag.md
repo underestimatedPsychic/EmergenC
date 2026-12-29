@@ -313,7 +313,10 @@ set stays as the exact/lexical regression check (the lexical rows must not fall 
 1. 100 k-row USB spike: insert 100 k synthetic chunks and embed them on the real exFAT
    drive with `llama-server --embeddings` (loopback only); record scan and embed
    throughput. Size the spike from the 189,353-chunk index (152,786 before the Dev
-   references; +36,567 chunks, +24 %).
+   references; +36,567 chunks, +24 %). Include the code-heavy corpora when measuring
+   the defensive 512-token tokenization behaviour: PowerShell-docs (483 docs / 13,831
+   chunks) and Python-Doc (557 docs / 14,805 chunks), alongside RFCs and the OBD-II
+   code tables — these tokenize densest and are the reason the split guard stays.
 2. Design the vector storage from those numbers (dimension 384, float16/float32, table
    layout, same SQLite file or a sidecar) — not before.
 3. Implement: `ai-embed-model` pin (`bge-small-en-v1.5-f16.gguf`, 67 MB, MIT; sha256
@@ -327,6 +330,12 @@ set stays as the exact/lexical regression check (the lexical rows must not fall 
    while the 14-query lexical set stays at or above 12/14 hit@1, 13/14 hit@5 and 0.893
    MRR@5; every query within a latency ceiling set from the spike, 0 chunks over the
    token limit / 0 embed overflows; lexical still works with the model renamed away.
+5. Paraphrase-set grading note (PR 2 eval): the paraphrase targets are currently a single
+   authored guide per query (e.g. `FirstAidCards.html`, `Water-Treatment.html`), but
+   hybrid search over 189k chunks may legitimately return a medical/water PDF from the
+   ZIM-PDF shelves or a prepper book above the HTML card. Inspect the top-5 hits for each
+   paraphrase query and record valid alternate sources (or add them as accepted targets);
+   do not count a valid alternate source as a miss.
 
 ## 8. Verification
 
