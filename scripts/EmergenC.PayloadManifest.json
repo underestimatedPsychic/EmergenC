@@ -1820,8 +1820,8 @@
       "version": "2.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/README.md",
-      "sha256": "f2b9a193cab798a3f19b51119c028a522d6c3f63f69c3a2e5fb7e1d0d7640914",
-      "sizeMb": 0.0099,
+      "sha256": "4c65796b7a7a90a2a2993366b83548a0fa0dfa37ff88af2005552424d240dfa3",
+      "sizeMb": 0.0102,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1880,8 +1880,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/tests/test_docsindex.py",
-      "sha256": "b5841a7df2cf3072ec029e33ebbfbdf70ad479a6d2716dbd4708e9dc3dda4a8c",
-      "sizeMb": 0.0397,
+      "sha256": "31b80ef3b6d21e179a21ac43aea3b19bad8dd528e9575df41e6e3439abd8199e",
+      "sizeMb": 0.0424,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1938,8 +1938,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/benchmark.py",
-      "sha256": "c510cccb86ad886164d8297c292bdd24580c8063324eccb12f0399d531ff03bf",
-      "sizeMb": 0.0103,
+      "sha256": "b65d341f00762eefc941cac263f8cdba5de33e6a91f0726d18b25e87c3f63d07",
+      "sizeMb": 0.0152,
       "license": "CC0-1.0",
       "status": "repo"
     },

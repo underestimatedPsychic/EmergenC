@@ -32,6 +32,7 @@ if "EMERGENC_VENDOR_DIR" not in os.environ:
     os.environ["EMERGENC_VENDOR_DIR"] = str(RAG_DIR / "vendor")
 
 import docsindex  # noqa: E402
+import benchmark  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
@@ -622,6 +623,62 @@ class TestQueryBuilding(BaseIndexCase):
         self.assertTrue(only_or)
         self.assertTrue(all(h["match_mode"] == "or" for h in only_or))
         self.assertGreater(len(only_or), len(only_and))
+
+
+class TestBenchmark(unittest.TestCase):
+    def test_query_sets_and_paraphrase_targets(self):
+        self.assertEqual(len(benchmark.QUERY_SETS["lexical"]), 14)
+        self.assertEqual(len(benchmark.QUERY_SETS["paraphrase"]), 10)
+        for item in benchmark.PARAPHRASE_QUERIES:
+            self.assertTrue(item["q"])
+            self.assertTrue(item["targets"])
+
+    def test_paraphrase_overlap_and_custom_query_set(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            source = os.path.join(tmp, "index.sqlite")
+            connection = sqlite3.connect(source)
+            connection.execute("CREATE TABLE documents (doc_id INTEGER PRIMARY KEY, rel_path TEXT, status TEXT)")
+            connection.execute("CREATE TABLE chunks (chunk_id INTEGER PRIMARY KEY, doc_id INTEGER, body TEXT)")
+            connection.execute("INSERT INTO documents VALUES (1, 'Docs/A.html', 'ok')")
+            connection.execute("INSERT INTO chunks VALUES (1, 1, 'scalded hands should be cooled with water')")
+            connection.commit()
+            connection.close()
+            bench_path = os.path.join(tmp, "bench.sqlite")
+            benchmark.make_bench_db(source, bench_path)
+            connection = sqlite3.connect(bench_path)
+            try:
+                self.assertTrue(benchmark.has_bench_tables(connection))
+                custom = [{"q": "burned fingers first aid", "targets": ["Docs/A.html"]}]
+                rows = benchmark.paraphrase_overlap(connection, custom)
+                self.assertEqual(len(rows), 1)
+                query, target, total, present = rows[0]
+                self.assertEqual(query, "burned fingers first aid")
+                self.assertEqual(target, "Docs/A.html")
+                self.assertEqual(total, 4)
+                self.assertEqual(present, [])
+                result = benchmark.run(connection, selected=["porter_and_fill_or"], queries=custom)
+                self.assertEqual(result["porter_and_fill_or"]["n"], 1)
+                self.assertEqual(result["porter_and_fill_or"]["hit10"], 0)
+            finally:
+                connection.close()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_main_refuses_index_without_bench_tables(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            path = os.path.join(tmp, "plain.sqlite")
+            connection = sqlite3.connect(path)
+            connection.execute("CREATE TABLE t (x)")
+            connection.commit()
+            connection.close()
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                self.assertEqual(benchmark.main(["--index", path]), 2)
+            self.assertIn("--make-bench", buf.getvalue())
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 class TestReadDocAndPaths(BaseIndexCase):

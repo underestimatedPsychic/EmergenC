@@ -85,11 +85,15 @@ exact-term hit never hides the higher-scoring partial matches.
 `mode="and"` / `mode="or"` runs a single query. Chunks are capped at 1,300
 characters (word or hard split), so no unbroken block can produce a huge chunk.
 
-A fixed 14-query benchmark (`benchmark.py`) compares the old `unicode61` OR
-builder, stopword-stripped `porter` OR and the shipped `porter` AND→OR backfill;
-the shipped builder leads on hit@1 and MRR. Run
-`python benchmark.py --index <docs-index.sqlite> --make-bench --bench <scratch.sqlite>`
-then `python benchmark.py --index <scratch.sqlite>`.
+`benchmark.py` compares the old `unicode61` OR builder, stopword-stripped `porter`
+OR, `porter` AND only and the shipped `porter` AND→OR backfill on two query sets:
+14 exact/lexical queries (the shipped builder leads: 12/14 hit@1, 0.893 MRR@5 vs
+10/14 and 0.792 for `unicode61` OR) and 10 paraphrase queries whose answer documents
+do not contain the question's vocabulary (every lexical builder scores 0/10 at
+hit@10 — the PR 2 hybrid-search gate). Build the scratch FTS pair with
+`python benchmark.py --index <docs-index.sqlite> --make-bench --bench <scratch.sqlite>`,
+then `python benchmark.py --index <scratch.sqlite>` (`--set lexical|paraphrase|all`;
+`--verify-paraphrase` prints the shared terms per target).
 
 ## Asking the local model — `ask_docs.py`
 

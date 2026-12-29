@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""Lexical retrieval benchmark for the EmergenC offline docs index (14-query set).
+"""Retrieval benchmark for the EmergenC offline docs index (two query sets).
 
-Evaluates query builders against a curated set of genuinely relevant documents.
-Each target below was verified to contain every query term somewhere in its text
-(or, for 'sourdough'/'99 percent', to be the on-topic document the query names),
-so no target is a source that lacks the query vocabulary.  Run against any index
-with --index (default: docs-index.sqlite next to the parent script) or --drive.
+`lexical` (14 queries): every target was verified to contain the query's words
+somewhere in its text (or, for 'sourdough'/'99 percent', to be the on-topic
+document the query names), so it measures exact/lexical recall.
+
+`paraphrase` (10 queries): the question is written in different vocabulary from the
+answer document, so BM25 cannot match it on most terms (each target shares at most
+two query terms and several share none).  This is the regression set the PR 2
+hybrid/vector search has to beat; `--verify-paraphrase` prints the shared terms per
+target.
+
+Both sets run against a scratch benchmark database that carries the `u61_bench`
+(unicode61) and `porter_bench` (porter unicode61) FTS5 tables built with --make-bench.
 
 Usage:
-    python benchmark.py --index D:\\Dev\\Reference\\rag\\docs-index.sqlite
-    python benchmark.py --index <bench.sqlite> --sqlite-only   (scratch FTS tables)
+    python benchmark.py --index D:\\Dev\\Reference\\rag\\docs-index.sqlite --make-bench --bench C:\\rag-bench\\bench.sqlite
+    python benchmark.py --index C:\\rag-bench\\bench.sqlite
+    python benchmark.py --index C:\\rag-bench\\bench.sqlite --set paraphrase --verify-paraphrase
 """
 from __future__ import annotations
 
@@ -90,6 +98,46 @@ QUERIES = [
      "targets": ["First Aid and Medicine", "Kiwix/zimgit-medicine"]},
 ]
 
+# Paraphrase set: the answer document does not contain the question's vocabulary (each
+# target below shares at most one or two query terms, and several share none), so the
+# lexical builders score poorly by construction.  PR 2's hybrid search must beat the
+# lexical rows here; `--verify-paraphrase` prints the shared terms per target.
+PARAPHRASE_QUERIES = [
+    {"q": "swallowed something toxic",
+     "why": "FirstAidCards poisoning section; no query term occurs in the document",
+     "targets": ["Docs/FirstAidCards.html"]},
+    {"q": "something stuck in their throat",
+     "why": "FirstAidCards choking section; only 'throat' occurs in the document",
+     "targets": ["Docs/FirstAidCards.html"]},
+    {"q": "sanitizing muddy creek water",
+     "why": "Water-Treatment.html; only 'water' occurs in the document",
+     "targets": ["FieldOps/Water-Treatment.html"]},
+    {"q": "filtering river sludge through cloth",
+     "why": "Water-Treatment.html pre-treatment section; only 'filtering'/'cloth' occur",
+     "targets": ["FieldOps/Water-Treatment.html"]},
+    {"q": "how thick a wire for twenty amp circuit",
+     "why": "Circuit-Calc.html wire-gauge section; only 'wire' occurs in the document",
+     "targets": ["Power/Circuit-Calc.html"]},
+    {"q": "blinking check engine warning lamp",
+     "why": "OBD-II-Codes.html; only 'check'/'engine' occur in the document",
+     "targets": ["Mobility/OBD-II-Codes.html"]},
+    {"q": "stop a frozen application",
+     "why": "Stop-Process.md and taskkill.md; only 'stop' occurs, neither talks about a frozen app",
+     "targets": ["Dev/Reference/PowerShell-docs/reference/7.7/Microsoft.PowerShell.Management/Stop-Process.md",
+                 "Dev/Reference/tldr/windows/taskkill.md"]},
+    {"q": "watch a log file update live",
+     "why": "tldr tail.md (follow mode); only 'file' occurs in the page",
+     "targets": ["Dev/Reference/tldr/common/tail.md"]},
+    {"q": "make a new folder including missing parents",
+     "why": "tldr mkdir.md; only 'parents' occurs in the page",
+     "targets": ["Dev/Reference/tldr/common/mkdir.md"]},
+    {"q": "what is taking up room on my hard drive",
+     "why": "tldr du.md; only 'taking' occurs in the page",
+     "targets": ["Dev/Reference/tldr/common/du.md"]},
+]
+
+QUERY_SETS = {"lexical": QUERIES, "paraphrase": PARAPHRASE_QUERIES}
+
 
 def raw_tokens(query):
     tokens = [t for t in re.findall(r"[A-Za-z0-9_]+", (query or "").lower()) if len(t) >= 2]
@@ -161,7 +209,8 @@ def builders(connection):
     }
 
 
-def run(connection, limit=10, selected=None):
+def run(connection, limit=10, selected=None, queries=None):
+    queries = QUERIES if queries is None else queries
     results = {}
     for name, fn in builders(connection).items():
         if selected and name not in selected:
@@ -169,7 +218,7 @@ def run(connection, limit=10, selected=None):
         hits = {1: 0, 3: 0, 5: 0, 10: 0}
         mrr = 0.0
         per_query = []
-        for item in QUERIES:
+        for item in queries:
             docs = fn(item["q"])
             rank = next((i for i, d in enumerate(docs, 1)
                          if any(t in d for t in item["targets"])), None)
@@ -179,10 +228,38 @@ def run(connection, limit=10, selected=None):
             if rank and rank <= 5:
                 mrr += 1.0 / rank
             per_query.append((item["q"], rank, docs[:3]))
-        n = len(QUERIES)
+        n = len(queries)
         results[name] = {"hit1": hits[1], "hit3": hits[3], "hit5": hits[5], "hit10": hits[10],
                          "mrr5": mrr / n, "n": n, "per_query": per_query}
     return results
+
+
+def has_bench_tables(connection):
+    names = {row[0] for row in connection.execute(
+        "SELECT name FROM sqlite_master WHERE type IN ('table', 'view')")}
+    return {"u61_bench", "porter_bench"} <= names
+
+
+def paraphrase_overlap(connection, queries=None):
+    """Shared porter terms between each paraphrase query and its target documents."""
+    queries = PARAPHRASE_QUERIES if queries is None else queries
+    rows = []
+    for item in queries:
+        terms = docsindex.query_terms(item["q"])
+        for target in item["targets"]:
+            present = []
+            for term in terms:
+                try:
+                    n = connection.execute(
+                        "SELECT count(*) FROM porter_bench WHERE porter_bench MATCH ? AND rel_path = ?",
+                        ('"{0}"'.format(term.replace('"', '""')), target),
+                    ).fetchone()[0]
+                except sqlite3.OperationalError:
+                    n = 0
+                if n:
+                    present.append(term)
+            rows.append((item["q"], target, len(terms), present))
+    return rows
 
 
 def make_bench_db(source_index, bench_path):
@@ -219,6 +296,10 @@ def main(argv=None):
                         help="build a scratch benchmark db from --index and exit")
     parser.add_argument("--bench", help="path to write the scratch benchmark db")
     parser.add_argument("--builders", nargs="*", help="subset of builders to run")
+    parser.add_argument("--set", dest="query_set", choices=("lexical", "paraphrase", "all"),
+                        default="all", help="query set to run (default: both)")
+    parser.add_argument("--verify-paraphrase", action="store_true",
+                        help="print the shared terms between each paraphrase query and its targets and exit")
     arguments = parser.parse_args(argv)
     if arguments.make_bench:
         target = arguments.bench or str(Path(arguments.index).with_name("bench.sqlite"))
@@ -226,13 +307,27 @@ def main(argv=None):
         print("benchmark db written:", target)
         return 0
     connection = sqlite3.connect(arguments.index)
-    results = run(connection, selected=arguments.builders)
+    if not has_bench_tables(connection):
+        connection.close()
+        print("no u61_bench/porter_bench tables in", arguments.index,
+              "- build them first with --make-bench --bench <path>")
+        return 2
+    if arguments.verify_paraphrase:
+        for query, target, total, present in paraphrase_overlap(connection):
+            print("%-46s %2d/%d shared %-32s %s" % (query, len(present), total,
+                                                    ",".join(present) or "-", target))
+        connection.close()
+        return 0
+    sets = ("lexical", "paraphrase") if arguments.query_set == "all" else (arguments.query_set,)
+    for set_name in sets:
+        results = run(connection, selected=arguments.builders, queries=QUERY_SETS[set_name])
+        print("== %s set (%d queries) ==" % (set_name, len(QUERY_SETS[set_name])))
+        print("%-22s %7s %7s %7s %8s %8s" % ("builder", "hit@1", "hit@3", "hit@5", "hit@10", "MRR@5"))
+        for name, row in results.items():
+            n = row["n"]
+            print("%-22s %3d/%-3d %3d/%-3d %3d/%-3d %4d/%-3d %8.3f" % (
+                name, row["hit1"], n, row["hit3"], n, row["hit5"], n, row["hit10"], n, row["mrr5"]))
     connection.close()
-    print("%-22s %7s %7s %7s %8s %8s" % ("builder", "hit@1", "hit@3", "hit@5", "hit@10", "MRR@5"))
-    for name, row in results.items():
-        n = row["n"]
-        print("%-22s %3d/%-3d %3d/%-3d %3d/%-3d %4d/%-3d %8.3f" % (
-            name, row["hit1"], n, row["hit3"], n, row["hit5"], n, row["hit10"], n, row["mrr5"]))
     return 0
 
 

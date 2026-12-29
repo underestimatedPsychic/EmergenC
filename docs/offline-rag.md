@@ -125,21 +125,22 @@ same vendor folder).
 Before the fix the index had 94,291 chunks built with an 1,800-character threshold checked
 only after appending a line, so a long line or an unclosed block could blow past it:
 
-| Measure | Before (94,291 chunks) | After re-chunk (152,786 chunks) |
-|---|---:|---:|
-| min chars | 1 | 1 |
-| p50 chars | 1,850 | 1,139 |
-| p90 chars | 2,178 | 1,284 |
-| p99 chars | 2,719 | 1,298 |
-| max chars | 25,620 (EPUB unbroken block) | 1,300 |
-| chunks over 1,300 chars | 73,106 | 0 |
+| Measure | Before (94,291 chunks) | After re-chunk (152,786 chunks) | After Dev refs (189,353 chunks) |
+|---|---:|---:|---:|
+| min chars | 1 | 1 | 1 |
+| p50 chars | 1,850 | 1,139 | 1,105 |
+| p90 chars | 2,178 | 1,284 | 1,282 |
+| p99 chars | 2,719 | 1,298 | 1,298 |
+| max chars | 25,620 (EPUB unbroken block) | 1,300 | 1,300 |
+| chunks over 1,300 chars | 73,106 | 0 | 0 |
 
 `docsindex.chunk_document` now flushes before a line would exceed `MAX_CHUNK_CHARS = 1300`,
 and `split_oversize` splits any remaining block at a newline in the second half of the
 window, else at a space/tab/hyphen boundary in that half, else by a hard cut at the cap.
 `EXTRACTOR_VERSION` was bumped 3.0 -> 3.1 so the next `--update-index` re-extracted every
-document (the ZIM-PDF virtual docs included); index size grew 305 MB -> 413 MB; `--verify`
-still reports `quick_check ok`.
+document (the ZIM-PDF virtual docs included); index size grew 305 MB -> 413 MB after the
+re-chunk, and is 452.6 MB (474,619,904 bytes) at 189,353 chunks once the Dev references
+were extracted and indexed (section 6.3); `--verify` still reports `quick_check ok`.
 
 **bge token overflow after the cap** (165-chunk sample = 150 random + the 15 longest, tokenized
 with `Llama-tokenize.exe -m bge-small-en-v1.5-f16.gguf --stdin --ids`):
@@ -149,8 +150,12 @@ with `Llama-tokenize.exe -m bge-small-en-v1.5-f16.gguf --stdin --ids`):
 | before cap (1,800-char chunks) | 436 | 673 | 1,896 | 5,453 | 30 / 165 (18.2 %) |
 | after cap (1,300-char chunks) | 256 | 307 | 399 | 412 | **0 / 165 (0.0 %)** |
 
-The 512-token overflow for bge-small-en-v1.5 is gone; PR 2 no longer needs a split step
-before embedding.
+The 512-token overflow measured before the cap is gone in this sample, but the sample
+cannot prove every chunk fits: it is 150 random chunks plus the 15 longest by character,
+and dense text (tables, RFCs, OBD-II code lists, code snippets) can still tokenize at
+~2 characters/token (~650 bge tokens at the 1,300-character cap). PR 2's `--embed` keeps
+a defensive split/truncate guard for any body over the token limit and reports an
+overflow count; the target is still 0.
 
 ### 6.2 Lexical recall benchmark — un-confounded
 
@@ -180,21 +185,43 @@ with porter-OR), and it never lets a single noisy AND hit suppress the higher-sc
 matches (`porter` AND-only falls to 11/14 hit@1 and 25 gold-in-top-5 because sourdough and
 `99 percent` have no AND chunk). `porter` OR alone ties the headline numbers but has one fewer
 gold document in the top-10 (41 vs 42). Query 14 (`99 percent rubbing alcohol disinfect`) has
-no target in the top-10 under any builder — recorded for the PR 2 hybrid benchmark.
+no target in the top-10 under any builder — recorded for the PR 2 hybrid benchmark. Re-run
+after the Dev references were extracted (189,353-chunk index, 2026-12-29): every number in
+the table above is unchanged, so the shipped builder is stable across the corpus growth.
+
+**Paraphrase set (PR 2's gate).** A second, separate 10-query set in `benchmark.py` writes
+each question in different vocabulary from the answer document. Every target was checked with
+`--verify-paraphrase`: shared `porter` terms per target are 0–2 out of 3–6 query terms
+(one target shares none; e.g. `swallowed something toxic` → `FirstAidCards.html` 0/3,
+`stop a frozen application` → `taskkill.md` 0/3, `watch a log file update live` →
+`tldr tail.md` 1/5). Lexical results on the 189,353-chunk index:
+
+| Builder | hit@1 | hit@3 | hit@5 | hit@10 | MRR@5 |
+|---|---:|---:|---:|---:|---:|
+| all five lexical builders | 0/10 | 0/10 | 0/10 | **0/10** | 0.000 |
+
+With the shipped builder at `limit=50`, only 1 of the 10 targets appears at all (rank 33,
+`filtering river sludge through cloth`); the other 9 are outside the top 50. This is the
+baseline a hybrid (BM25 + `bge-small-en-v1.5`) search must beat in PR 2; the 14-query lexical
+set stays as the exact/lexical regression check (the lexical rows must not fall below
+12/14 hit@1, 13/14 hit@5, 0.893 MRR@5).
 
 ### 6.3 Index, ZIM and query results
 
-- **Index:** 775 documents, 152,786 chunks, 2 errors, 2 empty; `docs-index.sqlite` 413 MB;
-  `--verify`: `quick_check ok`.
+- **Index:** 9,602 documents, 189,353 chunks, 2 errors, 2 empty; `docs-index.sqlite` 452.6 MB
+  (474,619,904 bytes); `--verify`: `quick_check ok`.
 
   | Corpus | Documents | Chunks | Errors | Empty |
   |---|---:|---:|---:|---:|
   | Books | 675 | 137,882 | 2 | 1 |
+  | Python-Doc | 557 | 14,805 | 0 | 0 |
+  | PowerShell-docs | 483 | 13,831 | 0 | 0 |
   | ZIM-PDF | 44 | 9,392 | 0 | 1 |
+  | tldr | 7,787 | 7,931 | 0 | 0 |
   | rfc | 26 | 4,267 | 0 | 0 |
   | FieldOps | 8 | 990 | 0 | 0 |
   | Docs | 5 | 50 | 0 | 0 |
-  | Bench / Comms / Mobility / Power / Printing / Recovery | 16 | 205 | 0 | 0 |
+  | Bench / Comms / Mobility / Power / Printing / Recovery | 17 | 205 | 0 | 0 |
 
   The 2 Book errors are the two damaged MOBI files (one declares `numrec=0`; one decodes to
   under half its declared text length); the 2 empty documents are one EPUB with no text and
@@ -203,9 +230,12 @@ no target in the top-10 under any builder — recorded for the PR 2 hybrid bench
   Exchange ZIMs, NHS Medicines 1,347) and 4 PDF shelves (`has_index` requires both
   `has_fulltext_index` and `has_title_index`; the four zimgit/usda ZIMs have an empty fulltext
   stub and no title index). Wikipedia `faraday cage` search: 0.6 s; iFixit `battery replacement`: 0.2 s.
-- **Second `--update-index`:** 0 added / 0 removed / 729 unchanged / 2 retried error rows,
-  14 ZIMs unchanged, still 152,786 chunks after the cap rebuild (0.6 s); `subst X: D:\` +
-  `--drive X:\` gave the same result (root-rename portability).
+- **Second `--update-index`:** 0 added / 0 removed / 9,556 unchanged / 2 retried error rows,
+  14 ZIMs unchanged, still 189,353 chunks after the Dev-reference ingest (reported in
+  milliseconds; the ZIM-PDF virtual docs are not rewritten by a normal scan). Before the Dev
+  references were added, the same no-op check on the 152,786-chunk index returned 0 added /
+  0 removed / 729 unchanged / 2 retried error rows, still 152,786 chunks (0.6 s); `subst X: D:\`
+  + `--drive X:\` gave the same result (root-rename portability).
 - **Live `ask_docs` checks** (2026-12-29, after the cap rebuild):
   - **CUDA + Gemma 4 12B (`--gpu`):** started `D:\AI\llama.cpp\cuda\llama-server.exe` on an
     automatically chosen free loopback port **56544** (port 8080 was held by a non-llama HTTP
@@ -249,44 +279,54 @@ no target in the top-10 under any builder — recorded for the PR 2 hybrid bench
   `Update-EmergenCPortableTools.ps1 -Folder Dev -Apply -Destination C:\rag-bench\scratch-drive\Dev`
   → both `Extracted` into `Reference\rag\vendor` (`libzim.pyd`, ICU DLLs, `libzim\`,
   `pypdf\`); `import libzim, pypdf` succeeded with `EMERGENC_VENDOR_DIR` pointing there.
-- **Why the Dev reference (tldr / PowerShell-docs / Python-Doc) is not in the 775-doc index:**
-  `D:\Dev\Reference` contains only the archives (`tldr-pages.en.zip`,
-  `PowerShell-Docs-2026-12-17.tar.gz`, `cpython-3.15.3.tar.gz`) and `rag\`; the target folders
-  `tldr\`, `PowerShell-docs\`, `Python-Doc\` do not exist. The manifest items
-  `dev-ref-tldr`, `dev-ref-cpython-doc`, `dev-ref-powershell-docs` declare those
-  `targetFolder`s but the Dev installer was only applied to the host scratch extraction
-  (`C:\ec-dev-test`), never to `D:\Dev`. `docsindex.iter_corpus_files` silently skips a
-  missing corpus root, so the index has 775 documents = Books 675 + ZIM-PDF 44 + rfc 26 +
-  FieldOps 8 + Docs 5 + six small corpora 16. Running the Dev tool installer against the
-  drive (out of scope here) would extract the three trees and the next
-  `--update-index` would add them.
+- **Dev reference (tldr / PowerShell-docs / Python-Doc) — extracted and indexed 2026-12-29:**
+  the three archives were on `D:\Dev\Reference` but the Dev tool installer had only been
+  applied to a host scratch folder (`C:\ec-dev-test`), never to `D:\Dev`, so the target
+  folders `tldr\`, `PowerShell-docs\`, `Python-Doc\` did not exist; `iter_corpus_files`
+  skipped those missing roots and the index had 775 documents = Books 675 + ZIM-PDF 44 +
+  rfc 26 + FieldOps 8 + Docs 5 + 17 documents in six small corpora. Running
+  `Update-EmergenCPortableTools.ps1 -Destination D:\Dev -Folder Dev -Apply` (all archives
+  already in the verified `payload\cache`, no downloads) extracted all 19 Dev items
+  (`Extracted`, `tools-manifest.json` written; `D:\Dev\Python\python.exe` is 3.15.3 with
+  SQLite FTS5; the seeded VS Code `data\` files survive), so `Update-DocsIndex.cmd` and
+  `Ask-Docs.cmd` now find portable Python offline without `%EMERGENC_PYTHON%`. The next
+  `--update-index` (run with the drive's portable Python) added 8,827 documents:
+  9,602 documents / 189,353 chunks = tldr 7,787 docs + Python-Doc 557 + PowerShell-docs 483
+  on top of the previous 775. The 60-test suite passes on `D:\Dev\Python\python.exe`.
 
 ### 6.4 PR 1 measurement gate (drives PR 2)
 
 - **bge token lengths after the cap** (165-chunk sample, bge's own GGUF tokenizer):
   p50 256, p90 307, p99 399, max 412; **0 of 165 chunks exceed 512 tokens** (was 30/165,
-  18.2 %, before the cap).
+  18.2 %, before the cap). The sample was 150 random chunks plus the 15 longest by
+  character on the 152,786-chunk index, so it is not proof that every dense chunk fits;
+  PR 2 keeps a defensive split/truncate guard.
 - **Lexical benchmark** (final, table in 6.2): the shipped `porter` AND→OR-backfill builder
   leads on hit@1 (12/14 vs 10/14 old) and MRR@5 (0.893 vs 0.792) and matches or beats the old
   builder on every other column except hit@5 (13/14 vs 13/14 tie) and the 14th query; see 6.2.
+- **Paraphrase benchmark** (new, table in 6.2): all five lexical builders score 0/10 at
+  hit@10 (MRR@5 0.000) on the 10-query set; the shipped builder finds 1 of the 10 targets in
+  its top 50. This is the bar hybrid search has to clear.
 
 ## 7. PR 2 plan (gated)
 
 1. 100 k-row USB spike: insert 100 k synthetic chunks and embed them on the real exFAT
    drive with `llama-server --embeddings` (loopback only); record scan and embed
-   throughput. The chunk cap means no token-overflow split is expected (max 412 bge tokens
-   measured on a 165-chunk sample).
+   throughput. Size the spike from the 189,353-chunk index (152,786 before the Dev
+   references; +36,567 chunks, +24 %).
 2. Design the vector storage from those numbers (dimension 384, float16/float32, table
    layout, same SQLite file or a sidecar) — not before.
 3. Implement: `ai-embed-model` pin (`bge-small-en-v1.5-f16.gguf`, 67 MB, MIT; sha256
    `f0b2fef971e8366438bfd2d9aefea1b0115919389448806d290237f638bae999`), `--embed`
-   (assert **0 token-overflow failures**), `search_docs(mode=hybrid)` with RRF,
-   `--stats` embedding coverage, lexical fallback when the model is absent, and the
-   on-request agentic tool loop (`ask_docs.py --tools`, `llama-server --jinja`).
-4. Check: the same fixed 14-query benchmark (`benchmark.py`) run in lexical (all five rows)
-   and hybrid modes — hybrid must beat lexical on the paraphrase subset, every query within
-   a latency ceiling set from the spike, and 0 chunks over the token limit; lexical still
-   works with the model renamed away.
+   (keep a defensive split/truncate guard for dense text over the token limit and report
+   the overflow count; target 0), `search_docs(mode=hybrid)` with RRF, `--stats` embedding
+   coverage, lexical fallback when the model is absent, and the on-request agentic tool
+   loop (`ask_docs.py --tools`, `llama-server --jinja`).
+4. Check: `benchmark.py` in both sets and both modes — hybrid must beat the lexical
+   baseline on the 10-query paraphrase set (all five lexical builders are 0/10 at hit@10)
+   while the 14-query lexical set stays at or above 12/14 hit@1, 13/14 hit@5 and 0.893
+   MRR@5; every query within a latency ceiling set from the spike, 0 chunks over the
+   token limit / 0 embed overflows; lexical still works with the model renamed away.
 
 ## 8. Verification
 
@@ -300,15 +340,23 @@ $env:EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
 C:\Python314\python.exe -m unittest discover -s C:\projects\EmergenC\content\Dev\Reference\rag\tests -v
 ```
 
-The same suite passed on the drive's portable Python 3.15.3 in the Task 0 spike.
+The same suite passed on the drive's portable Python 3.15.3 (60 tests, ~20 s) after the Dev
+tools were extracted to `D:\Dev\Python\python.exe` (2026-12-29).
 
-Lexical benchmark (build a scratch FTS pair and run the five builders):
+Benchmark (build a scratch FTS pair, then run the lexical and paraphrase sets):
 
 ```powershell
 $env:EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
 C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index D:\Dev\Reference\rag\docs-index.sqlite --make-bench --bench C:\rag-bench\bench.sqlite
 C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index C:\rag-bench\bench.sqlite
+C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index C:\rag-bench\bench.sqlite --set paraphrase --verify-paraphrase
 ```
+
+`--set lexical|paraphrase|all` selects the query set (default `all`; the marker
+`== lexical set (14 queries) ==` / `== paraphrase set (10 queries) ==` heads each table).
+Against a real `docs-index.sqlite` the script exits 2 with a message to build the scratch
+pair first (the `u61_bench` / `porter_bench` FTS tables are the benchmark's controlled
+tokenizer comparison).
 
 Drive smoke:
 
