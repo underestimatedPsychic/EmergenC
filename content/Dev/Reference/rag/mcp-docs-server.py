@@ -259,7 +259,7 @@ def call_tool(name, arguments, index_path=None, drive_root=None):
     if name == "list_zims":
         zims = docsindex.list_zims(drive_root=drive_root, index_path=index_path)
         if not zims:
-            return "No ZIM archives registered yet."
+            return "No ZIM archives registered yet.", False
         lines = []
         for zim in zims:
             state = "indexed" if zim["has_index"] else "no index (PDF shelf)"

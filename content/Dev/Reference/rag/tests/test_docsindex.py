@@ -211,6 +211,10 @@ def make_corpus(root: Path):
         "# Torque\n\nWheel nut torque spec is 120 newton metres for the trailer wheel.\n",
         encoding="utf-8",
     )
+    (root / "Docs" / "orchard.md").write_text(
+        "# Orchard\n\nThe orchard is irrigated with river water only.\n",
+        encoding="utf-8",
+    )
     build_epub(
         root / "Docs" / "Books" / "Prepper collection six" / "Sourdough.epub",
         "Sourdough Guide",
@@ -301,6 +305,39 @@ class TestExtractors(unittest.TestCase):
         finally:
             shutil.rmtree(temp, ignore_errors=True)
 
+class TestChunkCap(unittest.TestCase):
+    def test_split_oversize_caps_word_and_unbroken_blocks(self):
+        cap = docsindex.MAX_CHUNK_CHARS
+        spaced = "word " * 2000
+        pieces = docsindex.split_oversize(spaced)
+        self.assertGreater(len(pieces), 3)
+        self.assertTrue(all(len(p) <= cap for p in pieces), [len(p) for p in pieces])
+        unbroken = "x" * (cap * 3 + 17)
+        pieces = docsindex.split_oversize(unbroken)
+        self.assertEqual("".join(pieces), unbroken)
+        self.assertTrue(all(len(p) <= cap for p in pieces), [len(p) for p in pieces])
+
+    def test_chunk_document_never_exceeds_cap(self):
+        cap = docsindex.MAX_CHUNK_CHARS
+        text = ("## Heading\n\n" + ("alpha beta gamma " * 800) + "\n\n"
+                + ("noSpace" * 4000) + "\n\n" + "tail line")
+        chunks = docsindex.chunk_document(text)
+        self.assertTrue(chunks)
+        self.assertTrue(all(len(body) <= cap for _heading, body in chunks),
+                        [len(body) for _h, body in chunks if len(body) > cap])
+        # the unbroken block still produced text rather than being dropped
+        joined = " ".join(body for _h, body in chunks)
+        self.assertIn("noSpace", joined)
+
+    def test_long_single_line_from_html_is_split(self):
+        markup = "<html><body><p>" + ("lorem ipsum dolor sit amet " * 400) + "</p></body></html>"
+        text = docsindex.html_to_text(markup)
+        chunks = docsindex.chunk_document(text)
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(body) <= docsindex.MAX_CHUNK_CHARS for _h, body in chunks))
+
+
+class TestExtractorMisc(unittest.TestCase):
     def test_mobi_encrypted_is_an_error(self):
         temp = tempfile.mkdtemp(prefix="mobi-")
         try:
@@ -563,6 +600,29 @@ class TestQueryBuilding(BaseIndexCase):
         self.assertEqual(docsindex.search("", index_path=self.index), [])
         self.assertEqual(docsindex.search("   ...  ", index_path=self.index), [])
 
+    def test_auto_mode_backfills_or_after_and(self):
+        self.update()
+        # "chlorine water" has an AND hit (Water.html) and an OR-only hit (orchard.md);
+        # the AND hit comes first and the partial match still fills the list.
+        hits = docsindex.search("chlorine water", index_path=self.index, limit=8)
+        and_hits = [h for h in hits if h["match_mode"] == "and"]
+        or_hits = [h for h in hits if h["match_mode"] == "or"]
+        self.assertTrue(and_hits)
+        self.assertTrue(any(h["path"] == "Docs/orchard.md" for h in or_hits),
+                        [(h["path"], h["match_mode"]) for h in hits])
+        self.assertTrue(all(h["path"] != "Docs/orchard.md" for h in and_hits))
+        self.assertEqual(hits[0]["match_mode"], "and")
+
+    def test_single_mode_and_and_or(self):
+        self.update()
+        only_and = docsindex.search("chlorine water", index_path=self.index, mode="and")
+        only_or = docsindex.search("chlorine water", index_path=self.index, mode="or")
+        self.assertTrue(only_and)
+        self.assertTrue(all(h["match_mode"] == "and" for h in only_and))
+        self.assertTrue(only_or)
+        self.assertTrue(all(h["match_mode"] == "or" for h in only_or))
+        self.assertGreater(len(only_or), len(only_and))
+
 
 class TestReadDocAndPaths(BaseIndexCase):
     def test_read_doc_indexed_and_windowed(self):
@@ -667,7 +727,14 @@ class TestAskDocsMechanics(BaseIndexCase):
         self.assertEqual(len(kept), 1)
         self.assertLess(len(prompt), 600 * 4)
 
-    def test_reuses_healthy_server_and_parses_answer(self):
+    def test_prompt_has_quoted_citation_example(self):
+        self.assertIn("Example:", self.ask.SYSTEM_RULES)
+        self.assertIn('"two drops per litre"', self.ask.SYSTEM_RULES)
+        sources = [{"n": 1, "path": "a", "title": "", "heading": "", "page": None, "text": "x"}]
+        prompt, _kept = self.ask.build_prompt("q?", sources)
+        self.assertIn('Example:', prompt)
+
+    def test_reuses_confirmed_llama_server_and_parses_answer(self):
         import json
         import threading
         from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -677,7 +744,15 @@ class TestAskDocsMechanics(BaseIndexCase):
                 pass
 
             def do_GET(self):
-                if self.path == "/health":
+                if self.path == "/v1/models":
+                    body = json.dumps({"object": "list",
+                                       "data": [{"id": "local-model", "object": "model"}]}).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                elif self.path == "/health":
                     body = b'{"status":"ok"}'
                     self.send_response(200)
                     self.send_header("Content-Length", str(len(body)))
@@ -703,6 +778,8 @@ class TestAskDocsMechanics(BaseIndexCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
+            self.assertTrue(self.ask.is_live_llama_server(port))
+            self.assertEqual(self.ask.resolve_port(port), (port, "reused"))
             state = self.ask.ensure_server(port, Path("missing-server.exe"), Path("missing.gguf"),
                                            ctx=2048)
             self.assertEqual(state, "reused")
@@ -711,6 +788,46 @@ class TestAskDocsMechanics(BaseIndexCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_health_only_server_is_not_reused(self):
+        import json
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                if self.path == "/health":
+                    self.send_response(200)
+                    self.send_header("Content-Length", "2")
+                    self.end_headers()
+                    self.wfile.write(b"{}")
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            self.assertEqual(self.ask.llama_server_models(port), [])
+            self.assertFalse(self.ask.is_live_llama_server(port))
+            # an explicit port held by a non-llama server is refused, never reused
+            with self.assertRaises(RuntimeError):
+                self.ask.resolve_port(port)
+            with self.assertRaises(RuntimeError):
+                self.ask.resolve_port(port, reuse_server=True)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_find_free_port_is_bindable(self):
+        port = self.ask.find_free_port()
+        self.assertGreater(port, 0)
+        self.assertTrue(self.ask.port_is_free(port))
 
     def test_stop_active_child_reaps_process(self):
         import subprocess
@@ -779,6 +896,47 @@ class TestCitationCheck(unittest.TestCase):
         answer = 'Boil first [1]: "for at least one minute ... then cool it - before drinking".'
         issues = self.ask.check_answer(answer, sources)
         self.assertEqual(issues, [])
+
+
+class TestMcpServerTools(BaseIndexCase):
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+
+        path = RAG_DIR / "mcp-docs-server.py"
+        spec = importlib.util.spec_from_file_location("mcp_docs_server_under_test", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        cls.mod = module
+
+    def test_list_zims_empty_returns_text_tuple(self):
+        empty_root = Path(self.temp) / "empty-drive"
+        empty_root.mkdir()
+        text, is_error = self.mod.call_tool(
+            "list_zims", {}, index_path=Path(self.temp) / "missing.sqlite", drive_root=empty_root)
+        self.assertEqual(text, "No ZIM archives registered yet.")
+        self.assertIs(is_error, False)
+
+    def test_drive_root_reaches_search_zim_and_read_zim_article(self):
+        self.update()
+        text, is_error = self.mod.call_tool(
+            "search_zim", {"query": "solar"}, index_path=self.index, drive_root=self.root)
+        self.assertFalse(is_error)
+        self.assertIn("Kiwix/indexed.zim", text)
+        text, is_error = self.mod.call_tool(
+            "read_zim_article", {"zim": "Kiwix/indexed.zim", "path": "solar"},
+            index_path=self.index, drive_root=self.root)
+        self.assertFalse(is_error)
+        self.assertIn("Solar still", text)
+
+    def test_handle_message_passes_drive_root(self):
+        self.update()
+        response = self.mod.handle_message(
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+             "params": {"name": "list_zims", "arguments": {}}},
+            index_path=self.index, drive_root=self.root)
+        payload = response["result"]["content"][0]["text"]
+        self.assertIn("Kiwix/indexed.zim", payload)
 
 
 if __name__ == "__main__":

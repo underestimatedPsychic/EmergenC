@@ -1772,7 +1772,7 @@
       "version": "2.0.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/mcp-docs-server.py",
-      "sha256": "4e50454b88873c669b5a5c523a356008be68e749c1eb4b7867cc0be29c21473a",
+      "sha256": "eecfc4a30b7946817de77e24cb69d3f8f321940eebcc6590dffc2241fa8cb622",
       "sizeMb": 0.0189,
       "license": "CC0-1.0",
       "status": "repo"
@@ -1820,8 +1820,8 @@
       "version": "2.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/README.md",
-      "sha256": "c7ab0f78b70e7a5ac9fb04e4ab9a6ea0ff503412064acb51a272e37e6b6e9ee2",
-      "sizeMb": 0.0089,
+      "sha256": "f2b9a193cab798a3f19b51119c028a522d6c3f63f69c3a2e5fb7e1d0d7640914",
+      "sizeMb": 0.0099,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1832,8 +1832,8 @@
       "version": "3.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/docsindex.py",
-      "sha256": "349fe6b444aeb4133ac55943c970c99a88d4aa3ffc149002fcf66b2f764b34dc",
-      "sizeMb": 0.0577,
+      "sha256": "fa86908b18ffd41c5a6f25190108b22ee63177e1a75106bc68a52942c388ffd1",
+      "sizeMb": 0.0603,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1844,8 +1844,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/ask_docs.py",
-      "sha256": "549fd897eaf2ebcadcc9b9ef2e4e7cff9164e91016e100ab2d8f3b108d68fe72",
-      "sizeMb": 0.0201,
+      "sha256": "792848ce557e29d0a08d2d200f79a0e3bbf798a97c53148c3f84c6ad3a10a028",
+      "sizeMb": 0.0243,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1880,8 +1880,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/tests/test_docsindex.py",
-      "sha256": "1813fbe77acac6351aab01675f476070794062cf3f2f37bda0235f6155b12378",
-      "sizeMb": 0.0325,
+      "sha256": "b5841a7df2cf3072ec029e33ebbfbdf70ad479a6d2716dbd4708e9dc3dda4a8c",
+      "sizeMb": 0.0397,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1892,8 +1892,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/AI/Extract-LlamaCpp.cmd",
-      "sha256": "48e22c33f68dffd38fc62eafc72793f54524024ad13cab78cf17eb724427d471",
-      "sizeMb": 0.0018,
+      "sha256": "dac78e8d5451d6f87fad6fba8dbc4f465e9d67c4c395e1238b5b37fb1c0df86c",
+      "sizeMb": 0.0019,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1930,6 +1930,18 @@
       "stripRoot": true,
       "sharedTarget": true,
       "notes": "pypdf 7.4.2 wheel (pure Python). Unpacked into Dev/Reference/rag/vendor next to libzim; extracts PDF page text for the docs index (page numbers recorded for citations)."
+    },
+    {
+      "id": "dev-rag-benchmark",
+      "folder": "Dev/Reference/rag",
+      "fileName": "benchmark.py",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Dev/Reference/rag/benchmark.py",
+      "sha256": "c510cccb86ad886164d8297c292bdd24580c8063324eccb12f0399d531ff03bf",
+      "sizeMb": 0.0103,
+      "license": "CC0-1.0",
+      "status": "repo"
     },
     {
       "id": "printing-openscad",
@@ -3501,8 +3513,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/AI/README.html",
-      "sha256": "e3fb0ed053b717289a0a8cf11b30759d32e740dbff00c8a74dc282f022925d6e",
-      "sizeMb": 0.01,
+      "sha256": "0672b426c785d1139a5e8a8c331fb14e2a7802278bf2a579cae31146135ee421",
+      "sizeMb": 0.0102,
       "license": "CC0-1.0",
       "status": "repo"
     },

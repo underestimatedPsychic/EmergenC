@@ -78,9 +78,18 @@ extra tools.
 | `read_zim_article` | `zim`, `path`, `max_chars` | One ZIM article as plain text |
 | `list_zims` | none | The ZIM archives and whether each carries a search index |
 
-Queries strip common English stopwords and AND the remaining terms; when AND
-finds nothing the same terms are retried OR-ed. That keeps a natural-language
-question from being flooded by stopword hits.
+Queries strip common English stopwords and search with the `porter` tokenizer.
+`mode="auto"` (the default) returns the AND matches first and then backfills with
+the OR matches up to `limit`, skipping chunk ids already returned — so one
+exact-term hit never hides the higher-scoring partial matches.
+`mode="and"` / `mode="or"` runs a single query. Chunks are capped at 1,300
+characters (word or hard split), so no unbroken block can produce a huge chunk.
+
+A fixed 14-query benchmark (`benchmark.py`) compares the old `unicode61` OR
+builder, stopword-stripped `porter` OR and the shipped `porter` AND→OR backfill;
+the shipped builder leads on hit@1 and MRR. Run
+`python benchmark.py --index <docs-index.sqlite> --make-bench --bench <scratch.sqlite>`
+then `python benchmark.py --index <scratch.sqlite>`.
 
 ## Asking the local model — `ask_docs.py`
 
@@ -99,11 +108,15 @@ python ..\Reference\rag\ask_docs.py --gpu "What does the iFixit guide say about 
    claim as `[n]` and quote the supporting words. Excerpts are dropped from the
    lowest rank until the prompt fits `--ctx` (default 8192, reserve
    `--answer-tokens` 512).
-3. **Answer.** A healthy `llama-server` on `--port 8080` is reused; otherwise the
-   drive's build is started (`AI\llama.cpp\cpu\llama-server.exe` by default,
-   `--gpu` uses `cuda\` and `-ngl 99`) and stopped again on exit, Ctrl-C and
-   kill of the wrapper — no orphaned server is left behind (`--keep-server`
-   opts out).
+3. **Answer.** By default a free loopback port is picked and the drive's build is
+   started (`AI\llama.cpp\cpu\llama-server.exe`, or `cuda\llama-server.exe` with
+   `-ngl 99` and the Gemma 12B model for `--gpu`) and stopped again on exit,
+   Ctrl-C and kill of the wrapper — no orphaned server (`--keep-server` opts
+   out). An existing server is reused only when `GET /v1/models` confirms a live
+   llama-server (probe port 8080, or an explicit `--port`), or when
+   `--reuse-server` requires one; a port held by any other process is never
+   mistaken for llama-server. Startup waits up to `--startup-timeout 600` s
+   because the 6.8 GB Gemma model loads from the USB drive in ~2 minutes.
 4. **Verify.** The `Sources` block comes from the retrieved excerpts, never
    from the model's text. The check flags an `[n]` that is not a retrieved
    source, an answer with no citation (`NO_SOURCE_FOUND` is the only accepted

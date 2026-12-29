@@ -10,9 +10,12 @@ Flow (deterministic retrieve -> prompt -> answer -> verify):
    ``--per-doc``, ``--zim-per-zim``, ``--zim-max``).
 2. Prompt: the excerpts are numbered ``[1..N]``; the model must cite every
    claim as ``[n]`` and quote the supporting words.
-3. Answer: ``llama-server`` is reused when a healthy server answers on the
-   port, otherwise the drive's build is started for the question and stopped
-   again on exit, on Ctrl-C, and on kill of the wrapper (no orphan children).
+3. Answer: by default a free loopback port is chosen and the drive's build is
+   started for the question, then stopped again on exit, on Ctrl-C, and on kill
+   of the wrapper (no orphan children).  An existing server is only reused when
+   ``--reuse-server`` asks for it (or an explicit ``--port`` names it) and
+   ``/v1/models`` confirms a live llama-server there; a port held by anything
+   else is never mistaken for one.
 4. Verify: the Sources block is built from the retrieved excerpts (never from
    the model's text); every ``[n]`` must be a retrieved source, every citation
    must have a quote in its sentence, and a quote of >= 20 characters must be
@@ -34,6 +37,7 @@ import json
 import os
 import re
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -61,7 +65,11 @@ SYSTEM_RULES = (
     "4. If the excerpts do not answer the question, reply with exactly "
     + NO_SOURCE_SENTINEL
     + " and nothing else.\n"
+    'Example: Two drops per litre are enough for clear water [2]: "two drops per litre".\n'
 )
+
+DEFAULT_PROBE_PORT = 8080
+DEFAULT_MODEL_ID = "local-model"
 
 DEFAULT_SQL_CHUNKS = 8
 DEFAULT_SQL_DOCS = 4
@@ -289,6 +297,75 @@ def server_health(port, timeout=2.0):
         return False
 
 
+def llama_server_models(port, timeout=2.0):
+    """Return the model ids reported by /v1/models, or [] when this is not a llama-server."""
+    url = "http://127.0.0.1:%d/v1/models" % int(port)
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8", "replace"))
+    except Exception:
+        return []
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, list):
+        return []
+    models = []
+    for item in data:
+        if isinstance(item, dict) and item.get("id"):
+            models.append(str(item["id"]))
+    return models
+
+
+def is_live_llama_server(port):
+    return bool(llama_server_models(port))
+
+
+def port_is_free(port, host="127.0.0.1"):
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        sock.bind((host, int(port)))
+        return True
+    except OSError:
+        return False
+    finally:
+        sock.close()
+
+
+def find_free_port(host="127.0.0.1"):
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        sock.bind((host, 0))
+        return int(sock.getsockname()[1])
+    finally:
+        sock.close()
+
+
+def resolve_port(requested_port=None, reuse_server=False):
+    """Pick the llama-server port: (port, 'reused' | 'start').
+
+    Default: reuse an existing server on 8080 only when /v1/models confirms a live
+    llama-server there; otherwise pick a free loopback port and start our own.
+    An explicit --port is reused only if /v1/models confirms it, refused if something
+    else holds it, and started on otherwise.  --reuse-server requires a live server.
+    """
+    if requested_port is not None:
+        if is_live_llama_server(requested_port):
+            return int(requested_port), "reused"
+        if reuse_server:
+            raise RuntimeError("no live llama-server answers /v1/models on port %d"
+                               % int(requested_port))
+        if not port_is_free(requested_port):
+            raise RuntimeError(
+                "port %d is in use by something that is not a llama-server; "
+                "omit --port to pick a free loopback port" % int(requested_port))
+        return int(requested_port), "start"
+    if is_live_llama_server(DEFAULT_PROBE_PORT):
+        return int(DEFAULT_PROBE_PORT), "reused"
+    if reuse_server:
+        raise RuntimeError("no live llama-server answers /v1/models on port %d"
+                           % DEFAULT_PROBE_PORT)
+    return find_free_port(), "start"
+
+
 def stop_active_child():
     global _ACTIVE_CHILD
     child = _ACTIVE_CHILD
@@ -356,12 +433,14 @@ def find_model(drive_root, model=None, gpu=False):
     return candidate if candidate.is_file() else None
 
 
-def ensure_server(port, server_path, model_path, ctx, gpu=False, startup_timeout=120,
-                  alias="local-model"):
-    """Reuse a healthy server on the port; otherwise start the drive's build."""
+def ensure_server(port, server_path, model_path, ctx, gpu=False, startup_timeout=600,
+                  alias=DEFAULT_MODEL_ID, allow_reuse=True):
+    """Start the drive's llama-server on `port`; reuse only a confirmed live llama-server."""
     global _ACTIVE_CHILD
-    if server_health(port):
+    if allow_reuse and is_live_llama_server(port):
         return "reused"
+    if not port_is_free(port):
+        raise RuntimeError("port %d is already in use" % int(port))
     command = [
         str(server_path), "-m", str(model_path), "--host", "127.0.0.1", "--port", str(int(port)),
         "-c", str(int(ctx)), "--alias", alias,
@@ -384,13 +463,15 @@ def ensure_server(port, server_path, model_path, ctx, gpu=False, startup_timeout
             return "started"
         time.sleep(0.5)
     stop_active_child()
-    raise RuntimeError("llama-server did not become healthy within %d s" % int(startup_timeout))
+    raise RuntimeError("llama-server did not become healthy within %d s "
+                       "(try a larger --startup-timeout)" % int(startup_timeout))
 
 
-def chat_completion(port, prompt, max_tokens=DEFAULT_ANSWER_TOKENS, timeout=900):
+def chat_completion(port, prompt, max_tokens=DEFAULT_ANSWER_TOKENS, timeout=900,
+                    model=DEFAULT_MODEL_ID):
     url = "http://127.0.0.1:%d/v1/chat/completions" % int(port)
     payload = {
-        "model": "local-model",
+        "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": int(max_tokens),
         "temperature": 0.1,
@@ -434,7 +515,12 @@ def build_parser():
     parser.add_argument("--model", help="GGUF path or file name under AI/models")
     parser.add_argument("--gpu", action="store_true", help="use the CUDA build with -ngl 99 "
                                                             "and the GPU model by default")
-    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--port", type=int, default=None,
+                        help="loopback port for llama-server (default: reuse a live llama-server "
+                             "on 8080 if /v1/models confirms one, otherwise pick a free port)")
+    parser.add_argument("--reuse-server", action="store_true",
+                        help="require an existing live llama-server (checked via /v1/models) "
+                             "instead of starting one")
     parser.add_argument("--ctx", type=int, default=DEFAULT_CTX)
     parser.add_argument("--answer-tokens", type=int, default=DEFAULT_ANSWER_TOKENS)
     parser.add_argument("--sql-chunks", type=int, default=DEFAULT_SQL_CHUNKS)
@@ -449,7 +535,9 @@ def build_parser():
                         help="print the retrieved sources and exit (no model call)")
     parser.add_argument("--keep-server", action="store_true",
                         help="leave a server started by this wrapper running")
-    parser.add_argument("--startup-timeout", type=int, default=120)
+    parser.add_argument("--startup-timeout", type=int, default=600,
+                        help="seconds to wait for llama-server /health (the 6.8 GB Gemma model "
+                             "takes ~2-5 min to load from the USB drive)")
     parser.add_argument("--timeout", type=int, default=900)
     return parser
 
@@ -508,12 +596,24 @@ def main(argv=None):
 
     _install_signal_handlers()
     try:
-        state = ensure_server(args.port, server, model, args.ctx, gpu=args.gpu,
-                              startup_timeout=args.startup_timeout)
-        if state == "started":
-            print("Started llama-server from %s" % server, file=sys.stderr)
-        answer = chat_completion(args.port, prompt, max_tokens=args.answer_tokens,
-                                 timeout=args.timeout)
+        port, plan = resolve_port(args.port, args.reuse_server)
+        model_id = DEFAULT_MODEL_ID
+        if plan == "reused":
+            models = llama_server_models(port)
+            model_id = models[0] if models else DEFAULT_MODEL_ID
+            print("Reusing llama-server on port %d (model %s)" % (port, model_id), file=sys.stderr)
+        else:
+            state = ensure_server(port, server, model, args.ctx, gpu=args.gpu,
+                                  startup_timeout=args.startup_timeout)
+            if state == "reused":
+                models = llama_server_models(port)
+                model_id = models[0] if models else DEFAULT_MODEL_ID
+                print("Reusing llama-server on port %d (model %s)" % (port, model_id),
+                      file=sys.stderr)
+            else:
+                print("Started llama-server on port %d from %s" % (port, server), file=sys.stderr)
+        answer = chat_completion(port, prompt, max_tokens=args.answer_tokens,
+                                 timeout=args.timeout, model=model_id)
     except (urllib.error.URLError, RuntimeError, OSError) as exc:
         print("llama-server failed: %s" % exc, file=sys.stderr)
         return 3

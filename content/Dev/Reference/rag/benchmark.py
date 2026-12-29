@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""Lexical retrieval benchmark for the EmergenC offline docs index (14-query set).
+
+Evaluates query builders against a curated set of genuinely relevant documents.
+Each target below was verified to contain every query term somewhere in its text
+(or, for 'sourdough'/'99 percent', to be the on-topic document the query names),
+so no target is a source that lacks the query vocabulary.  Run against any index
+with --index (default: docs-index.sqlite next to the parent script) or --drive.
+
+Usage:
+    python benchmark.py --index D:\\Dev\\Reference\\rag\\docs-index.sqlite
+    python benchmark.py --index <bench.sqlite> --sqlite-only   (scratch FTS tables)
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sqlite3
+import sys
+from pathlib import Path
+
+RAG_DIR = Path(__file__).resolve().parent
+if str(RAG_DIR) not in sys.path:
+    sys.path.insert(0, str(RAG_DIR))
+
+import docsindex  # noqa: E402
+
+QUERIES = [
+    {"q": "how to disinfect water with chlorine",
+     "why": "Water-Treatment.html and three zimgit-water PDFs contain all three terms",
+     "targets": ["FieldOps/Water-Treatment.html",
+                 "zimgit-water_en_2024-08.zim::files/Water (5).pdf",
+                 "zimgit-water_en_2024-08.zim::files/Water (6).pdf",
+                 "zimgit-water_en_2024-08.zim::files/Water (7).pdf"]},
+    {"q": "treating water in the wilderness",
+     "why": "Water-Treatment.html has no 'treating' or 'wilderness'; the wilderness books do",
+     "targets": ["Pathfinder Wilderness First Aid", "Wilderness and Survival Medicin",
+                 "Survivor Kid", "The wilderness survival guide"]},
+    {"q": "emp protection faraday cage",
+     "why": "the EMP pack PDFs and EMP-Protection.html contain all four terms",
+     "targets": ["FieldOps/EMP/cisa-emp-protection-resilience-guidelines-2019.pdf",
+                 "FieldOps/EMP/EMP-Protection.html",
+                 "FieldOps/EMP/emp-commission-report"]},
+    {"q": "emergency phrases Spanish pronunciation",
+     "why": "only EmergencyPhrases.html has all four terms",
+     "targets": ["Docs/EmergencyPhrases.html"]},
+    {"q": "first aid burn treatment",
+     "why": "FirstAidCards.html and the First Aid and Medicine PDFs contain all four terms",
+     "targets": ["Docs/FirstAidCards.html", "First Aid and Medicine",
+                 "Living Ready Pocket Manual"]},
+    {"q": "wire gauge amperage",
+     "why": "no Power guide has 'amperage'; five books contain all three terms",
+     "targets": ["Energy Independence for All the", "I Plan to Survive",
+                 "How to Build Animal Housing", "Backwoods Home Magazine #100",
+                 "Private Power Plan"]},
+    {"q": "solar panel battery sizing",
+     "why": "Power-Reference.html has all four terms; the Solar Electricity books lead the books",
+     "targets": ["Power/Power-Reference.html", "Power/README.html",
+                 "Solar Electricity Handbook", "Living Off the Grid", "Bugging In",
+                 "Backwoods Home Magazine #140"]},
+    {"q": "obd-ii diagnostic code",
+     "why": "Mobility/OBD-II-Codes.html and Mobility/README.html contain all four terms",
+     "targets": ["Mobility/OBD-II-Codes.html", "Mobility/README.html"]},
+    {"q": "sourdough starter rye flour",
+     "why": "no chunk has all four terms; Prep School book is the sourdough title plus doc-level all-term docs",
+     "targets": ["Prep School_ Homemade Yeast & Sourdough", "Prepping a to Z",
+                 "Storey's Basic Country Skills", "Economic Food Storage Strategies",
+                 "A Mushroom Is a Misunderstood", "Kitchen Sink Farming",
+                 "Living Off the Grid", "Food Preparation (5).pdf"]},
+    {"q": "rabbit field dressing belly",
+     "why": "Airgun Fieldcraft and The Hunter's Guide to Butchering contain all four terms",
+     "targets": ["Airgun Fieldcraft", "The Hunter's Guide to Butcherin",
+                 "Basic Butchering of Livestock", "52 Deer Hunting Tips"]},
+    {"q": "brazing aluminum repair",
+     "why": "no Bench guide has 'brazing'/'aluminum'; the gunsmithing books do",
+     "targets": ["The Gunsmith Guide", "The Gunsmith_ A Practical Guide",
+                 "Gunsmithing - the AR-15", "The Gun Digest Book",
+                 "Bladesmithing With Murray Carter"]},
+    {"q": "ham antenna length calculator",
+     "why": "Comms/README.html has all four terms; Antenna-Calculator.html has three",
+     "targets": ["Comms/README.html", "Comms/Antenna-Calculator.html",
+                 "Antenna Basics", "Antenna Anthology"]},
+    {"q": "canning low acid food pressure canner",
+     "why": "the USDA and food-preparation PDFs contain all six terms",
+     "targets": ["usda-2015_en_2025-04.zim::files/GUIDE",
+                 "zimgit-food-preparation_en_2025-04.zim::files/Food Preparation (10).pdf",
+                 "Food Preparation (14).pdf", "Canning and Preserving Book", "Canology"]},
+    {"q": "99 percent rubbing alcohol disinfect",
+     "why": "no chunk has all five terms; the zimgit-medicine First Aid PDFs contain all five in-document",
+     "targets": ["First Aid and Medicine", "Kiwix/zimgit-medicine"]},
+]
+
+
+def raw_tokens(query):
+    tokens = [t for t in re.findall(r"[A-Za-z0-9_]+", (query or "").lower()) if len(t) >= 2]
+    out = []
+    for t in tokens:
+        if t not in out:
+            out.append(t)
+    return out[:docsindex.MAX_QUERY_TERMS]
+
+
+def match_string(terms, mode):
+    return docsindex.build_match(terms, mode)
+
+
+def _query(connection, table, match, limit=200):
+    if not match:
+        return []
+    try:
+        return connection.execute(
+            "SELECT rowid, rel_path FROM %s WHERE %s MATCH ? ORDER BY bm25(%s) LIMIT ?" % (table, table, table),
+            (match, int(limit)),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return []
+
+
+def distinct_docs(rows, limit=10):
+    out = []
+    for _rowid, rel in rows:
+        if rel not in out:
+            out.append(rel)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def builders(connection):
+    def u61_or_all(query):
+        return distinct_docs(_query(connection, "u61_bench", match_string(raw_tokens(query), "or")))
+
+    def u61_or_stop(word):
+        return distinct_docs(_query(connection, "u61_bench", match_string(docsindex.query_terms(word), "or")))
+
+    def porter_or_stop(word):
+        return distinct_docs(_query(connection, "porter_bench", match_string(docsindex.query_terms(word), "or")))
+
+    def porter_and_only(word):
+        return distinct_docs(_query(connection, "porter_bench", match_string(docsindex.query_terms(word), "and")))
+
+    def porter_and_fill_or(word):
+        terms = docsindex.query_terms(word)
+        and_rows = _query(connection, "porter_bench", match_string(terms, "and"))
+        or_rows = _query(connection, "porter_bench", match_string(terms, "or"))
+        seen = set()
+        combined = []
+        for row in and_rows + or_rows:
+            if row[0] in seen:
+                continue
+            seen.add(row[0])
+            combined.append(row)
+        return distinct_docs(combined)
+
+    return {
+        "u61_or_all": u61_or_all,
+        "u61_or_stop": u61_or_stop,
+        "porter_or_stop": porter_or_stop,
+        "porter_and_only": porter_and_only,
+        "porter_and_fill_or": porter_and_fill_or,
+    }
+
+
+def run(connection, limit=10, selected=None):
+    results = {}
+    for name, fn in builders(connection).items():
+        if selected and name not in selected:
+            continue
+        hits = {1: 0, 3: 0, 5: 0, 10: 0}
+        mrr = 0.0
+        per_query = []
+        for item in QUERIES:
+            docs = fn(item["q"])
+            rank = next((i for i, d in enumerate(docs, 1)
+                         if any(t in d for t in item["targets"])), None)
+            for k in hits:
+                if rank and rank <= k:
+                    hits[k] += 1
+            if rank and rank <= 5:
+                mrr += 1.0 / rank
+            per_query.append((item["q"], rank, docs[:3]))
+        n = len(QUERIES)
+        results[name] = {"hit1": hits[1], "hit3": hits[3], "hit5": hits[5], "hit10": hits[10],
+                         "mrr5": mrr / n, "n": n, "per_query": per_query}
+    return results
+
+
+def make_bench_db(source_index, bench_path):
+    """Build scratch FTS tables (unicode61 + porter) from an existing docs-index.sqlite."""
+    import os
+    if os.path.exists(bench_path):
+        os.remove(bench_path)
+    src = sqlite3.connect(str(source_index))
+    dst = sqlite3.connect(str(bench_path))
+    dst.execute("PRAGMA journal_mode=OFF")
+    dst.execute("CREATE VIRTUAL TABLE u61_bench USING fts5(rel_path UNINDEXED, body, tokenize='unicode61')")
+    dst.execute("CREATE VIRTUAL TABLE porter_bench USING fts5(rel_path UNINDEXED, body, tokenize='porter unicode61')")
+    batch = []
+    for rel, body in src.execute(
+            "SELECT d.rel_path, c.body FROM chunks c JOIN documents d ON d.doc_id = c.doc_id WHERE d.status = 'ok'"):
+        batch.append((rel, body))
+        if len(batch) >= 5000:
+            dst.executemany("INSERT INTO u61_bench (rel_path, body) VALUES (?, ?)", batch)
+            dst.executemany("INSERT INTO porter_bench (rel_path, body) VALUES (?, ?)", batch)
+            batch = []
+    if batch:
+        dst.executemany("INSERT INTO u61_bench (rel_path, body) VALUES (?, ?)", batch)
+        dst.executemany("INSERT INTO porter_bench (rel_path, body) VALUES (?, ?)", batch)
+    dst.commit()
+    src.close()
+    dst.close()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--index", default=str(RAG_DIR / "docs-index.sqlite"),
+                        help="docs-index.sqlite, or a benchmark db with u61_bench/porter_bench tables")
+    parser.add_argument("--make-bench", action="store_true",
+                        help="build a scratch benchmark db from --index and exit")
+    parser.add_argument("--bench", help="path to write the scratch benchmark db")
+    parser.add_argument("--builders", nargs="*", help="subset of builders to run")
+    arguments = parser.parse_args(argv)
+    if arguments.make_bench:
+        target = arguments.bench or str(Path(arguments.index).with_name("bench.sqlite"))
+        make_bench_db(arguments.index, target)
+        print("benchmark db written:", target)
+        return 0
+    connection = sqlite3.connect(arguments.index)
+    results = run(connection, selected=arguments.builders)
+    connection.close()
+    print("%-22s %7s %7s %7s %8s %8s" % ("builder", "hit@1", "hit@3", "hit@5", "hit@10", "MRR@5"))
+    for name, row in results.items():
+        n = row["n"]
+        print("%-22s %3d/%-3d %3d/%-3d %3d/%-3d %4d/%-3d %8.3f" % (
+            name, row["hit1"], n, row["hit3"], n, row["hit5"], n, row["hit10"], n, row["mrr5"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

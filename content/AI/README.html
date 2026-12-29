@@ -73,7 +73,7 @@
 E:\Dev\Reference\rag\Ask-Docs.cmd "How much chlorine per litre for clear water?"
 E:\Dev\Reference\rag\Ask-Docs.cmd --gpu "What does the iFixit guide say about iPhone battery adhesive?"</pre>
   <ul>
-    <li><code>ask_docs.py</code> reuses a healthy <code>llama-server.exe</code> on port 8080, or starts the drive's CPU build (<code>llama.cpp\cpu\llama-server.exe</code>) for the question and stops it afterwards; <code>--gpu</code> uses the CUDA build with <code>-ngl 99</code> and the Gemma 12B model.</li>
+    <li><code>ask_docs.py</code> starts the drive's build on a free loopback port (<code>llama.cpp\cpu\llama-server.exe</code>) for the question and stops it afterwards; <code>--gpu</code> uses the CUDA build with <code>-ngl 99</code> and the Gemma 12B model. An existing server is reused only when <code>/v1/models</code> confirms a live llama-server (or with <code>--reuse-server</code>). Gemma loads from the drive in about two minutes; startup waits up to 600 s.</li>
     <li>The answer must cite excerpts as <code>[n]</code> and quote the supporting words. The wrapper flags an <code>[n]</code> that is not a retrieved source, an answer with no citation (only <code>NO_SOURCE_FOUND</code> is accepted uncited) and any quote that is not found in the cited chunk.</li>
     <li><code>--sources-only "query"</code> prints what would be retrieved without calling the model.</li>
     <li>Details, budgets and limits: <code>Dev\Reference\rag\README.md</code> and <code>docs/offline-rag.md</code>.</li>

@@ -35,7 +35,7 @@ from pathlib import Path
 
 SERVER_NAME = "emergenc-docs"
 SCHEMA_VERSION = "3"
-EXTRACTOR_VERSION = "3.0"
+EXTRACTOR_VERSION = "3.1"
 
 RAG_DIR = Path(__file__).resolve().parent
 REFERENCE_ROOT = RAG_DIR.parent
@@ -56,7 +56,11 @@ DOC_EXTENSIONS = TEXT_EXTENSIONS | BINARY_EXTENSIONS
 HTML_EXTENSIONS = {".html", ".htm"}
 MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024
 MAX_BINARY_FILE_BYTES = 512 * 1024 * 1024
-MAX_CHUNK_CHARS = 1800
+# Hard cap for one chunk body.  Measured on the drive index (2026-12-29): chunks built at
+# 1800 chars had p50 1850, p90 2178, max 25,620 chars, and 18.2 % of a sample exceeded the
+# 512-token limit of bge-small-en-v1.5 (p50 436, p90 673, max 5,453 tokens).  Splitting to
+# 1300 chars with a word/hard fallback keeps every chunk under the cap.
+MAX_CHUNK_CHARS = 1300
 MAX_READ_CHARS = 20000
 ZIM_PDF_CORPUS = "ZIM-PDF"
 ZIM_WALK_SKIP_DIRS = {"Dev", ".git", "payload", "Vault", "System Volume Information"}
@@ -263,8 +267,48 @@ def html_to_text(markup):
     return text.strip()
 
 
+def split_oversize(text, cap=None):
+    """Split a text block into pieces of at most `cap` characters.
+
+    Tries a newline boundary in the second half of the window, then a space or hyphen
+    boundary, and falls back to a hard cut at `cap` for unbroken blocks.
+    """
+    cap = int(cap or MAX_CHUNK_CHARS)
+    text = text.strip("\n")
+    if len(text) <= cap:
+        return [text] if text.strip() else []
+    pieces = []
+    start = 0
+    length = len(text)
+    while start < length:
+        while start < length and text[start] in " \t\r\n":
+            start += 1
+        if start >= length:
+            break
+        end = min(start + cap, length)
+        if end < length:
+            window = text[start:end]
+            cut = window.rfind("\n")
+            if cut < cap // 2:
+                cut = max(window.rfind(" "), window.rfind("\t"), window.rfind("-"))
+            if cut >= cap // 2:
+                end = start + cut
+        piece = text[start:end].strip()
+        if piece:
+            pieces.append(piece)
+        if end <= start:
+            end = start + cap
+        start = end
+    return pieces
+
+
 def chunk_document(text):
-    """Split a document into (heading, body) chunks on markdown/rst headings."""
+    """Split a document into (heading, body) chunks on markdown/rst headings.
+
+    Every emitted chunk body is at most MAX_CHUNK_CHARS characters: a line is added only
+    while it fits, and an over-long line (or unbroken block) is split at a word boundary
+    or hard cut by split_oversize.
+    """
     lines = text.splitlines()
     chunks = []
     title = ""
@@ -275,9 +319,19 @@ def chunk_document(text):
         nonlocal buffer, size
         body = "\n".join(buffer).strip()
         if body:
-            chunks.append((title, body))
+            for piece in split_oversize(body):
+                chunks.append((title, piece))
         buffer = []
         size = 0
+
+    def append_line(raw):
+        nonlocal size
+        if buffer and size + len(raw) + 1 > MAX_CHUNK_CHARS:
+            flush()
+        buffer.append(raw)
+        size += len(raw) + 1
+        if size >= MAX_CHUNK_CHARS:
+            flush()
 
     index = 0
     in_fence = False
@@ -286,8 +340,7 @@ def chunk_document(text):
         stripped = raw.strip()
         if stripped.startswith("```") or stripped.startswith("~~~"):
             in_fence = not in_fence
-            buffer.append(raw)
-            size += len(raw) + 1
+            append_line(raw)
             index += 1
             continue
         match = MD_HEADING_RE.match(raw)
@@ -310,10 +363,7 @@ def chunk_document(text):
             index += 2
             continue
 
-        buffer.append(raw)
-        size += len(raw) + 1
-        if size >= MAX_CHUNK_CHARS:
-            flush()
+        append_line(raw)
         index += 1
 
     flush()
@@ -932,7 +982,8 @@ def _zim_pdf_chunks(archive):
 def _update_zims(connection, drive_root: Path, stats, include_pdf=True):
     libzim = load_libzim()
     zims = discover_zims(drive_root)
-    force = _meta_value(connection, "zim_scan_version") != ZIM_SCAN_VERSION
+    force = (_meta_value(connection, "zim_scan_version") != ZIM_SCAN_VERSION
+             or _meta_value(connection, "extractor_version") != EXTRACTOR_VERSION)
     seen = set()
     for rel_path, path in zims:
         seen.add(rel_path)
@@ -1135,6 +1186,7 @@ def _update_index_locked(drive_root=None, index_path=None, include_zim=True, inc
             stats["documents"] = total_docs
             stats["chunks"] = total_chunks
             _set_meta(connection, "last_scan_ended", time.strftime("%Y-%m-%dT%H:%M:%S"))
+            _set_meta(connection, "extractor_version", EXTRACTOR_VERSION)
             connection.execute("COMMIT")
         except Exception:
             connection.execute("ROLLBACK")
@@ -1235,7 +1287,7 @@ def ensure_index(index_path=None, drive_root=None):
 
 def _run_search(connection, match, limit):
     return connection.execute(
-        "SELECT d.rel_path, d.corpus, d.title, d.kind, c.heading, c.page, c.ord, "
+        "SELECT chunks_fts.rowid, d.rel_path, d.corpus, d.title, d.kind, c.heading, c.page, c.ord, "
         "       snippet(chunks_fts, 1, '[', ']', '...', 12) AS snip, bm25(chunks_fts) AS score "
         "FROM chunks_fts "
         "JOIN chunks c ON c.chunk_id = chunks_fts.rowid "
@@ -1247,7 +1299,13 @@ def _run_search(connection, match, limit):
 
 
 def search(query, limit=8, index_path=None, corpora=None, mode="auto"):
-    """Lexical search (porter unicode61). AND first, OR fallback when AND finds nothing."""
+    """Lexical search (porter unicode61).
+
+    mode="auto" (the default) returns the AND matches first and backfills with the OR
+    matches up to `limit` - chunk ids already returned by AND are skipped.  This keeps
+    an exact-term match at the top while never letting one noisy AND hit hide the
+    higher-scoring partial matches.  mode="and" or "or" runs that single query.
+    """
     terms = query_terms(query)
     if not terms:
         return []
@@ -1259,16 +1317,24 @@ def search(query, limit=8, index_path=None, corpora=None, mode="auto"):
     try:
         connection = connect(path)
         rows = []
-        used = "and"
-        for candidate in ("and", "or") if mode == "auto" else (mode,):
-            match = build_match(terms, candidate)
-            rows = _run_search(connection, match, limit)
-            used = candidate
-            if rows:
-                break
+        if mode == "auto":
+            seen = set()
+            for candidate in ("and", "or"):
+                hits = _run_search(connection, build_match(terms, candidate), limit)
+                for row in hits:
+                    if row[0] in seen:
+                        continue
+                    seen.add(row[0])
+                    rows.append((row, candidate))
+                    if len(rows) >= limit:
+                        break
+                if len(rows) >= limit:
+                    break
+        else:
+            rows = [(row, mode) for row in _run_search(connection, build_match(terms, mode), limit)]
         if corpora:
             wanted = {c.lower() for c in corpora}
-            rows = [r for r in rows if str(r[1]).lower() in wanted]
+            rows = [(r, m) for r, m in rows if str(r[3]).lower() in wanted]
         return [
             {
                 "corpus": corpus,
@@ -1282,7 +1348,7 @@ def search(query, limit=8, index_path=None, corpora=None, mode="auto"):
                 "score": round(-score, 3),
                 "match_mode": used,
             }
-            for rel_path, corpus, title, kind, heading, page, ord_, snippet, score in rows
+            for (_chunk_id, rel_path, corpus, title, kind, heading, page, ord_, snippet, score), used in rows
         ]
     except sqlite3.DatabaseError:
         return []

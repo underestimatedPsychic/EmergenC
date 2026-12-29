@@ -13,18 +13,22 @@ set "FOUND=0"
 for %%F in ("%BASE%\llama-b*-bin-win-cpu-x64.zip") do (
   set "FOUND=1"
   call :extract "%%~fF" "%BASE%\cpu"
+  if errorlevel 1 exit /b 1
 )
 for %%F in ("%BASE%\llama-b*-bin-win-vulkan-x64.zip") do (
   set "FOUND=1"
   call :extract "%%~fF" "%BASE%\vulkan"
+  if errorlevel 1 exit /b 1
 )
 for %%F in ("%BASE%\llama-b*-bin-win-cuda-*-x64.zip") do (
   set "FOUND=1"
   call :extract "%%~fF" "%BASE%\cuda"
+  if errorlevel 1 exit /b 1
 )
 for %%F in ("%BASE%\cudart-llama-bin-win-cuda-*-x64.zip") do (
   set "FOUND=1"
   call :extract "%%~fF" "%BASE%\cuda"
+  if errorlevel 1 exit /b 1
 )
 if "%FOUND%"=="0" (
   echo No llama.cpp zip files found in "%BASE%".

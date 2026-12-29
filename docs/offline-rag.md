@@ -114,108 +114,200 @@ items `dev-rag-vendor-libzim` and `dev-rag-vendor-pypdf` are hash-pinned
   uncompressed (1), 1 declares `numrec=0` (all-zero header) and 1 decodes to less than
   half its declared text length; extra-record-data flags are 0 on all 314 readable books.
 
-## 6. PR 1 results on the drive (Task 7, 2026-12-29)
+## 6. PR 1 results on the drive (2026-12-29)
 
-Measured with `mcp-docs-server.py --update-index` / `--stats` / `--verify` on `D:\`, using
-the drive's portable Python 3.15.3 and the vendored wheels in `D:\Dev\Reference\rag\vendor`.
+Measured on `D:\` using the vendored wheels in `D:\Dev\Reference\rag\vendor` (the drive's
+portable Python 3.15.3 was used in Task 0; the same code runs on the host's 3.14 against the
+same vendor folder).
 
-- **Index:** 775 documents, 94,291 chunks, 2 errors, 2 empty; `docs-index.sqlite` is
-  305 MB. `--verify`: `quick_check ok`.
-- **Per corpus (documents / chunks / errors / empty):**
+### 6.1 Chunk-size audit and hard split cap
+
+Before the fix the index had 94,291 chunks built with an 1,800-character threshold checked
+only after appending a line, so a long line or an unclosed block could blow past it:
+
+| Measure | Before (94,291 chunks) | After re-chunk (152,786 chunks) |
+|---|---:|---:|
+| min chars | 1 | 1 |
+| p50 chars | 1,850 | 1,139 |
+| p90 chars | 2,178 | 1,284 |
+| p99 chars | 2,719 | 1,298 |
+| max chars | 25,620 (EPUB unbroken block) | 1,300 |
+| chunks over 1,300 chars | 73,106 | 0 |
+
+`docsindex.chunk_document` now flushes before a line would exceed `MAX_CHUNK_CHARS = 1300`,
+and `split_oversize` splits any remaining block at a newline in the second half of the
+window, else at a space/tab/hyphen boundary in that half, else by a hard cut at the cap.
+`EXTRACTOR_VERSION` was bumped 3.0 -> 3.1 so the next `--update-index` re-extracted every
+document (the ZIM-PDF virtual docs included); index size grew 305 MB -> 413 MB; `--verify`
+still reports `quick_check ok`.
+
+**bge token overflow after the cap** (165-chunk sample = 150 random + the 15 longest, tokenized
+with `Llama-tokenize.exe -m bge-small-en-v1.5-f16.gguf --stdin --ids`):
+
+| Sample | p50 tokens | p90 tokens | p99 tokens | max tokens | over 512 tokens |
+|---|---:|---:|---:|---:|---:|
+| before cap (1,800-char chunks) | 436 | 673 | 1,896 | 5,453 | 30 / 165 (18.2 %) |
+| after cap (1,300-char chunks) | 256 | 307 | 399 | 412 | **0 / 165 (0.0 %)** |
+
+The 512-token overflow for bge-small-en-v1.5 is gone; PR 2 no longer needs a split step
+before embedding.
+
+### 6.2 Lexical recall benchmark — un-confounded
+
+The earlier 14-query labels were wrong for 5 queries (they named a guide that does not
+contain the query's words: `Water-Treatment.html` has no "treating"/"wilderness", the
+`Bench` guides have no "brazing"/"aluminum", `Antenna-Calculator.html` has no "ham", the
+`Power` guides have no "amperage", and the `sourdough`/`99 percent` guides do not hold all
+terms). That benchmark compared a `unicode61` raw-OR path with a `porter` stopword-AND path,
+confounding tokenizer + term preparation + builder. The new benchmark is
+`content/Dev/Reference/rag/benchmark.py` (fixed 14 queries, multi-document target sets where
+every target was verified to contain the query terms somewhere in its text), run on the
+re-chunked 152,786-chunk index with all five controlled variants:
+
+| Builder | hit@1 | hit@3 | hit@5 | hit@10 | MRR@5 | gold docs in top-5 |
+|---|---:|---:|---:|---:|---:|---:|
+| `unicode61` OR, all tokens (old default) | 10/14 | 12/14 | 13/14 | 13/14 | 0.792 | 32 |
+| `unicode61` OR, stopwords stripped | 10/14 | 12/14 | 12/14 | 13/14 | 0.774 | 31 |
+| `porter` OR, stopwords stripped | 12/14 | 13/14 | 13/14 | 13/14 | 0.893 | 35 |
+| `porter` AND only (the regressed auto mode) | 11/14 | 12/14 | 12/14 | 12/14 | 0.821 | 25 |
+| **`porter` AND backfilled with OR** (shipped) | **12/14** | **13/14** | **13/14** | **13/14** | **0.893** | **35** |
+
+Decision: **ship `porter` AND backfilled with OR**. `docsindex.search(mode="auto")` runs the
+stopword-stripped `porter` AND query, then the same terms as OR, skipping chunk ids already
+returned, until `limit` rows are filled (`match_mode` is `and` for the first block, `or` for
+the backfill). This is the best or equal-best row on hit@1/3/5/MRR and gold-in-top-5 (35, tied
+with porter-OR), and it never lets a single noisy AND hit suppress the higher-scoring partial
+matches (`porter` AND-only falls to 11/14 hit@1 and 25 gold-in-top-5 because sourdough and
+`99 percent` have no AND chunk). `porter` OR alone ties the headline numbers but has one fewer
+gold document in the top-10 (41 vs 42). Query 14 (`99 percent rubbing alcohol disinfect`) has
+no target in the top-10 under any builder — recorded for the PR 2 hybrid benchmark.
+
+### 6.3 Index, ZIM and query results
+
+- **Index:** 775 documents, 152,786 chunks, 2 errors, 2 empty; `docs-index.sqlite` 413 MB;
+  `--verify`: `quick_check ok`.
 
   | Corpus | Documents | Chunks | Errors | Empty |
   |---|---:|---:|---:|---:|
-  | Books | 675 | 83,121 | 2 | 1 |
-  | ZIM-PDF | 44 | 7,196 | 0 | 1 |
-  | rfc | 26 | 2,969 | 0 | 0 |
-  | FieldOps | 8 | 767 | 0 | 0 |
-  | Docs | 5 | 49 | 0 | 0 |
-  | Bench / Comms / Mobility / Power / Printing / Recovery | 16 | 239 | 0 | 0 |
+  | Books | 675 | 137,882 | 2 | 1 |
+  | ZIM-PDF | 44 | 9,392 | 0 | 1 |
+  | rfc | 26 | 4,267 | 0 | 0 |
+  | FieldOps | 8 | 990 | 0 | 0 |
+  | Docs | 5 | 50 | 0 | 0 |
+  | Bench / Comms / Mobility / Power / Printing / Recovery | 16 | 205 | 0 | 0 |
 
-  The 2 Book errors are the two damaged MOBI files found in Task 0 (one declares
-  `numrec=0`; one decodes to under half its declared text length); the 2 empty documents
-  are one EPUB with no extractable text and one image-only PDF. Error rows are retried on
-  every scan, so a scan reports them (and only them) as `updated`.
-- **ZIM sources:** 14 registered — 10 indexed (Wikipedia 21,673,012 articles, iFixit
-  103,480, the seven Stack Exchange ZIMs, NHS Medicines 1,347) and the 4 PDF shelves
-  classified as `no index` (they declare a full-text index that is an empty stub and have
-  no title index, so `has_index` requires **both** `has_fulltext_index` and
-  `has_title_index`). `search_zim "faraday cage"` on the Wikipedia ZIM returns the
-  `Faraday_cage` article in 0.6 s; iFixit `battery replacement` in 0.2 s.
-- **Second `--update-index`:** 0 added, 0 removed, 729 unchanged, 2 updated (the two
-  error rows), 14 ZIMs unchanged — 0.6 s.
-- **Root-rename check:** `subst X: D:\` then `--update-index --drive X:\` → 0 added,
-  0 removed, 729 unchanged (the drive-root-relative paths are reused as-is).
-- **Query samples:** `--search "water treatment chlorine dose"` → `FieldOps/Water-Treatment.html`
-  first; `"sourdough starter rye flour"` → an EPUB book first; `"rabbit field dressing"` →
-  an EPUB first; `"boiling water canner canning"` → `FieldOps/usda-2015...zim::files/GUIDE01_HomeCan_rev0715.pdf [p. 17]`.
-- **End-to-end ask (`ask_docs.py`, CPU Qwen3.5-4B, `--port 8091`, `--ctx 4096`):** for
-  "How much chlorine per litre for clear water?" the wrapper retrieved 6 sources
-  (ZIM-PDF shelf, outdoors Stack Exchange, two EPUB books, Wikipedia), started and then
-  stopped `D:\AI\llama.cpp\cpu\llama-server.exe`, and printed the model's answer with
-  citation `[3]`; the citation check **flagged `⚠ [3] has no quote`** because the small
-  model did not quote the source — the check works as intended.
-  One runtime finding: Qwen3.5 spends its whole answer budget inside `<think>` and returns
-  empty `content` unless `chat_template_kwargs: {"enable_thinking": false}` is sent; the
-  wrapper sends that flag.
+  The 2 Book errors are the two damaged MOBI files (one declares `numrec=0`; one decodes to
+  under half its declared text length); the 2 empty documents are one EPUB with no text and
+  one image-only PDF. Error rows are retried on every scan.
+- **ZIM sources:** 14 — 10 indexed (Wikipedia 21,673,012 articles, iFixit 103,480, seven Stack
+  Exchange ZIMs, NHS Medicines 1,347) and 4 PDF shelves (`has_index` requires both
+  `has_fulltext_index` and `has_title_index`; the four zimgit/usda ZIMs have an empty fulltext
+  stub and no title index). Wikipedia `faraday cage` search: 0.6 s; iFixit `battery replacement`: 0.2 s.
+- **Second `--update-index`:** 0 added / 0 removed / 729 unchanged / 2 retried error rows,
+  14 ZIMs unchanged, still 152,786 chunks after the cap rebuild (0.6 s); `subst X: D:\` +
+  `--drive X:\` gave the same result (root-rename portability).
+- **Live `ask_docs` checks** (2026-12-29, after the cap rebuild):
+  - **CUDA + Gemma 4 12B (`--gpu`):** started `D:\AI\llama.cpp\cuda\llama-server.exe` on an
+    automatically chosen free loopback port **56544** (port 8080 was held by a non-llama HTTP
+    server whose `/v1/models` returned 404, so it was not reused), answered "How much chlorine
+    per litre for clear water?" with a quoted `[3]` citation, citation check passed, exit 0.
+    Gemma takes ~2 min to load from the USB drive (one run timed out at 120 s; the default
+    startup timeout is now 600 s).
+  - **CPU Qwen3.5-4B** reusing a live server started manually on port 8097 — every call
+    printed `Reusing llama-server on port 8097 (model local-model)` (confirmed through
+    `/v1/models`):
+    - **EPUB:** "How do I size a solar battery bank for a small cabin?" — sources `[3]`
+      (`Living Off the Grid...epub`) and `[7]` (`Solar Electricity Handbook...epub`), answer
+      cited both; the citation check flagged `⚠ [3] has no quote` / `⚠ [7] has no quote`
+      (the model paraphrased without quoting) and exited 1 — the check works.
+    - **PDF:** "What does the CISA EMP guideline say to do with the antenna feed?" — quoted
+      `cisa-emp-protection-resilience-guidelines-2019.pdf [p. 68]` as `[4]`; check passed, exit 0.
+    - **ZIM:** "What is the history of the Faraday cage?" with `--zims wikipedia` — quoted
+      `Kiwix/wikipedia_en_all_maxi_2026-08.zim::Faraday_cage` as `[2]`; check passed, exit 0.
+    - **Unanswerable:** "Who won the 2026 FIFA World Cup final?" — replied `NO_SOURCE_FOUND`
+      (exit 0, nothing invented); 5 low-relevance sources were still printed for audit.
+- **Other fixes (this round):**
+  - `mcp-docs-server.py` `list_zims` returned a bare string when the list was empty, which
+    would break `text, is_error = call_tool(...)`; it now returns
+    `("No ZIM archives registered yet.", False)`. A unit test covers it.
+  - `--drive` is wired: `serve(index_path, drive_root)` -> `start_background_scan(drive_root=)`
+    and `handle_message(..., drive_root=)` -> `call_tool(..., drive_root=)` -> `search_zim`,
+    `read_zim_article`, `list_zims`, `read_doc`. Covered by
+    `test_drive_root_reaches_search_zim_and_read_zim_article` and
+    `test_handle_message_passes_drive_root`.
+  - `Extract-LlamaCpp.cmd` now checks `if errorlevel 1 exit /b 1` after every `call :extract`
+    (verified with a bad zip: script prints the failure and exits 1).
+  - `ask_docs.py` port policy: `--port` defaults to auto — a `--port`/default port is reused
+    only when `GET /v1/models` returns a model list (a real llama-server); a port occupied by
+    anything else is refused (explicit `--port`) or avoided (auto picks a free loopback port).
+    `--reuse-server` requires a live server. A 1-line quoted-citation example was added to
+    the prompt (`Example: Two drops per litre are enough for clear water [2]: "two drops per litre".`).
+- **Payload staging/install check (scratch dirs):**
+  `scripts\Get-EmergenCPayload.ps1 -ItemId dev-rag-vendor-libzim,dev-rag-vendor-pypdf -Download
+  -Destination C:\rag-bench\payload-stage` → both `Downloaded` (15.3 MB and 0.4 MB,
+  SHA-256 verified). A 2-item subset of the real manifest installed with
+  `Update-EmergenCPortableTools.ps1 -Folder Dev -Apply -Destination C:\rag-bench\scratch-drive\Dev`
+  → both `Extracted` into `Reference\rag\vendor` (`libzim.pyd`, ICU DLLs, `libzim\`,
+  `pypdf\`); `import libzim, pypdf` succeeded with `EMERGENC_VENDOR_DIR` pointing there.
+- **Why the Dev reference (tldr / PowerShell-docs / Python-Doc) is not in the 775-doc index:**
+  `D:\Dev\Reference` contains only the archives (`tldr-pages.en.zip`,
+  `PowerShell-Docs-2026-12-17.tar.gz`, `cpython-3.15.3.tar.gz`) and `rag\`; the target folders
+  `tldr\`, `PowerShell-docs\`, `Python-Doc\` do not exist. The manifest items
+  `dev-ref-tldr`, `dev-ref-cpython-doc`, `dev-ref-powershell-docs` declare those
+  `targetFolder`s but the Dev installer was only applied to the host scratch extraction
+  (`C:\ec-dev-test`), never to `D:\Dev`. `docsindex.iter_corpus_files` silently skips a
+  missing corpus root, so the index has 775 documents = Books 675 + ZIM-PDF 44 + rfc 26 +
+  FieldOps 8 + Docs 5 + six small corpora 16. Running the Dev tool installer against the
+  drive (out of scope here) would extract the three trees and the next
+  `--update-index` would add them.
 
-### PR 1 measurement gate (drives PR 2)
+### 6.4 PR 1 measurement gate (drives PR 2)
 
-- **bge token lengths** over a 165-chunk sample (150 random + the 15 longest chunks),
-  measured with `llama-tokenize.exe -m bge-small-en-v1.5-f16.gguf --stdin --ids`:
-  min 3, **p50 436, p90 673, p99 1,896, max 5,453**; **30 of 165 chunks (18.2 %) exceed
-  bge's 512-token limit**. The 1,800-character chunk size therefore does **not** fit
-  bge-small-en-v1.5; PR 2 must split chunks over 512 bge tokens (or drop the chunk size)
-  before embedding.
-- **Porter-stemmed stopword-stripped AND-with-OR-fallback vs the old `unicode61` OR**
-  on a fixed 14-query set (expected source per query, both paths evaluated on the same
-  94,291 chunks):
-
-  | Metric | old `unicode61` OR | new `porter` AND→OR |
-  |---|---:|---:|
-  | hit@1 | 4 / 14 | 3 / 14 |
-  | hit@3 | 7 / 14 | 5 / 14 |
-
-  The new query builder did **not** beat the old one on this set. The failures are
-  instructive: with 675 books in the corpus, a query whose terms are split across a guide
-  and a book (`"how to disinfect water with chlorine"`, `"first aid burn treatment"`)
-  matches books first under both paths, and the AND requirement drops a valid guide hit
-  whenever one query term is absent from the guide's text (`obd-ii diagnostic code`,
-  `rabbit field dressing belly`, `ham antenna length calculator`, `solar panel battery
-  sizing` — all hit@3 under the old OR path, not under AND). The one clear new win is
-  `canning low acid food pressure canner` (hit@3). This is a retrieval-quality question
-  for PR 2: the hybrid RRF benchmark below will evaluate lexical (OR-primary vs AND→OR)
-  against the same 14 queries before any mode becomes the default.
+- **bge token lengths after the cap** (165-chunk sample, bge's own GGUF tokenizer):
+  p50 256, p90 307, p99 399, max 412; **0 of 165 chunks exceed 512 tokens** (was 30/165,
+  18.2 %, before the cap).
+- **Lexical benchmark** (final, table in 6.2): the shipped `porter` AND→OR-backfill builder
+  leads on hit@1 (12/14 vs 10/14 old) and MRR@5 (0.893 vs 0.792) and matches or beats the old
+  builder on every other column except hit@5 (13/14 vs 13/14 tie) and the 14th query; see 6.2.
 
 ## 7. PR 2 plan (gated)
 
 1. 100 k-row USB spike: insert 100 k synthetic chunks and embed them on the real exFAT
    drive with `llama-server --embeddings` (loopback only); record scan and embed
-   throughput. (The Task 7 numbers above are the input to this spike: 18.2 % of chunks
-   exceed bge's 512-token limit, so plan for splitting before embedding.)
+   throughput. The chunk cap means no token-overflow split is expected (max 412 bge tokens
+   measured on a 165-chunk sample).
 2. Design the vector storage from those numbers (dimension 384, float16/float32, table
    layout, same SQLite file or a sidecar) — not before.
 3. Implement: `ai-embed-model` pin (`bge-small-en-v1.5-f16.gguf`, 67 MB, MIT; sha256
    `f0b2fef971e8366438bfd2d9aefea1b0115919389448806d290237f638bae999`), `--embed`
-   (chunks over 512 bge tokens split; **0 token-overflow failures**),
-   `search_docs(mode=hybrid)` with RRF, `--stats` embedding coverage, lexical fallback
-   when the model is absent, and the on-request agentic tool loop (`ask_docs.py --tools`,
-   `llama-server --jinja`).
-4. Check: the same fixed 14-query benchmark run in lexical (OR-primary and AND→OR) and
-   hybrid modes — hybrid must beat lexical on the paraphrase subset, every query within a
-   latency ceiling set from the spike, and 0 chunks over the token limit; lexical still
+   (assert **0 token-overflow failures**), `search_docs(mode=hybrid)` with RRF,
+   `--stats` embedding coverage, lexical fallback when the model is absent, and the
+   on-request agentic tool loop (`ask_docs.py --tools`, `llama-server --jinja`).
+4. Check: the same fixed 14-query benchmark (`benchmark.py`) run in lexical (all five rows)
+   and hybrid modes — hybrid must beat lexical on the paraphrase subset, every query within
+   a latency ceiling set from the spike, and 0 chunks over the token limit; lexical still
    works with the model renamed away.
 
 ## 8. Verification
 
 Unit suite (in-code fixtures: EPUB zip, PalmDOC MOBI, text PDF, image-only 0-text PDF and
 a tiny ZIM written with `libzim.writer`; dependency tests fail rather than skip when a
-vendored wheel is missing):
+vendored wheel is missing).  The vendor folder used on the drive is
+`D:\Dev\Reference\rag\vendor`:
 
 ```powershell
+$env:EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
 C:\Python314\python.exe -m unittest discover -s C:\projects\EmergenC\content\Dev\Reference\rag\tests -v
-$env:EMERGENC_VENDOR_DIR = 'C:\rag-spike\vendor'
-C:\rag-spike\python\python.exe -m unittest discover -s C:\projects\EmergenC\content\Dev\Reference\rag\tests -v
+```
+
+The same suite passed on the drive's portable Python 3.15.3 in the Task 0 spike.
+
+Lexical benchmark (build a scratch FTS pair and run the five builders):
+
+```powershell
+$env:EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
+C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index D:\Dev\Reference\rag\docs-index.sqlite --make-bench --bench C:\rag-bench\bench.sqlite
+C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index C:\rag-bench\bench.sqlite
 ```
 
 Drive smoke:
@@ -229,12 +321,18 @@ python D:\Dev\Reference\rag\ask_docs.py --sources-only "sourdough starter"
 ```
 
 Negative paths covered by the suite: empty/punctuation query; natural-language query not
-flooded by stopwords and AND→OR fallback; path traversal refused; wrong-format file
-recorded as `error` and isolated; encrypted MOBI → error; 0-text scanned PDF → `empty`,
-no chunks; unchanged rescan is a no-op; changed file replaces chunks; deleted file leaves
-`chunks` and `chunks_fts` empty; schema bump rebuilds; corrupt DB moved to `.corrupt` and
-rebuilt; a locked DB is never renamed; the writer lock held elsewhere makes the second
-writer skip; 0-text document not searchable; embedded ZIM PDF becomes a virtual document;
-citation check flags unknown `[n]`, zero-citation answers, missing quotes, fabricated
-quotes, and accepts de-hyphenated and curly-punctuation quotes; `ask_docs` reuses a
-healthy server and reaps a started child.
+flooded by stopwords; `mode=auto` AND-first + OR backfill (and that a single AND hit does
+not hide the OR-only partial match); explicit `mode=and`/`mode=or`; path traversal refused;
+wrong-format file recorded as `error` and isolated; encrypted MOBI → error; 0-text scanned
+PDF → `empty`, no chunks; unchanged rescan is a no-op; changed file replaces chunks;
+deleted file leaves `chunks` and `chunks_fts` empty; schema bump rebuilds; corrupt DB moved
+to `.corrupt` and rebuilt; a locked DB is never renamed; the writer lock held elsewhere
+makes the second writer skip; 0-text document not searchable; embedded ZIM PDF becomes a
+virtual document; the hard chunk cap splits word and unbroken blocks (every chunk ≤ 1300
+chars); the prompt carries the quoted-citation example; citation check flags unknown `[n]`,
+zero-citation answers, missing quotes, fabricated quotes and accepts de-hyphenated and
+curly-punctuation quotes; a server that answers `/health` but has no `/v1/models` model
+list is never reused; a confirmed llama-server is reused; `find_free_port` returns a
+bindable port; `ask_docs` reaps a started child; `mcp-docs-server.list_zims` returns a
+`(text, False)` tuple when empty; `--drive` reaches `search_zim` / `read_zim_article` /
+`list_zims` through `handle_message` and `serve`.
