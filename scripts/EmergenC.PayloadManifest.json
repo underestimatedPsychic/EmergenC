@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "description": "Approved offline payload manifest for the EmergenC drive. status: pinned = url + sha256 known; pinned-no-checksum = url known, publisher checksum not yet recorded; pending-pin = source not resolved yet; pending-selection = model/content choice pending; operator-supplied = never downloaded; repo = repo-authored content staged from sourcePath; local = pre-generated local asset in payload/staging.",
   "items": [
     {
@@ -948,7 +948,7 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Maps/README.txt",
-      "sha256": "f063603dea50fc8d99aba56b95265069f9f45377e6671a31107848d3953b2ae2",
+      "sha256": "27ac8a237b589dd789a61e0e7280164ba98462e9c23fe92ba0ebac5026b30ce2",
       "sizeMb": 0.0,
       "license": "CC0-1.0",
       "status": "repo"
@@ -1116,15 +1116,16 @@
     },
     {
       "id": "organic-maps-android",
-      "folder": "Maps/Android",
+      "folder": "Mobile",
       "fileName": "OrganicMaps-26122602-web-release.apk",
       "version": "2026.12.26-2-android",
       "url": "https://github.com/organicmaps/organicmaps/releases/download/2026.12.26-2-android/OrganicMaps-26122602-web-release.apk",
       "sha256": "716060e2e0b32dca92fb0d82d6a1e01f13da267e60a9481ac5fb3d8311cb86df",
-      "sizeMb": 63,
+      "sizeMb": 63.08,
       "license": "Apache-2.0",
       "status": "pinned",
       "checksumSource": "computed-at-pin",
+      "notes": "Organic Maps Android web/FOSS build. Offline vector maps; download regions inside the app while online. Moved from Maps/Android to the Mobile pack.",
       "updateCheck": {
         "type": "github",
         "repo": "organicmaps/organicmaps",
@@ -3394,8 +3395,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Net/Net-Reference.html",
-      "sha256": "91f84061b491c1a87c07c2f960bc70522ebe1257cf2ade76b0e7577e53401597",
-      "sizeMb": 0.0351,
+      "sha256": "4d22e6d0a792a04444e7a1d6671f822d4651b551381fd1dcf52c2fff1ccad50c",
+      "sizeMb": 0.04,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -3752,6 +3753,234 @@
         "repo": "localsend/localsend",
         "assetPattern": "^LocalSend-[\\d.]+-windows-x86-64\\.zip$",
         "versionStrip": "^v"
+      }
+    },
+    {
+      "id": "mobile-readme",
+      "folder": "Mobile",
+      "fileName": "README.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Mobile/README.html",
+      "sha256": "f26d13e70e8fe82c290148c9b8781e513ab955753a5412361503609c6fdd5407",
+      "sizeMb": 0.01,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "mobile-apple-guide",
+      "folder": "Mobile",
+      "fileName": "iPhone-iPad.html",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Mobile/iPhone-iPad.html",
+      "sha256": "e06a9e08807a3653393926fd353030585bac9815330e78032ae3702a84a9cdbe",
+      "sizeMb": 0.01,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "mobile-apps-csv",
+      "folder": "Mobile",
+      "fileName": "mobile-apps.csv",
+      "version": "1.0",
+      "url": null,
+      "sourcePath": "content/Mobile/mobile-apps.csv",
+      "sha256": "8dd861915bd8f6cc7ed9487065d6c8a1f7925ceb3d60fd946fe0824d477c6287",
+      "sizeMb": 0.0,
+      "license": "CC0-1.0",
+      "status": "repo"
+    },
+    {
+      "id": "mobile-kiwix",
+      "folder": "Mobile",
+      "fileName": "Kiwix-Android-4.1.0-universal.apk",
+      "version": "4.1.0",
+      "url": "https://github.com/kiwix/kiwix-android/releases/download/4.1.0/app-universal-standalone.apk",
+      "sha256": "0b6ca5c7b0fbd754805953e55204901efa4e9f47dbf92f58983e356bf5a4fd66",
+      "sizeMb": 94.45,
+      "license": "GPL-3.0",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "Kiwix Android 4.1.0 universal APK (all ABIs). Offline ZIM reader for the /Kiwix, /Comms, /Bench, /Mobility and /FieldOps ZIM files; no Play Services needed.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "kiwix/kiwix-android",
+        "assetPattern": "^app-universal-standalone\\.apk$",
+        "fileNameTemplate": "Kiwix-Android-{v}-universal.apk"
+      }
+    },
+    {
+      "id": "mobile-koreader-arm64",
+      "folder": "Mobile",
+      "fileName": "koreader-android-arm64-v2026.07.1.apk",
+      "version": "2026.07.1",
+      "url": "https://github.com/koreader/koreader/releases/download/v2026.07.1/koreader-android-arm64-v2026.07.1.apk",
+      "sha256": "89cecbe06eacd2ff7d91e37152d6beeb52809f2ca38060b6515ed8b00d152412",
+      "sizeMb": 28.69,
+      "license": "AGPL-3.0",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "KOReader 2026.07.1 arm64-v8a APK (PDF, EPUB, DjVu, FB2, CBZ, TXT). Use the arm APK on older 32-bit devices.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "koreader/koreader",
+        "assetPattern": "^koreader-android-arm64-v[\\d.]+\\.apk$",
+        "versionStrip": "^v"
+      }
+    },
+    {
+      "id": "mobile-koreader-arm",
+      "folder": "Mobile",
+      "fileName": "koreader-android-arm-v2026.07.1.apk",
+      "version": "2026.07.1",
+      "url": "https://github.com/koreader/koreader/releases/download/v2026.07.1/koreader-android-arm-v2026.07.1.apk",
+      "sha256": "37c5b72202241ee8e85d186b9147534ffde28d39a98981e3e8f794274ee7df93",
+      "sizeMb": 27.74,
+      "license": "AGPL-3.0",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "KOReader 2026.07.1 armeabi-v7a APK for older 32-bit Android devices (same reader as the arm64 build).",
+      "updateCheck": {
+        "type": "github",
+        "repo": "koreader/koreader",
+        "assetPattern": "^koreader-android-arm-v[\\d.]+\\.apk$",
+        "versionStrip": "^v"
+      }
+    },
+    {
+      "id": "mobile-pdfviewer",
+      "folder": "Mobile",
+      "fileName": "GrapheneOS-PdfViewer-33.apk",
+      "version": "33",
+      "url": "https://github.com/GrapheneOS/PdfViewer/releases/download/33/PdfViwer-33.apk",
+      "sha256": "8baf331478b72e5f2f69407ffbaec1d0d6aa128b941735d3d7d2c091e4e6b675",
+      "sizeMb": 4.61,
+      "license": "MIT",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "GrapheneOS PdfViewer 33 (the upstream asset is spelled PdfViwer-33.apk). Tiny permission-free pdf.js viewer for PDFs on the drive.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "GrapheneOS/PdfViewer",
+        "assetPattern": "^PdfViwer-[\\d]+\\.apk$",
+        "fileNameTemplate": "GrapheneOS-PdfViewer-{v}.apk"
+      }
+    },
+    {
+      "id": "mobile-mpv",
+      "folder": "Mobile",
+      "fileName": "mpv-android-2026-09-17-arm64-v8a.apk",
+      "version": "2026-09-17",
+      "url": "https://github.com/mpv-android/mpv-android/releases/download/2026-09-17/app-default-arm64-v8a-release.apk",
+      "sha256": "0b0e0a534dd6b8d2b117f06952e0600064ad97702e48bff02543e3e32107803d",
+      "sizeMb": 32.7,
+      "license": "MIT",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "mpv-android arm64-v8a build (date-tagged release 2026-09-17). Local video/audio player based on libmpv.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "mpv-android/mpv-android",
+        "assetPattern": "^app-default-arm64-v8a-release\\.apk$",
+        "fileNameTemplate": "mpv-android-{v}-arm64-v8a.apk"
+      }
+    },
+    {
+      "id": "mobile-material-files",
+      "folder": "Mobile",
+      "fileName": "MaterialFiles-1.7.5-universal.apk",
+      "version": "1.7.5",
+      "url": "https://github.com/zhanghai/MaterialFiles/releases/download/v1.7.5/app-release-universal.apk",
+      "sha256": "f2e7f028fbddf51d7ee90ace27a1ae4b247511e12514d1def6c9e52435feac40",
+      "sizeMb": 13.11,
+      "license": "GPL-3.0",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "Material Files 1.7.5 universal APK. File manager with USB-OTG/exFAT browsing and SMB; browse the drive from Android.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "zhanghai/MaterialFiles",
+        "assetPattern": "^app-release-universal\\.apk$",
+        "versionStrip": "^v",
+        "fileNameTemplate": "MaterialFiles-{v}-universal.apk"
+      }
+    },
+    {
+      "id": "mobile-keepassdx",
+      "folder": "Mobile",
+      "fileName": "KeePassDX-4.6.3-libre.apk",
+      "version": "4.6.3",
+      "url": "https://github.com/Kunzisoft/KeePassDX/releases/download/4.6.3/KeePassDX-4.6.3-libre.apk",
+      "sha256": "a02ebf4d4ce9e7c274979a793133b8037b755a98959933c1aedc7e2b1717cdf5",
+      "sizeMb": 15.62,
+      "license": "GPL-3.0",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "KeePassDX 4.6.3 libre APK (no proprietary modules). Opens KeePass .kdbx databases; matches KeePassXC on the PC.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "Kunzisoft/KeePassDX",
+        "assetPattern": "^KeePassDX-[\\d.]+-libre\\.apk$"
+      }
+    },
+    {
+      "id": "mobile-meshtastic",
+      "folder": "Mobile",
+      "fileName": "Meshtastic-Android-2.8.6-foss-universal.apk",
+      "version": "2.8.6",
+      "url": "https://github.com/meshtastic/Meshtastic-Android/releases/download/v2.8.6/androidApp-foss-universal-release.apk",
+      "sha256": "d400f8b824ad92d9aef1ca791482144631499ddba513e8059f91aadc44308a86",
+      "sizeMb": 64.93,
+      "license": "GPL-3.0",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "Meshtastic Android 2.8.6 FOSS universal APK (no Google Play Services). Bluetooth link to Meshtastic LoRa radios; pairs with /Comms/Meshtastic.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "meshtastic/Meshtastic-Android",
+        "assetPattern": "^androidApp-foss-universal-release\\.apk$",
+        "versionStrip": "^v",
+        "fileNameTemplate": "Meshtastic-Android-{v}-foss-universal.apk"
+      }
+    },
+    {
+      "id": "mobile-localsend",
+      "folder": "Mobile",
+      "fileName": "LocalSend-1.19.1-android-arm64v8.apk",
+      "version": "1.19.1",
+      "url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-android-arm64v8.apk",
+      "sha256": "9e392521bab55d38a893b506da66700a5712b874fea63182932ed0b8aa8ccf2d",
+      "sizeMb": 44.72,
+      "license": "Apache-2.0",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "LocalSend 1.19.1 Android arm64-v8a APK. Phone-PC transfer over a LAN/hotspot with no internet; pairs with /Net/LocalSend on Windows.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "localsend/localsend",
+        "assetPattern": "^LocalSend-[\\d.]+-android-arm64v8\\.apk$",
+        "versionStrip": "^v"
+      }
+    },
+    {
+      "id": "mobile-pocketpal",
+      "folder": "Mobile",
+      "fileName": "PocketPal-AI-1.25.1.apk",
+      "version": "1.25.1",
+      "url": "https://github.com/a-ghorbani/pocketpal-ai/releases/download/v1.25.1/app-prod-release.apk",
+      "sha256": "265315304782b39950fae2acbb6d2fe0545a976da0d08bb7c763319d0e09bd3e",
+      "sizeMb": 290.77,
+      "license": "MIT",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "PocketPal AI 1.25.1 APK (~291 MB). Runs GGUF language models on-device; copy a model from /AI/models (Qwen3.5-4B Q4_K_M is 2.6 GB) to the phone first.",
+      "updateCheck": {
+        "type": "github",
+        "repo": "a-ghorbani/pocketpal-ai",
+        "assetPattern": "^app-prod-release\\.apk$",
+        "versionStrip": "^v",
+        "fileNameTemplate": "PocketPal-AI-{v}.apk"
       }
     }
   ]

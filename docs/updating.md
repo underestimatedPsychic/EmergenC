@@ -9,7 +9,7 @@ Related: [payload.md](payload.md) · [offline-content.md](offline-content.md) ·
 `Update-EmergenCAll.ps1` reads the payload manifest and uses each item's `updateCheck` recipe to find newer versions:
 
 1. **Check** — queries the latest upstream version for every item that has an `updateCheck`:
-   - `github` — latest GitHub release (or first release in the list with a matching asset, for example llama.cpp), picking the asset that matches `assetPattern`; with `tagArchive: true`, releases that ship no assets use the tag's source tarball instead (optional `urlTemplate`/`fileNameTemplate`);
+   - `github` — latest GitHub release (or first release in the list with a matching asset, for example llama.cpp), picking the asset that matches `assetPattern` (optional `fileNameTemplate`, e.g. to give a generic upstream asset such as `app-release.apk` a descriptive drive name); with `tagArchive: true`, releases that ship no assets use the tag's source tarball instead (optional `urlTemplate`/`fileNameTemplate`);
    - `githubCommit` — latest commit on a GitHub branch (version = commit date); used for docs pinned to a commit, e.g. PowerShell-Docs;
    - `urlRegex` — a version regex on a directory index or vendor page, then builds the new URL from `urlTemplate` (optional `fileNameTemplate`);
    - `vscodeMarketplace` — latest version of a VS Code Marketplace extension (downloads the gzip-encoded VSIX);
@@ -91,6 +91,7 @@ Items with no `updateCheck` recipe are listed under `Manual/no update check` wit
 - `docs-rfc-*` — plain-text RFCs are static; add new RFCs by hand when needed.
 - `torrents-*` — repo-authored `content/Torrents/` files (README, catalogue, CSV, launchers); edit the content and re-stage. Catalogue entries (Kiwix ZIMs, ISOs, dumps) are dated snapshots refreshed by hand from publisher `.torrent` files.
 - `net-*` — repo-authored `content/Net/` files (README, Net-Reference, VPN-Guide, network-tools.csv, launchers, templates); edit the content and re-stage. The pinned `/Net` tools have automatic checks: `wireguard-windows`, `openvpn-windows`, `tor-browser-portable`, `tor-expert-bundle` and `nmap-windows` use `urlRegex`; `angry-ip-scanner`, `winmtr`, `iperf3-windows`, `dnscrypt-proxy`, `caddy-windows` and `localsend-windows` use `github`.
+- `mobile-readme`, `mobile-apple-guide`, `mobile-apps-csv` — repo-authored `content/Mobile/` files (phone guide, iPhone/iPad guide, apps catalogue); edit the content and re-stage. All 11 pinned `/Mobile` APKs (`organic-maps-android`, `mobile-kiwix`, `mobile-koreader-arm64`, `mobile-koreader-arm`, `mobile-pdfviewer`, `mobile-mpv`, `mobile-material-files`, `mobile-keepassdx`, `mobile-meshtastic`, `mobile-localsend`, `mobile-pocketpal`) use `github` update checks.
 - `fieldops-emp-cisa-guidelines`, `fieldops-emp-commission-report` — static US Government PDFs with no versioned download URL; re-pin by hand if the publisher replaces the file.
 - `esp32-micropython` — MicroPython's firmware files carry a date in the name and the site publishes no digest; check https://micropython.org/download/ESP32_GENERIC/ and re-pin by hand.
 - `ai-model-cpu`, `ai-model-gpu` — GGUF model files from HuggingFace; the SHA-256 is the LFS oid at pin time. A model change is a deliberate operator choice (size/licence), not an automated update.
@@ -111,7 +112,7 @@ Add an `updateCheck` object to a manifest item:
 "updateCheck": { "type": "protomaps", "maxZoom": 5 }
 ```
 
-Optional `urlRegex` fields: `versionFilter` (regex to reject unwanted branches, e.g. betas), `versionTransform` (`underscoreToDot`), and `{v_us}` in `urlTemplate` (version dots replaced with underscores). `github` supports `releaseList` (scan recent releases for a matching asset, needed for llama.cpp's build tags), `zipEntry` (extract a single file from the release zip into a `repo` content file) and `tagArchive` (source tarball for tags without release assets). Items decoded after download (Marketplace VSIX) carry `"encoding": "gzip"` on the manifest item, which `Get-EmergenCPayload.ps1` and the orchestrator both honour.
+Optional `urlRegex` fields: `versionFilter` (regex to reject unwanted branches, e.g. betas), `versionTransform` (`underscoreToDot`), and `{v_us}` in `urlTemplate` (version dots replaced with underscores). `github` supports `releaseList` (scan recent releases for a matching asset, needed for llama.cpp's build tags), `fileNameTemplate` (rename the matched asset in the manifest and staging using `{v}`; used for Android APKs whose upstream asset names are generic), `zipEntry` (extract a single file from the release zip into a `repo` content file) and `tagArchive` (source tarball for tags without release assets). Items decoded after download (Marketplace VSIX) carry `"encoding": "gzip"` on the manifest item, which `Get-EmergenCPayload.ps1` and the orchestrator both honour.
 
 ## Tests
 

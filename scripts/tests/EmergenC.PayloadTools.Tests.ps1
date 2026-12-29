@@ -37,7 +37,7 @@ Describe 'EmergenC.PayloadManifest.json' {
     }
 
     It 'targets only approved top-level folders' {
-        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing', 'Comms', 'Bench', 'Power', 'Mobility', 'FieldOps', 'Torrents', 'Net', 'Vault')
+        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing', 'Comms', 'Bench', 'Power', 'Mobility', 'FieldOps', 'Torrents', 'Net', 'Mobile', 'Vault')
         foreach ($item in $script:Manifest.items) {
             $top = ($item.folder -split '/')[0]
             $allowedTop | Should -Contain $top
@@ -807,6 +807,48 @@ Describe 'Update-EmergenCAll.ps1 tag-archive update source' {
         $text | Should -Match 'GitHub org/lib tag v1\.1\.0 \(source archive\)'
         Test-Path -LiteralPath $staging | Should -BeFalse
     }
+
+    It 'applies a GitHub release asset update using the file name template' {
+        $manifestPath = Join-Path $TestDrive 'gh-template-manifest.json'
+        $cache = Join-Path $TestDrive 'gh-template-cache'
+        $staging = Join-Path $TestDrive 'gh-template-staging'
+        [PSCustomObject]@{
+            schemaVersion = 1
+            items         = @(
+                [PSCustomObject]@{
+                    id = 'demo-apk'; folder = 'Mobile'; fileName = 'Demo-1.0.0.apk'; version = '1.0.0'
+                    url = 'https://example.invalid/demo-1.0.0.apk'; sha256 = ('0' * 64); sizeMb = 1; license = 'MIT'; status = 'pinned'
+                    updateCheck = [PSCustomObject]@{
+                        type = 'github'; repo = 'org/app'; assetPattern = '^app-release\.apk$'; versionStrip = '^v'
+                        fileNameTemplate = 'Demo-{v}.apk'
+                    }
+                }
+            )
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+        Mock -CommandName Invoke-RestMethod -MockWith {
+            param($Uri)
+            [PSCustomObject]@{
+                tag_name = 'v1.1.0'
+                assets   = @([PSCustomObject]@{ name = 'app-release.apk'; size = 17; browser_download_url = 'https://example.invalid/app-release.apk' })
+            }
+        }
+        Mock -CommandName Invoke-WebRequest -MockWith {
+            param($Uri, $OutFile)
+            if (-not $OutFile) { throw "unexpected body request: $Uri" }
+            [System.IO.File]::WriteAllBytes($OutFile, [System.Text.Encoding]::UTF8.GetBytes('apk payload 1.1.0'))
+        }
+
+        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -StagingDirectory $staging -Select 'demo-apk'
+        ($output -join "`n") | Should -Match 'demo-apk\s+Updated'
+        $updated = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        $item = $updated.items | Where-Object { $_.id -eq 'demo-apk' }
+        $item.version | Should -Be '1.1.0'
+        $item.fileName | Should -Be 'Demo-1.1.0.apk'
+        $item.url | Should -Be 'https://example.invalid/app-release.apk'
+        Test-Path -LiteralPath (Join-Path $staging 'Mobile\Demo-1.1.0.apk') | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $staging 'Mobile\Demo-1.0.0.apk') | Should -BeFalse
+    }
 }
 
 Describe 'Domain packs (Comms, Bench, Power, Mobility, FieldOps, Docs/Index)' {
@@ -1042,5 +1084,62 @@ Describe 'Net pack (Net)' {
         $vpn | Should -Match 'OpenVPN'
         $vpn | Should -Match 'Tor'
         $vpn | Should -Match 'dnscrypt-proxy'
+    }
+}
+
+Describe 'Mobile pack (Mobile)' {
+    BeforeAll {
+        $script:MobileManifest = Get-Content -LiteralPath $script:ManifestPath -Raw | ConvertFrom-Json
+        $script:MobileRepoDir = Join-Path (Split-Path -Parent $script:ScriptsDir) 'content/Mobile'
+    }
+
+    It 'ships the README, iPhone/iPad guide and apps CSV as repo items' {
+        foreach ($name in @('README.html', 'iPhone-iPad.html', 'mobile-apps.csv')) {
+            $found = @($script:MobileManifest.items | Where-Object { $_.status -eq 'repo' -and $_.folder -eq 'Mobile' -and $_.fileName -eq $name })
+            $found.Count | Should -Be 1
+        }
+    }
+
+    It 'pins the Android APKs under Mobile with checksums and update checks' {
+        $expected = @('organic-maps-android', 'mobile-kiwix', 'mobile-koreader-arm64', 'mobile-koreader-arm', 'mobile-pdfviewer', 'mobile-mpv', 'mobile-material-files', 'mobile-keepassdx', 'mobile-meshtastic', 'mobile-localsend', 'mobile-pocketpal')
+        foreach ($id in $expected) {
+            $item = @($script:MobileManifest.items | Where-Object { $_.id -eq $id })
+            $item.Count | Should -Be 1
+            $item[0].folder | Should -Be 'Mobile'
+            $item[0].status | Should -Be 'pinned'
+            $item[0].fileName | Should -Match '\.apk$'
+            $item[0].url | Should -Match '^https://'
+            $item[0].sha256 | Should -Match '^[0-9a-f]{64}$'
+            $item[0].updateCheck.type | Should -Not -BeNullOrEmpty
+        }
+        @($script:MobileManifest.items | Where-Object { $_.folder -like 'Maps/Android*' }).Count | Should -Be 0
+    }
+
+    It 'lists every pinned APK in mobile-apps.csv with package, licence and category' {
+        $rows = @(Import-Csv -LiteralPath (Join-Path $script:MobileRepoDir 'mobile-apps.csv'))
+        $rows.Count | Should -BeGreaterOrEqual 11
+        $ids = @($rows | ForEach-Object { $_.id })
+        foreach ($item in @($script:MobileManifest.items | Where-Object { $_.folder -eq 'Mobile' -and $_.status -eq 'pinned' })) {
+            $ids | Should -Contain $item.id
+        }
+        foreach ($row in $rows) {
+            $row.app | Should -Not -BeNullOrEmpty
+            $row.package | Should -Not -BeNullOrEmpty
+            $row.category | Should -Not -BeNullOrEmpty
+            $row.license | Should -Not -BeNullOrEmpty
+            $row.fileName | Should -Match '\.apk$'
+        }
+    }
+
+    It 'mentions the readers, maps and Apple guidance in the README and iPhone/iPad page' {
+        $readme = Get-Content -LiteralPath (Join-Path $script:MobileRepoDir 'README.html') -Raw
+        $readme | Should -Match 'Kiwix'
+        $readme | Should -Match 'Organic Maps'
+        $readme | Should -Match 'KOReader'
+        $readme | Should -Match 'iPhone-iPad\.html'
+        $apple = Get-Content -LiteralPath (Join-Path $script:MobileRepoDir 'iPhone-iPad.html') -Raw
+        $apple | Should -Match 'apps\.apple\.com'
+        $apple | Should -Match '(?i)App Store'
+        $apple | Should -Match '(?i)Files'
     }
 }

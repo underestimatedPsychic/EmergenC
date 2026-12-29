@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC Mobile — Android Apps &amp; Phone/Tablet Guide</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    .tip { border: 1px solid #2a6; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #f4fbf6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+    @media (max-width: 700px) { body { margin: 10px; } th, td { font-size: 13px; } }
+  </style>
+</head>
+<body>
+  <h1>Mobile — Android Apps &amp; Phone/Tablet Guide</h1>
+  <p class="sub">Use this drive while it is plugged into an Android phone or tablet: install open-source APKs directly from this folder, then open the drive's ZIM library, PDFs, maps, models and media. iPhone/iPad users: see <a href="iPhone-iPad.html">iPhone-iPad.html</a> (Apple allows no installable files &mdash; App Store apps + the Files app are the no-friction path).</p>
+
+  <div class="notice">
+    <strong>Read this first.</strong> These are pinned open-source release builds, not Play Store installs. On Android you must allow the file manager/browser to <em>install unknown apps</em> when prompted. Install only the files from this folder, and check them against <code>MANIFEST.sha256</code> at the drive root if you want to verify them (<code>Get-FileHash</code> on a PC, or a hash app on the phone). None of the apps need Google Play Services or the internet to run their core task. There is <strong>no warranty</strong> &mdash; sideloading carries risk; keep the phone backed up.
+  </div>
+
+  <h2>What is on this drive</h2>
+  <table>
+    <tr><th>File</th><th>App / version</th><th>What it does</th><th>Opens on this drive</th></tr>
+    <tr><td><code>Kiwix-Android-4.1.0-universal.apk</code></td><td><strong>Kiwix</strong> 4.1.0 (GPL-3.0)</td><td>Offline reader for ZIM libraries. Universal APK (all ABIs).</td><td><code>/Kiwix</code>, <code>/Comms</code>, <code>/Bench</code>, <code>/Mobility</code>, <code>/FieldOps</code> ZIM files</td></tr>
+    <tr><td><code>OrganicMaps-26122602-web-release.apk</code></td><td><strong>Organic Maps</strong> 2026.12.26-2 (Apache-2.0)</td><td>Offline vector maps, search and routing with OpenStreetMap data. Download regions inside the app while you still have internet.</td><td>Own offline maps (on the phone); pairs with <code>/Maps</code> on the laptop</td></tr>
+    <tr><td><code>koreader-android-arm64-v2026.07.1.apk</code><br /><code>koreader-android-arm-v2026.07.1.apk</code></td><td><strong>KOReader</strong> 2026.07.1 (AGPL-3.0)</td><td>E-book/document reader: PDF, EPUB, DjVu, FB2, CBZ, TXT, dictionaries. Pick <code>arm64</code> for modern devices, <code>arm</code> for older 32-bit tablets.</td><td>PDFs/EPUBs you copy from the drive; <code>/FieldOps/EMP</code> PDFs, <code>/Docs</code> HTML, any operator documents</td></tr>
+    <tr><td><code>GrapheneOS-PdfViewer-33.apk</code></td><td><strong>GrapheneOS PdfViewer</strong> 33 (MIT)</td><td>Very small, permission-free PDF viewer (pdf.js in a sandboxed WebView). No storage permission needed &mdash; it reads the file you hand it.</td><td>PDFs on the drive: <code>/FieldOps/EMP/*.pdf</code>, any PDF in <code>/Docs</code></td></tr>
+    <tr><td><code>mpv-android-2026-09-17-arm64-v8a.apk</code></td><td><strong>mpv-android</strong> 2026-09-17 (MIT)</td><td>Local video/audio player (MP4, MKV, WebM, MP3, FLAC &hellip;) with hardware decoding.</td><td>Any media files you keep on the drive</td></tr>
+    <tr><td><code>MaterialFiles-1.7.5-universal.apk</code></td><td><strong>Material Files</strong> 1.7.5 (GPL-3.0)</td><td>File manager with USB-OTG/exFAT browsing, SMB and archive support. Easiest way to see the drive from Android.</td><td>Everything on the drive (browse, copy, open files in other apps)</td></tr>
+    <tr><td><code>KeePassDX-4.6.3-libre.apk</code></td><td><strong>KeePassDX</strong> 4.6.3 libre (GPL-3.0)</td><td>KeePass-format password manager (opens the same <code>.kdbx</code> database as KeePassXC on the PC). Libre build has no proprietary modules.</td><td>Your KeePass <code>.kdbx</code> (copy it to the phone; the VeraCrypt vault is desktop-only)</td></tr>
+    <tr><td><code>Meshtastic-Android-2.8.6-foss-universal.apk</code></td><td><strong>Meshtastic</strong> 2.8.6 foss (GPL-3.0)</td><td>Configure and message Meshtastic LoRa radios over Bluetooth (foss build, no Play Services).</td><td>Pairs with <code>/Comms/Meshtastic</code> firmware and <code>/Comms/Comms-Reference.html</code></td></tr>
+    <tr><td><code>LocalSend-1.19.1-android-arm64v8.apk</code></td><td><strong>LocalSend</strong> 1.19.1 (Apache-2.0)</td><td>Phone &harr; PC file transfer over the local network or a hotspot with no internet.</td><td>Pairs with <code>/Net/LocalSend/localsend_app.exe</code> on the PC</td></tr>
+    <tr><td><code>PocketPal-AI-1.25.1.apk</code></td><td><strong>PocketPal AI</strong> 1.25.1 (MIT)</td><td>Runs GGUF language models on the phone. Copy a model from the drive to the phone first (the 4B Q4 model is 2.6 GB); a modern phone with 8 GB+ RAM is recommended. Largest APK here (~291 MB).</td><td><code>/AI/models/Qwen3.5-4B-Q4_K_M.gguf</code> (copy to phone storage)</td></tr>
+  </table>
+  <p>Machine-readable list of the same apps (package id, licence, source, size): <a href="mobile-apps.csv">mobile-apps.csv</a>. iPhone/iPad equivalents: <a href="iPhone-iPad.html">iPhone-iPad.html</a>.</p>
+
+  <h2>Quick start (Android)</h2>
+  <ol>
+    <li><strong>Plug the drive in.</strong> Use a USB-OTG (USB-C or micro-USB) adapter. Android mounts the exFAT volume as USB storage; open it with the phone's <em>Files</em> app or with Material Files (install it first if you like: tap its APK).</li>
+    <li><strong>Allow installs.</strong> The first time you tap an APK, Android asks for permission to install unknown apps for the app showing the file. Allow it, then tap <em>Install</em>. You can revoke the permission afterwards in Settings &rarr; Apps &rarr; Special access &rarr; Install unknown apps.</li>
+    <li><strong>Install the readers first:</strong> Material Files (browse the drive), Kiwix (ZIM library), KOReader and/or PdfViewer (PDF/EPUB), Organic Maps (offline maps). The rest are optional.</li>
+    <li><strong>If an app cannot see the USB drive</strong> (scoped storage on Android 11+ is the usual reason), copy the file to the phone's <em>Downloads</em> folder with Material Files and open it from there. Leave a few GB free for ZIMs, PDFs or a GGUF model.</li>
+    <li><strong>Before you lose internet:</strong> open Organic Maps and download the map regions you need (they live on the phone, not on the drive). Optionally open Kiwix once and let it finish setup; the ZIM files themselves stay on the drive.</li>
+  </ol>
+
+  <div class="tip">
+    <strong>Want the drive to feed a phone on a LAN instead of USB?</strong> The laptop's <code>/Maps/Start-Maps.cmd</code> viewer binds to localhost only. To view the drive's map data from a phone browser, run <code>/Net/Serve-Folder.cmd "E:\Maps" 8080</code> on the laptop (needs the Net tools installed) and open the printed <code>http://&lt;laptop-ip&gt;:8080/</code> URL on the phone &mdash; read-only, trusted LAN only. For <code>/Kiwix</code> or <code>/FieldOps</code>, the same launcher serves any folder; PDFs/HTML/CSV open in the phone browser.
+  </div>
+
+  <h2>Using the drive's content from Android</h2>
+  <table>
+    <tr><th>Content on the drive</th><th>Open with</th><th>Notes</th></tr>
+    <tr><td><code>/Kiwix</code>, <code>/Comms</code>, <code>/Bench</code>, <code>/Mobility</code>, <code>/FieldOps</code> &mdash; <code>*.zim</code></td><td>Kiwix</td><td>In Kiwix pick the local-storage / <em>open file</em> option (the wording varies by version) and choose the ZIM on the drive, or copy the ZIM to phone storage first. The four zimgit ZIMs (Medical Library, Water Treatment, Food for Preppers, USDA Canning) are PDF shelves with no search index &mdash; browse them instead of searching; the Stack Exchange and NHS Medicines ZIMs search normally.</td></tr>
+    <tr><td><code>/FieldOps/EMP/*.pdf</code>, <code>/Docs/*.html</code>, other PDFs/EPUBs</td><td>PdfViewer, KOReader, or the phone browser</td><td>Small PDFs open straight from the drive; large files are faster if copied local. HTML docs open in the phone browser (links are relative to the drive).</td></tr>
+    <tr><td>Offline maps (<code>Organic Maps</code>)</td><td>Organic Maps</td><td>Download regions inside the app while online (Settings &rarr; download maps); no online account needed. The drive's <code>.pmtiles</code> basemaps are for the laptop MapLibre viewer (<code>/Maps/Start-Maps.cmd</code>).</td></tr>
+    <tr><td><code>/AI/models/*.gguf</code></td><td>PocketPal AI</td><td>Copy a GGUF model to phone storage, then load it in PocketPal. The 4B Q4 model (~2.6 GB) is the practical phone size; the 12B GPU model is for the laptop.</td></tr>
+    <tr><td><code>/Comms/Meshtastic</code> firmware + radios</td><td>Meshtastic Android</td><td>Pair a LoRa radio over Bluetooth; the app configures/reads messages offline. Firmware flashing is done from a PC (see <code>/Comms</code>).</td></tr>
+    <tr><td>KeePass <code>.kdbx</code> database</td><td>KeePassDX</td><td>The VeraCrypt vault is desktop-only; keep a separate phone copy of the database (protected by its own strong master password) if you want passwords on the phone.</td></tr>
+    <tr><td>PC &harr; phone transfer</td><td>LocalSend on both</td><td>Same Wi-Fi/hotspot, no internet. On Windows run <code>/Net/LocalSend/localsend_app.exe</code>.</td></tr>
+    <tr><td>Media files</td><td>mpv-android</td><td>Plays local files; copy to the phone if the USB picker is not offered.</td></tr>
+  </table>
+
+  <h2>Getting these files onto the drive (from the repository)</h2>
+  <p>These APKs are pinned in <code>scripts/EmergenC.PayloadManifest.json</code> under the <code>Mobile</code> folder (status <code>pinned</code>, SHA-256 computed at pin, GitHub update checks). Stage and copy them like any other payload:</p>
+  <pre>.\scripts\Get-EmergenCPayload.ps1 -Download
+.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
+.\scripts\New-EmergenCManifest.ps1 -Root E:\
+.\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E</pre>
+  <p>The three docs (<code>README.html</code>, <code>iPhone-iPad.html</code>, <code>mobile-apps.csv</code>) are repo items (<code>status: repo</code>) staged from <code>content/Mobile/</code>; the APKs stay in <code>payload/staging/Mobile/</code> (gitignored, never committed). The pinned files update through <code>Update-EmergenCAll.ps1</code>.</p>
+
+  <h2>Notes and caveats</h2>
+  <ul>
+    <li><strong>No installers for Windows or Apple:</strong> these are Android APKs only. iOS/iPadOS cannot install them &mdash; see <a href="iPhone-iPad.html">iPhone-iPad.html</a> for the App Store equivalents.</li>
+    <li><strong>Device compatibility varies:</strong> Kiwix, Organic Maps, PdfViewer, Material Files and Meshtastic are universal builds; KOReader ships <code>arm64-v8a</code> and <code>armeabi-v7a</code> (ARM 32-bit) APKs; mpv-android and LocalSend here are arm64 (<code>arm64-v8a</code>) builds &mdash; very old 32-bit phones should use the 32-bit variants from the projects' release pages while online.</li>
+    <li><strong>Offline updates:</strong> apps do not auto-update without internet. The manifest records pin versions/checksums; update them with <code>Update-EmergenCAll.ps1</code> and re-copy when online.</li>
+    <li><strong>Organic Maps map data:</strong> regions are downloaded inside the app and stored on the phone; the drive's <code>/Maps</code> PMTiles basemaps are not readable by Organic Maps. Before an emergency, open Organic Maps while online and download your region(s); carry a power bank.</li>
+    <li><strong>Verification:</strong> each APK's SHA-256 is in the manifest and in <code>MANIFEST.sha256</code> at the drive root. A mismatched hash means a bad copy &mdash; do not install it.</li>
+    <li><strong>Licences:</strong> each app keeps its own licence (GPL-3.0, AGPL-3.0, Apache-2.0, MIT; recorded in the manifest and <code>THIRD_PARTY.md</code> in the EmergenC repository). Nothing here is relicensed. The EmergenC pages/CSV are CC0-1.0.</li>
+    <li><strong>Not a substitute for emergency services:</strong> keep local emergency numbers handy (<code>/Docs/EmergencyPhrases.html</code>, <code>/Docs/PlanningAids.html</code>); the drive is a reference, not a lifeline.</li>
+  </ul>
+
+  <h2>Related pages</h2>
+  <ul>
+    <li><a href="iPhone-iPad.html">iPhone-iPad.html</a> &mdash; Apple devices: App Store apps + Files app access (no installers on the drive).</li>
+    <li><code>/Maps</code> &mdash; desktop MapLibre + PMTiles viewer and regional extracts.</li>
+    <li><code>/Kiwix</code> &mdash; Kiwix Desktop and the ZIM library; <code>/FieldOps</code>, <code>/Comms</code>, <code>/Bench</code>, <code>/Mobility</code> &mdash; the domain ZIMs and PDFs.</li>
+    <li><code>/AI</code> &mdash; llama.cpp and the GGUF models PocketPal can load on a phone.</li>
+    <li><code>/Net</code> &mdash; LocalSend on Windows, <code>Serve-Folder.cmd</code> (LAN sharing), VPN/diagnostics.</li>
+    <li><code>/Docs</code> &mdash; first aid cards, planning aids, emergency phrases.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content in this folder is CC0-1.0. Third-party apps keep their own licences (recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository and in the manifest).</p>
+</body>
+</html>

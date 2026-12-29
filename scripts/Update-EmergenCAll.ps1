@@ -223,10 +223,11 @@ function Get-EmergenCLatestFromGitHub {
                 Detail   = ("GitHub {0} tag {1} (source archive)" -f $Check.repo, $tag)
             }
         }
+        $fileName = if ($Check.fileNameTemplate) { Format-EmergenCUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $version } else { [string]$asset[0].name }
         return [PSCustomObject]@{
             Version  = $version
             Url      = [string]$asset[0].browser_download_url
-            FileName = [string]$asset[0].name
+            FileName = $fileName
             Size     = [long]$asset[0].size
             Detail   = ("GitHub {0} release {1}" -f $Check.repo, $tag)
         }

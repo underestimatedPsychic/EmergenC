@@ -12,7 +12,7 @@ Related: [architecture.md](architecture.md) · [payload.md](payload.md) · [../T
 |---|---|
 | **MapLibre GL JS + PMTiles / Protomaps Basemap** | **Chosen.** Open-source renderer (BSD-3), single-file vector basemap, works from a plain folder over a tiny local HTTP server, no database or server install. Runs in any modern desktop browser offline. |
 | Leaflet + raster tiles | Simpler but raster tiles are bulkier and lose sharpness; no vector styling; weaker choice for offline. |
-| Organic Maps (Android/iOS) | **Added for phones** (`/Maps/Android/*.apk`). Fully offline vector maps and search; user downloads regions in-app while online. |
+| Organic Maps (Android/iOS) | **Added for phones** (`/Mobile/OrganicMaps-*.apk`, see [mobile-apps.md](mobile-apps.md)). Fully offline vector maps and search; user downloads regions in-app while online. |
 | QGIS / Marble / desktop GIS | Powerful but heavy and overkill for a reference map; not a quick double-click viewer. |
 | OSMAnd / Komoot / commercial apps | Android alternatives; Organic Maps is FOSS (Apache-2.0) and focused on offline use. |
 
@@ -29,7 +29,7 @@ MapLibre is **not** "the map data" — it is the renderer. The modern pairing is
 | `vendor/pmtiles/` | PMTiles JS 4.5.0 (`pmtiles.js`) + BSD-3 license. |
 | `vendor/basemaps/` | `@protomaps/basemaps` 5.7.2 styles (`basemaps.js`) + BSD-3 license. |
 | `tools/go-pmtiles...zip` | pmtiles CLI 1.31.2 for creating regional extracts (in manifest; not required to view maps). |
-| `Android/OrganicMaps-*.apk` | Organic Maps Android app for offline phone maps. |
+| `../Mobile/OrganicMaps-*.apk` | Organic Maps Android app for offline phone maps (lives in the `/Mobile` pack). |
 
 ### Add a regional (street-detail) map
 
@@ -53,7 +53,7 @@ The world file is intentionally coarse. Before the drive goes offline, create re
 - The current style uses the **unlabelled** Protomaps layers to keep the drive self-contained (no font/glyph assets). To add place labels, download Protomaps `basemaps-assets` fonts/sprites and use `basemaps.layers('protomaps', flavor, { lang: 'en' })` with local `glyphs`/`sprite` URLs.
 - MapLibre GL JS needs WebGL2 (modern desktop browser). The local server binds to `127.0.0.1` only; it does not expose the machine to the network.
 - Tested in a Chromium browser: world map renders, attribution and controls present, cursor/zoom displays update, no network dependency.
-- Optional phone use: install Organic Maps APK before an emergency and download regions inside the app. Keep the APK in `/Maps/Android`.
+- Optional phone use: install Organic Maps APK before an emergency and download regions inside the app. The APK and the other Android apps live in `/Mobile` (see [mobile-apps.md](mobile-apps.md)).
 
 ## 2. Baofeng Programmer and Radio Load Files (`/Radio`)
 
@@ -118,3 +118,4 @@ All three are repo-authored, printable HTML (CC0-1.0), staged via manifest `stat
 4. Optional: add Protomaps fonts/sprites for place labels in the viewer.
 5. Optional: add local emergency frequencies to the monitor list (receive-only unless authorised).
 6. Rehearse the new `/Docs`, `/Maps`, `/Radio` folders in the Stage 7 VM and verify `Test-EmergenCWriteVerification` passes with the new expected folders.
+7. Rehearse `/Mobile` on a real Android phone/tablet via USB-OTG (install the APKs, open a ZIM and a PDF, download an Organic Maps region) — see [mobile-apps.md](mobile-apps.md).

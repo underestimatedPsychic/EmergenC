@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmergenC on iPhone &amp; iPad — App Store Apps and the Files App</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
+    h1 { margin: 0 0 4px; }
+    h2 { margin: 22px 0 6px; border-bottom: 1px solid #aaa; padding-bottom: 3px; }
+    .sub { color: #444; margin: 0 0 12px; }
+    .notice { border: 2px solid #b00; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #fff6f6; }
+    .tip { border: 1px solid #2a6; border-radius: 6px; padding: 8px 10px; margin: 10px 0 16px; background: #f4fbf6; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+    th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: #f0f0f0; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+    pre { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f7f7f7; border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+    ol li, ul li { margin: 3px 0; }
+    @media print { body { margin: 0; font-size: 10.5pt; } }
+    @media (max-width: 700px) { body { margin: 10px; } th, td { font-size: 13px; } }
+  </style>
+</head>
+<body>
+  <h1>iPhone &amp; iPad — App Store Apps + the Files App</h1>
+  <p class="sub">Apple devices have no installable app files on this drive: iOS/iPadOS cannot sideload APKs, and App Store binaries cannot be redistributed on a drive. The no-friction path is to install the free App Store equivalents <strong>while you still have internet</strong>, then read the drive's files (ZIMs, PDFs, EPUBs, media, models) with the built-in <em>Files</em> app or by copying them to the device.</p>
+
+  <div class="notice">
+    <strong>Read this first.</strong> Nothing in <code>/Mobile</code> installs on an iPhone or iPad. The App Store links below are convenience pointers, not offline installers &mdash; they need internet. Install the apps and download the map regions you need <em>before</em> an emergency; after that the apps and the drive's files work offline. Do not jailbreak or sideload untrusted profiles.
+  </div>
+
+  <h2>Free App Store apps that pair with this drive</h2>
+  <table>
+    <tr><th>Drive content</th><th>App Store app (free)</th><th>Notes</th></tr>
+    <tr><td><code>/Kiwix</code>, <code>/Comms</code>, <code>/Bench</code>, <code>/Mobility</code>, <code>/FieldOps</code> &mdash; <code>*.zim</code></td><td><strong>Kiwix</strong> (Wikimedia CH) &mdash; <a href="https://apps.apple.com/app/kiwix/id997079563">apps.apple.com/app/id997079563</a></td><td>Opens ZIM files; use <em>Open file</em>/local storage and pick the ZIM (copy it to the device first if the Files picker does not offer the USB drive). The four zimgit ZIMs (Medical Library, Water Treatment, Food for Preppers, USDA Canning) are PDF shelves with no search index.</td></tr>
+    <tr><td>Offline maps</td><td><strong>Organic Maps</strong> &mdash; <a href="https://apps.apple.com/app/organic-maps-offline-maps-gps/id1567437057">apps.apple.com/app/id1567437057</a></td><td>Download regions inside the app while online. The drive's <code>.pmtiles</code> basemaps are for the laptop MapLibre viewer and are not read by Organic Maps.</td></tr>
+    <tr><td>PDFs and EPUBs (e.g. <code>/FieldOps/EMP/*.pdf</code>, <code>/Docs</code>, operator documents)</td><td><strong>Apple Books</strong> (built in) or any PDF reader in the App Store</td><td>Open from Files or copy into Books; PDFs render offline. EPUBs open in Books.</td></tr>
+    <tr><td>Video and audio files</td><td><strong>VLC for Mobile</strong> (VideoLAN) &mdash; <a href="https://apps.apple.com/app/vlc-media-player/id650377962">apps.apple.com/app/id650377962</a></td><td>Plays local MKV/MP4/MP3/FLAC&hellip;; copy media into VLC or open from Files.</td></tr>
+    <tr><td>Phone &harr; PC transfer</td><td><strong>LocalSend</strong> &mdash; <a href="https://apps.apple.com/app/localsend/id1661733229">apps.apple.com/app/id1661733229</a></td><td>Pairs with <code>/Net/LocalSend/localsend_app.exe</code> on Windows; same Wi-Fi/hotspot, no internet.</td></tr>
+    <tr><td>Meshtastic radios (<code>/Comms/Meshtastic</code>)</td><td><strong>Meshtastic</strong> (Meshtastic LLC) &mdash; <a href="https://apps.apple.com/app/meshtastic/id1586432531">apps.apple.com/app/id1586432531</a></td><td>Configures/messages LoRa radios over Bluetooth; firmware flashing is done from a PC.</td></tr>
+    <tr><td>KeePass <code>.kdbx</code> database</td><td><strong>KeePassium</strong> (free tier) &mdash; <a href="https://apps.apple.com/app/keepassium-keepass-passwords/id1435127111">apps.apple.com/app/id1435127111</a></td><td>The VeraCrypt vault is desktop-only; copy the database to the app separately if you want passwords on the device.</td></tr>
+    <tr><td><code>/AI/models/*.gguf</code></td><td><strong>PocketPal AI</strong> &mdash; <a href="https://apps.apple.com/app/pocketpal-ai/id6502579498">apps.apple.com/app/id6502579498</a></td><td>Runs GGUF models on-device; copy a model from the drive to the device first (the 4B Q4 model is ~2.6 GB).</td></tr>
+    <tr><td>Everything on the drive</td><td><strong>Files</strong> (built in)</td><td>Reads exFAT USB drives on iPad/iPhone with the right adapter; copy files to <em>On My iPhone/iPad</em> for apps that cannot use the USB location directly.</td></tr>
+  </table>
+  <p>Android apps and installable APKs are in <a href="README.html">README.html</a>.</p>
+
+  <h2>Connecting the drive to an iPhone or iPad</h2>
+  <ol>
+    <li><strong>Adapter:</strong> iPad and iPhone 15/16 use USB-C directly (a USB-C hub or OTG adapter for USB-A drives); older iPhones need the Lightning <em>Camera Adapter</em>. A 1 TB SSD can draw more power than a Lightning adapter supplies &mdash; the powered/USB-3 Camera Adapter (with a charging cable) is the reliable choice; on iPad USB-C the SSD usually works directly.</li>
+    <li><strong>Open Files:</strong> <em>Files</em> &rarr; <em>Browse</em> &rarr; the drive volume. The exFAT data volume should appear; it is read/write, so avoid writing or formatting &mdash; treat the drive as read-only.</li>
+    <li><strong>Copy to the device</strong> for apps that cannot open the USB location directly: select the file (PDF, EPUB, ZIM, GGUF, video) &rarr; <em>Share/Copy</em> &rarr; save to <em>On My iPhone/iPad</em> (leave enough free space: a ZIM or GGUF can be GBs).</li>
+    <li><strong>Pre-load before an emergency:</strong> install the apps above, download Organic Maps regions, and copy any critical ZIM/PDF to the device. Afterwards everything runs offline.</li>
+  </ol>
+
+  <div class="tip">
+    <strong>What is not possible on Apple devices:</strong> installing APKs; running <code>Start-Maps.cmd</code>/<code>Serve-Folder.cmd</code> (Windows launchers); mounting the VeraCrypt vault (use a KeePass <code>.kdbx</code> copy instead); flashing ESP32/Meshtastic firmware from the iPhone. Use a Windows PC from the drive for those.
+  </div>
+
+  <h2>Why there are no Apple files here</h2>
+  <ul>
+    <li>iOS/iPadOS only installs apps from the App Store (or enterprise/developer programs not appropriate for this drive). There is no supported way to install an app from a file on a USB drive.</li>
+    <li>Apple does not permit redistributing iOS app binaries, so even the open-source projects above are installed from the App Store by the user while online.</li>
+    <li>Everything that <em>can</em> be portable &mdash; the ZIM library, PDFs, EPUBs, media, GGUF models, the KeePass database &mdash; is already in standard formats the App Store apps above can read.</li>
+  </ul>
+
+  <h2>Related pages</h2>
+  <ul>
+    <li><a href="README.html">README.html</a> &mdash; Android apps, quick start, and how to use the drive from a phone or tablet.</li>
+    <li><code>/Maps</code> &mdash; desktop MapLibre + PMTiles viewer (laptop/PC).</li>
+    <li><code>/Kiwix</code>, <code>/FieldOps</code>, <code>/Docs</code> &mdash; the ZIM library, PDFs and quick-reference pages.</li>
+  </ul>
+
+  <p class="sub">Original EmergenC content in this folder is CC0-1.0. Third-party apps keep their own licences and terms; App Store links point to each developer's listing and may change.</p>
+</body>
+</html>

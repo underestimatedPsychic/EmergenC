@@ -37,10 +37,17 @@ Add a regional map with more street detail:
 
 On phones (optional):
 
-  /Maps/Android/OrganicMaps-*.apk is the Organic Maps Android app. Install it
-  while online, then download the regions you need inside the app before an
-  emergency. Organic Maps works fully offline on Android/iOS; this Windows
-  viewer is for laptops.
+  The /Mobile folder has the Android apps (Kiwix, Organic Maps, PDF/e-book
+  readers, file manager and more) plus an iPhone/iPad guide; see
+  /Mobile/README.html. Install Organic Maps from there, then download the
+  regions you need inside the app while you are still online. Organic Maps
+  works fully offline on Android/iOS; the .pmtiles here is for this desktop
+  viewer and is not read by Organic Maps.
+
+  To view this drive's map data from a phone browser on the same LAN, serve
+  this folder from a laptop with /Net/Serve-Folder.cmd "E:\Maps" 8080 and open
+  the printed URL on the phone (read-only, trusted LAN only). Start-Maps.cmd
+  below listens on 127.0.0.1 only.
 
 Limitations:
 
