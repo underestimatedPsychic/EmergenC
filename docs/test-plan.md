@@ -1,6 +1,6 @@
 # Stage 7 — Rehearsal Test Plan (VM with Disk Passthrough)
 
-Status: **IN PROGRESS — rehearsal runs 2026-12-27/28** (VM with disk passthrough) plus the 2026-12-28 host passes: build A1–A5, boot B1–B6 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off), guardrail F1–F7, offline AI C3/C4/C5 (CPU in the VM, CUDA + Vulkan on the host RTX 5060 Ti) and VeraCrypt E1–E6 (scratch container: mount, header backup, corruption, restore) all pass; C1 **failed** (Unsloth Studio needs the internet once) so C2 is not reachable offline; D2/D5 partial (medicine ZIM opens but is unsearchable; `esptool` standalone verified with no board); B7–B8 and the remaining D pass pending. Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
+Status: **IN PROGRESS — rehearsal runs 2026-12-27/28** (VM with disk passthrough) plus the 2026-12-28 host passes: build A1–A5, boot B1–B6 (UEFI, legacy BIOS, Secure Boot enrolment, Linux Mint live with Secure Boot on, SystemRescue console with Secure Boot off), guardrail F1–F7, offline AI C3/C4/C5 (CPU in the VM, CUDA + Vulkan on the host RTX 5060 Ti) and VeraCrypt E1–E6 (scratch container: mount, header backup, corruption, restore) all pass; C1 **failed** (Unsloth Studio needs the internet once) so C2 is not reachable offline; D2/D5 partial (medicine ZIM opens but is unsearchable; `esptool` standalone verified with no board); **B7 blocked** (Windows ISO now on the drive; boot test needs UAC), **B8 documented** (no hardware boot menu recorded); the remaining D pass is pending. Results, evidence images and findings: [rehearsal-report.md](rehearsal-report.md). This is the checklist to run when media exists.
 
 Nothing in this plan is destructive to the host. All tests happen inside the VM with a virtual disk or a passed-through target disk.
 
@@ -43,8 +43,8 @@ Nothing in this plan is destructive to the host. All tests happen inside the VM 
 | B4 | Secure Boot-off fallback | Menu boots with Secure Boot disabled | |
 | B5 | Boot Linux Mint ISO | Reaches Mint desktop/live session | |
 | B6 | Boot SystemRescue ISO | Reaches SystemRescue environment | |
-| B7 | Boot Windows repair ISO (if approved/supplied) | Reaches Windows repair/install environment | |
-| B8 | Boot menu duplicate-entry check | Correct UEFI vs Legacy entry identified and documented | |
+| B7 | Boot Windows repair ISO (if approved/supplied) | Reaches Windows repair/install environment | **Blocked** — ISO supplied 2026-12-28 (`/ISO/windows-repair.iso`, Windows 11 24H2 English x64, 5.42 GB, SHA-256 recorded); the Hyper-V boot test needs an accepted UAC prompt (declined 2026-12-28) |
+| B8 | Boot menu duplicate-entry check | Correct UEFI vs Legacy entry identified and documented | **Documented (not observed on hardware)** — the host NVRAM holds only `Windows Boot Manager` (`bcdedit /enum firmware`: one entry, no USB entries; this machine has never booted from the drive), so the real firmware menu was not recorded. Guidance written in [rehearsal-report.md](rehearsal-report.md) Finding 20: pick the **`UEFI: <drive>`** entry (needed for the Secure Boot/MOK path); the plain/CSM entry boots Ventoy in legacy BIOS mode |
 
 ### C. Offline AI — Zero-Network Cold Start
 

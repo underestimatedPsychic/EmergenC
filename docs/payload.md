@@ -46,7 +46,7 @@ Sources/versions checked 2026-12-23/24. Re-check at download and record checksum
 | `/Recovery/Ventoy` | Ventoy Windows | 1.1.19 | github.com/ventoy/ventoy/releases | ~20 MB | GPL-3.0 | **pinned** — sha256 `08c5b2ff…685b00` |
 | `/Recovery/VeraCrypt` | VeraCrypt Portable | 1.26.31 | github.com/veracrypt/VeraCrypt/releases | ~35 MB | verify at download | **pinned** — sha256 `05712c10…4252b` |
 | `/ISO` | Linux Mint XFCE ISO | 22.3 "Zena" amd64 | pub.linuxmint.io (mirrors.kernel.org checksum) | ~2.8 GB | verify at download | **pinned** — sha256 `45a835b5…7df776` |
-| `/ISO` | Windows repair/install ISO | operator-supplied | Microsoft official | ~5–7 GB | Proprietary | operator-supplied — **never** downloaded |
+| `/ISO` | Windows repair/install ISO — `windows-repair.iso` | Windows 11 24H2 (English, x64) — operator-supplied | Microsoft official | 5.42 GB | Proprietary | **operator-supplied** — copied to the drive by the operator 2026-12-28 (sha256 `b56b911b…bf190b11`, 5,819,484,160 bytes); **never** downloaded by the scripts |
 | `/ISO` | SystemRescue ISO | 13.04 (2026-12-19) | fastly-cdn.system-rescue.org (system-rescue.org) | ~1.4 GB | GPL-2.0 (ISO bundles third-party packages) | **pinned** — publisher `.sha256` matched; sha256 `0bceef17…a68938`; `urlRegex` update check |
 | `/AI` | Unsloth Studio (Windows x64) | v0.1.940-beta | github.com/unslothai/unsloth/releases | verify | Apache-2.0 (verify installer) | pinned-no-checksum — **installer, and its first run downloads `uv` + Python: needs the internet once** (C1 fail 2026-12-28); `llama.cpp` is the offline path |
 | `/AI` | AI quick-start readme (`README.html`) | 1.0 | repo-authored | 7 KB | CC0-1.0 | `repo` — offline path, `vc_redist` prerequisite, `llama-cli` command, GPU builds |

@@ -194,12 +194,13 @@
       "id": "windows-repair-iso",
       "folder": "ISO",
       "fileName": "windows-repair.iso",
-      "version": "operator-supplied",
+      "version": "Windows 11 24H2 (English, x64) — operator-supplied",
       "url": null,
-      "sha256": null,
-      "sizeMb": null,
+      "sha256": "b56b911bf18a2ceaeb3904d87e7c770bdf92d3099599d61ac2497b91bf190b11",
+      "sizeMb": 5550.0,
       "license": "Proprietary",
-      "status": "operator-supplied"
+      "status": "operator-supplied",
+      "notes": "Operator-supplied and copied to the drive by the operator on 2026-12-28 (source Z:\\Win11_24H2_English_x64.iso, 5,819,484,160 bytes, SHA-256 verified on both copies). Never downloaded by the scripts; shipped under Microsoft's licence. Rename or replace with your own Windows repair/install ISO at Stage 8 if preferred."
     },
     {
       "id": "systemrescue-iso",
