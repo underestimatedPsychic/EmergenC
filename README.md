@@ -53,10 +53,12 @@ Key rules:
 | `scripts/Update-EmergenCPortableTools.ps1` | Cache + `/Apps`, `/Dev`, `/Printing`, `/Torrents` or `/Net` only with `-Apply` | Pin, SHA-256 verify, install portable tools (`-Folder Apps` default; `-Folder Dev` / `-Folder Printing` / `-Folder Torrents` / `-Folder Net` for the development, 3D printing, torrent and network slices; install types copy/zip/paf/7z/nested7z/calibre-portable/tar/tgz, optional launch wrappers, `preserve`, `sharedTarget`, `include`/`stripComponents`); writes `tools-manifest.json` |
 | `scripts/New-EmergenCManifest.ps1` | Manifest + scope note only | Generate `MANIFEST.sha256` for a drive or folder (static payload by default; `-Full` for the whole drive) and the `MANIFEST.scope.txt` record |
 | `scripts/Copy-EmergenCDocuments.ps1` | Vault only with `-Apply` | Copy personal documents into a mounted vault and verify |
+| `scripts/New-EmergenCVault.ps1` | Container + header backup only | Create the VeraCrypt vault container (size asked at the prompt; `-DryRun` plans) and back up its two 64 KB volume headers |
+| `scripts/Test-EmergenCVault.ps1` | No (unlocks and re-locks) | Unlock the vault, list its contents, verify `DOCUMENTS-MANIFEST.sha256`, lock it again; `-MountedRoot` checks a folder you mounted yourself |
 | `scripts/Test-EmergenCRepoPrivacy.ps1` | No | Blocks tracked inventory/logs/payload paths, vault material, and disk serials |
 | `scripts/EmergenC.PayloadManifest.json` | — | Approved payload list (URLs, checksums, licenses) |
 
-Tests: `Invoke-Pester -Path .\scripts\tests` (80 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
+Tests: `Invoke-Pester -Path .\scripts\tests` (88 passing). Privacy guard runs via the local pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) and the `privacy-check` GitHub workflow.
 
 ## Documents
 

@@ -204,6 +204,87 @@ Describe 'Copy-EmergenCDocuments.ps1' {
     }
 }
 
+Describe 'New-EmergenCVault.ps1' {
+    BeforeAll {
+        $script:VaultScript = Join-Path $script:ScriptsDir 'New-EmergenCVault.ps1'
+        $script:FormatStub = Join-Path $TestDrive 'VeraCrypt Format-x64.exe'
+        if (-not (Test-Path -LiteralPath $script:FormatStub)) {
+            Set-Content -LiteralPath $script:FormatStub -Value 'stub' -Encoding ASCII
+        }
+        $script:VaultPlanRoot = Join-Path $TestDrive 'vault-plan'
+        New-Item -ItemType Directory -Path (Join-Path $script:VaultPlanRoot 'Vault') -Force | Out-Null
+        $script:VaultPlanPath = Join-Path $script:VaultPlanRoot 'Vault\EmergenC-Vault.hc'
+        $script:VaultHeaderFolder = Join-Path $TestDrive 'vault-headers'
+    }
+
+    It 'plans a container in -DryRun without creating it' {
+        $output = & $script:VaultScript -ContainerPath $script:VaultPlanPath -Size 10 -FormatExe $script:FormatStub -HeaderBackupFolder $script:VaultHeaderFolder -DryRun
+        $text = $output -join "`n"
+        $text | Should -Match 'DRY RUN - nothing created\. Would create 10G at'
+        $text | Should -Match 'AES / SHA-512 / NTFS'
+        Test-Path -LiteralPath $script:VaultPlanPath | Should -BeFalse
+    }
+
+    It 'treats a bare number as GB and rejects unusable sizes' {
+        $output = & $script:VaultScript -ContainerPath $script:VaultPlanPath -Size 12 -FormatExe $script:FormatStub -DryRun
+        ($output -join "`n") | Should -Match 'Would create 12G at'
+
+        { & $script:VaultScript -ContainerPath $script:VaultPlanPath -Size 0 -FormatExe $script:FormatStub -DryRun } | Should -Throw '*not a usable vault*'
+        { & $script:VaultScript -ContainerPath $script:VaultPlanPath -Size 'abc' -FormatExe $script:FormatStub -DryRun } | Should -Throw '*whole number*'
+        { & $script:VaultScript -ContainerPath $script:VaultPlanPath -Size '15000M' -FormatExe $script:FormatStub -DryRun } | Should -Not -Throw
+    }
+
+    It 'refuses a size outside the plan range unless -AllowOutOfRange is given' {
+        { & $script:VaultScript -ContainerPath $script:VaultPlanPath -Size 30 -FormatExe $script:FormatStub -DryRun } | Should -Throw '*outside the plan*'
+
+        $output = & $script:VaultScript -ContainerPath $script:VaultPlanPath -Size 30 -AllowOutOfRange -FormatExe $script:FormatStub -DryRun
+        ($output -join "`n") | Should -Match 'Would create 30G at'
+    }
+
+    It 'refuses to touch an existing container and asks for a VeraCrypt Format that exists' {
+        $existing = Join-Path $script:VaultPlanRoot 'Vault\existing.hc'
+        Set-Content -LiteralPath $existing -Value 'x' -Encoding ASCII
+        { & $script:VaultScript -ContainerPath $existing -Size 10 -FormatExe $script:FormatStub -DryRun } | Should -Throw '*already exists*'
+
+        { & $script:VaultScript -ContainerPath $script:VaultPlanPath -Size 10 -FormatExe (Join-Path $TestDrive 'nope.exe') -DryRun } | Should -Throw '*VeraCrypt Format not found*'
+    }
+}
+
+Describe 'Test-EmergenCVault.ps1' {
+    BeforeAll {
+        $script:VaultCheckScript = Join-Path $script:ScriptsDir 'Test-EmergenCVault.ps1'
+    }
+
+    It 'throws when the container does not exist' {
+        { & $script:VaultCheckScript -ContainerPath (Join-Path $TestDrive 'missing.hc') } | Should -Throw '*Container not found*'
+    }
+
+    It 'accepts an empty mounted vault with no documents yet' {
+        $empty = Join-Path $TestDrive 'vault-mounted-empty'
+        New-Item -ItemType Directory -Path $empty -Force | Out-Null
+
+        $verdict = @(& $script:VaultCheckScript -MountedRoot $empty -PassThru | Where-Object { $_.PSObject.Properties['Decision'] })[0]
+
+        $verdict.Decision | Should -Be 'Pass'
+    }
+
+    It 'verifies DOCUMENTS-MANIFEST.sha256 under -MountedRoot and fails on a tampered document' {
+        $docs = Join-Path $TestDrive 'docs'
+        $mounted = Join-Path $TestDrive 'vault-mounted'
+        New-Item -ItemType Directory -Path (Join-Path $docs 'IDs') -Force | Out-Null
+        New-Item -ItemType Directory -Path $mounted -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $docs 'IDs\id.txt') -Value 'id-document' -Encoding UTF8
+        & (Join-Path $script:ScriptsDir 'Copy-EmergenCDocuments.ps1') -Source $docs -Destination $mounted -Apply | Out-Null
+
+        $output = & $script:VaultCheckScript -MountedRoot $mounted
+        ($output -join "`n") | Should -Match 'Vault check: Pass'
+
+        Add-Content -LiteralPath (Join-Path $mounted 'docs\IDs\id.txt') -Value 'tampered' -Encoding UTF8
+        & pwsh -NoProfile -File $script:VaultCheckScript -MountedRoot $mounted | Out-Null
+        $LASTEXITCODE | Should -Not -Be 0 -Because 'a modified document must fail the vault check'
+    }
+}
+
 Describe 'Get-EmergenCPayload.ps1 (plan mode)' {
     It 'reports a plan without downloading or creating the staging folder' {
         $staging = Join-Path $TestDrive 'staging'

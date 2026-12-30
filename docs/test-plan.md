@@ -109,7 +109,7 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 
 ## Stage 9 — Real vault (2026-12-30)
 
-The real container was created before the Stage 8 sign-off hash pass, which the operator keeps **last** so the drive is hashed once. Creation ran interactively on the host (the operator types the passphrase in their own terminal); the helper is host scratch, not repo content.
+The real container was created before the Stage 8 sign-off hash pass, which the operator keeps **last** so the drive is hashed once. Creation ran interactively on the host (the operator types the passphrase in their own terminal) with `scripts/New-EmergenCVault.ps1`; `scripts/Test-EmergenCVault.ps1` is the mount/read-back check.
 
 | # | Step | Expected | Result |
 |---:|---|---|---|
@@ -126,7 +126,7 @@ The real container was created before the Stage 8 sign-off hash pass, which the 
 
 - Every test above recorded with Result and any deviation logged.
 - Any failure documented with the change made, and the affected tests re-run.
-- Guardrail suite green: `Invoke-Pester -Path .\scripts\tests\EmergenC.Guardrail.Tests.ps1` — **19 passed** (the whole `.\scripts\tests` folder: 80 passed).
+- Guardrail suite green: `Invoke-Pester -Path .\scripts\tests\EmergenC.Guardrail.Tests.ps1` — **19 passed** (the whole `.\scripts\tests` folder: **88 passed**, including the vault helper tests).
 
 ## Stage Gate
 

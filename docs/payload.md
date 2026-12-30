@@ -16,6 +16,8 @@ The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/Eme
 | `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets (`-Folder Dev`, `-Folder Printing`, `-Folder Torrents` or `-Folder Net` for the development / 3D printing / torrent / network platforms), install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`, `tar`, `tgz`) and optional `launchWrapper`/`launchArgs`/`preserve`/`flattenHashRoot`/`sharedTarget`/`include`/`stripComponents`, write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe`, `tar`/`tgz` extraction needs `tar.exe` (bsdtar) |
 | `scripts/New-EmergenCManifest.ps1` | Regenerate `MANIFEST.sha256` at the drive root (static payload only; `-Full` for the whole drive) and its scope note `MANIFEST.scope.txt` |
 | `scripts/Copy-EmergenCDocuments.ps1` | Plan (default) or `-Apply`: copy personal documents into the mounted vault, verify hashes, write `DOCUMENTS-MANIFEST.sha256` |
+| `scripts/New-EmergenCVault.ps1` | `-DryRun` (default plan) or create: build `Vault\EmergenC-Vault.hc` with VeraCrypt Format (size asked at the prompt — a bare number is GB; `-Size`, `-AllowOutOfRange`), then back up the two 64 KB volume headers and record the geometry |
+| `scripts/Test-EmergenCVault.ps1` | Unlock the vault (elevated), list it, verify `DOCUMENTS-MANIFEST.sha256` against the files, lock it again; `-MountedRoot <path>` checks a vault you mounted yourself without elevation |
 | `scripts/Test-EmergenCWriteVerification.ps1` | Verify layout, folders, and `MANIFEST.sha256` after a build |
 
 Typical sequence:
