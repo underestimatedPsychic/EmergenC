@@ -501,9 +501,9 @@ drive_root, embed_fn, vectors_path)` returns `{results, mode_requested, mode_use
 reason}`; `search()` returns the results list (default mode `hybrid`). Modes: `auto`
 (and `lexical`, its alias: stopword-stripped `porter` AND then OR backfill), `and`/`or`,
 `vector` (float16 sidecar cosine only) and `hybrid`. Hybrid ranking is **Reciprocal
-Rank Fusion**: the keyword top-50 (AND→OR backfill) and the vector top-50 are ranked
-separately, fused by `rrf = 1/(60 + keyword_rank) + 1/(60 + vector_rank)` (ties broken by
-the keyword rank, then the vector rank), and returned with `match_mode="hybrid"` plus
+Rank Fusion**: the keyword top-50 and the vector top-50 are ranked separately, fused by
+`rrf = 1/(60 + keyword_rank) + 1/(60 + vector_rank)` (ties broken by the keyword rank,
+then the vector rank), and returned with `match_mode="hybrid"` plus
 `matched_by` (`both`/`lexical`/`vector`) and `lexical_rank` / `vector_rank`. `vector`
 rows carry cosine scores; hybrid rows carry the RRF score. Any missing piece — sidecar
 absent, unreadable crc/size, empty sidecar, `model_sha256` mismatch, numpy missing, no
@@ -562,6 +562,131 @@ model hash check), `TestBenchmark` additions (rowid = chunk_id, `vector_rankings
 `hybrid_rrf` rows, `builders()` without vectors unchanged), and `TestMcpServerTools`
 additions (`mode` schema + fallback note, `Vectors:` formatting, `--stats` CLI line).
 
+### 7.7 Task 3 — model pin, full 189,353-chunk embed and the benchmark gate (2026-12-30)
+
+**Embedding model pinned.** `bge-small-en-v1.5-f16.gguf`, 67,308,128 bytes, sha256
+`f0b2fef971e8366438bfd2d9aefea1b0115919389448806d290237f638bae999`, installed at
+`D:\AI\models\`. Added as payload-manifest item `ai-embed-model` (MIT, pinned) with a
+`THIRD_PARTY.md` row; `content\AI\README.html` now says ten GGUF files and lists
+`ai-embed-model` among the restage items.
+
+**Full drive embed.** `D:\Dev\Python\python.exe D:\Dev\Reference\rag\mcp-docs-server.py
+--embed --gpu` embedded every chunk on the CUDA build in about 24.8 min (server started
+11:53:29, sidecar complete 12:18:18 — ~127 chunks/s at batch 32 with 5,000-chunk
+checkpoints). `D:\Dev\Reference\rag\docs-vectors.bin`: 189,353 rows × 384 float16,
+148,452,876 bytes (141.6 MB), valid CRC, every row unit norm; ids run 94,292…283,644
+(the `chunks.chunk_id` sequence). A second `--embed --gpu` run was a no-op: `total_chunks
+189353, embedded 0, reused 189353, checkpoints 0, failed_chunks 0, seconds 1.13` — so
+0 chunks failed and 0 chunks are missing a vector. `--stats` prints
+`Vectors: 189353 / 189353 chunks (100.0 %), 141.6 MB float16, model f0b2fef971e8...`.
+The embed process's JSON stats line was **not** captured (`Tee-Object` could not write
+to `C:\rag-embed.log` from here), so `split_chunks` is unrecorded; the 0-failed and
+100 %-coverage facts come from the sidecar header/CRC, `--stats` and the no-op re-run.
+
+**Threshold fix during Task 3.** `GUARD_CHARS = 900` would have sent 130,275 of the
+189,353 chunks (69 %) through the `/tokenize` pre-check and embedded the rest one at a
+time (too slow). `GUARD_CHARS` is now 1,280 and `GUARD_DENSITY` 0.45 (about 18 % of
+chunks pre-checked); `embed_pending` sends every chunk through `_embed_batch` (HTTP
+batch of 32) and bisects a batch that gets HTTP 400 on context overflow, splitting a
+chunk that overflows alone at newline/word boundaries and mean-pooling the sub-window
+vectors back into one unit vector.
+
+**Latency on the full 189,353-row index** (portable Python 3.15.3, CPU embed server,
+2026-12-30; gates were ≤ 6.0 s cold / ≤ 0.5 s warm):
+
+| Measurement | Value |
+| --- | --- |
+| `FILE_FLAG_NO_BUFFERING` read of the 148,453,376-byte sidecar | 3.45 s (41.0 MiB/s) |
+| Cold first hybrid query, fresh process: sidecar load + CPU embed server start and model hash + vector scan + lexical | 3.63 s + 0.62 s + 0.20 s + 0.09 s = **4.53 s** |
+| First hybrid call, sidecar cache cleared, embed server already up | 3.74 s |
+| Warm hybrid calls (same process, 3 runs) | 0.227 / 0.201 / 0.205 s |
+
+Cold cost is the USB read of the sidecar; once it is in RAM, embed + scan + FTS5 is
+under 0.25 s.
+
+**Full benchmark** (`bench.sqlite` built with `--make-bench` from the drive's
+`docs-index.sqlite`, the 148 MB sidecar, `--drive D:/ --set all`):
+
+```
+D:\Dev\Python\python.exe content\Dev\Reference\rag\benchmark.py --index D:\Dev\Reference\rag\docs-index.sqlite --make-bench --bench C:\rag-spike\bench.sqlite
+D:\Dev\Python\python.exe content\Dev\Reference\rag\benchmark.py --index C:\rag-spike\bench.sqlite --vectors D:\Dev\Reference\rag\docs-vectors.bin --drive D:/ --set all
+```
+
+Lexical set (14 queries):
+
+| Builder | hit@1 | hit@3 | hit@5 | hit@10 | MRR@5 |
+| --- | --- | --- | --- | --- | --- |
+| `porter_and_fill_or` (shipped PR 1) | 12/14 | 13/14 | 13/14 | 13/14 | 0.893 |
+| `vector_only` | 7/14 | 12/14 | 14/14 | 14/14 | 0.671 |
+| `hybrid_rrf` | 12/14 | 14/14 | 14/14 | 14/14 | 0.905 |
+
+Paraphrase set (10 queries; `hit@N` = the strict authored target only, `acc@N` = strict
+target or one of the pre-declared alternates):
+
+| Builder | hit@1 | hit@5 | hit@10 | MRR@5 | acc@5 | acc@10 | accMRR@5 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `porter_and_fill_or` (PR 1 lexical) | 0/10 | 0/10 | 0/10 | 0.000 | 3/10 | 5/10 | 0.145 |
+| `vector_only` | 1/10 | 2/10 | 2/10 | 0.133 | 8/10 | 8/10 | 0.483 |
+| `hybrid_rrf` | 1/10 | 2/10 | 2/10 | 0.125 | 8/10 | 8/10 | 0.533 |
+
+**Hybrid fusion corrected to AND-only keywords.** At Task 2 the keyword side of RRF was
+the AND→OR backfill list. On the full index that list drags the semantic hits down: a
+common OR word matches thousands of chunks, so it enters the fused top-5 at keyword rank
+1–50 and pushes vector rank 1–5 hits out. Measured on the same sidecar:
+
+| Keyword list fused with the vector top-50 | Paraphrase strict hit@5 | Paraphrase acc@5 | Lexical hit@1 / hit@5 / MRR@5 |
+| --- | --- | --- | --- |
+| AND→OR backfill (Task 2 code) | 0/10 | 5/10 | 11/14 / 13/14 / 0.848 |
+| **porter AND only (shipped)** | **2/10** | **8/10** | **12/14 / 14/14 / 0.905** |
+
+`docsindex.search_ex` and `benchmark.vector_rankings` now fuse the porter AND top-50
+with the vector top-50 (`_lexical_candidate_rows(..., mode="and")`); new test
+`test_hybrid_lexical_side_is_and_only`.
+
+**Gate outcome (no gate was edited).**
+
+| Gate | Target | Measured | Result |
+| --- | --- | --- | --- |
+| Latency | ≤ 6.0 s cold / ≤ 0.5 s warm | 4.53 s / 0.23 s | met |
+| Failed chunks from >512-token overflow | 0 | 0 (189,353/189,353 embedded) | met |
+| Lexical set regression | ≥ 12/14 hit@1, ≥ 13/14 hit@5, ≥ 0.893 MRR@5 | 12/14, 14/14, 0.905 | met |
+| Paraphrase accepted@5 | ≥ 7/10 | 8/10 (lexical 3/10) | met |
+| Paraphrase strict hit@5 | ≥ 5/10 | **2/10** (lexical 0/10) | **NOT met** |
+
+The two strict hits are `OBD-II-Codes.html` (vector rank 1) and `Stop-Process.md`
+(vector rank 3). The other eight authored targets have best-chunk vector ranks of 34,
+54, 56, 69, 69, 315, 1,138 and 2,948 of 189,353 — the 137,882-chunk book corpus (73 % of
+the index) outranks the short HTML/Markdown guides for these terse paraphrases.
+
+**Why the strict gate was not reached (variants measured, not adopted).** Reweighting
+the fusion (`wl` 0.5–2, `wv` 1–3) and changing `k` (10/20/30/60) all cap paraphrase
+strict hit@5 at 2/10 while acc@5 stays ≤ 8/10. Ranking candidate documents by their
+per-document vector centroid instead of chunks lifts strict hit@5 to 4/10 but drops
+acc@5 to 5/10 and lexical hit@5 to 13/14; a 3-way fusion (AND + chunk vector + centroid)
+tops out at strict hit@5 3/10 with acc@5 6/10 and lexical MRR@5 0.881 — every one of
+those regresses the accepted/lexical gates above. Reaching 5/10 strict with this corpus
+would need something outside PR 2's approved scope: a cross-encoder reranker over the
+fused top-50 (out of scope by the PR 2 plan), or a larger embedding model
+(`bge-base-en-v1.5`, 768-d) with its own pin, dim and full re-embed.
+
+**Alternate hits inspected (Task 3 requirement).** Per paraphrase query, accepted source
+at rank in the vector top-5: swallowed something toxic 3, something stuck in their
+throat 3, sanitizing muddy creek water 1 (Water (6).pdf), filtering river sludge through
+cloth 1 (Water (7).pdf), how thick a wire for twenty amp circuit 2, blinking check
+engine warning lamp 1 (strict), stop a frozen application 3 (strict), make a new folder
+including missing parents 3, watch a log file update live — none, what is taking up
+room on my hard drive — none. The rank-1–3 book/PDF hits on the water, toxic and circuit
+queries are on-topic alternate sources, counted under `acc@N` with the alternates
+pre-declared in `benchmark.py` before any hybrid run.
+
+**Tests:** 86 unit tests pass on host Python 3.14 (pytest) and the drive's portable
+Python 3.15.3 (`unittest discover -s C:\projects\EmergenC\content\Dev\Reference\rag\tests`
+with `EMERGENC_VENDOR_DIR=D:\Dev\Reference\rag\vendor`). Running the suite from the
+drive copy of the tree instead fails 3 ZIM tests, because there `DEFAULT_INDEX_PATH`
+exists and `list_zims(drive_root=<temp>)` reads the real drive's `zim_sources` instead
+of scanning the fixture root; the documented command runs the repo tree, where that
+file is absent.
+
 ## 8. Verification
 
 Unit suite (in-code fixtures: EPUB zip, PalmDOC MOBI, text PDF, image-only 0-text PDF and
@@ -574,16 +699,20 @@ $env:EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
 C:\Python314\python.exe -m unittest discover -s C:\projects\EmergenC\content\Dev\Reference\rag\tests -v
 ```
 
-The same suite passed on the drive's portable Python 3.15.3 (83 tests) after the Dev
-tools were extracted to `D:\Dev\Python\python.exe` (2026-12-29).
+The same suite passed on the drive's portable Python 3.15.3 (86 tests, 2026-12-30,
+`EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'`; running it from the drive copy of
+the tree instead fails 3 ZIM tests because there `DEFAULT_INDEX_PATH` exists — see §7.7).
 
-Benchmark (build a scratch FTS pair, then run the lexical and paraphrase sets):
+Benchmark (build a scratch FTS pair, then run the lexical and paraphrase sets; add
+`--vectors D:\Dev\Reference\rag\docs-vectors.bin --drive D:/` for the `vector_only` and
+`hybrid_rrf` rows, as in §7.7):
 
 ```powershell
 $env:EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
 C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index D:\Dev\Reference\rag\docs-index.sqlite --make-bench --bench C:\rag-bench\bench.sqlite
 C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index C:\rag-bench\bench.sqlite
 C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index C:\rag-bench\bench.sqlite --set paraphrase --verify-paraphrase
+C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index C:\rag-bench\bench.sqlite --vectors D:\Dev\Reference\rag\docs-vectors.bin --drive D:/ --set all
 ```
 
 `--set lexical|paraphrase|all` selects the query set (default `all`; the marker

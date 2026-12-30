@@ -17,7 +17,7 @@ each bench row's rowid is the real `chunks.chunk_id`, so the vector sidecar ids 
 
 With --vectors (or --source-index) the lexical tables are joined by two PR 2 rows:
 `vector_only` (float16 sidecar cosine) and `hybrid_rrf` (Reciprocal Rank Fusion,
-k = 60, over the keyword top-50 and vector top-50).  Query embedding uses the shared
+k = 60, over the porter AND top-50 and vector top-50).  Query embedding uses the shared
 CPU llama-server --embeddings started on demand and stopped at exit.
 
 Usage:
@@ -232,29 +232,40 @@ def _chunk_paths(connection, chunk_ids):
     return {int(rowid): rel for rowid, rel in rows}
 
 
-def _lexical_candidate_rows(connection, query, candidates):
-    """Top-`candidates` porter AND->OR backfill rows as [(chunk_id, rel_path)]."""
+def _lexical_candidate_rows(connection, query, candidates, mode="auto"):
+    """Top-`candidates` porter rows as [(chunk_id, rel_path)].
+
+    mode="auto" is the shipped lexical builder (AND then OR backfill); mode="and" is
+    the high-precision AND-only list that hybrid_rrf fuses with the vector list.
+    """
     terms = docsindex.query_terms(query)
     and_rows = _query(connection, "porter_bench", match_string(terms, "and"), candidates)
-    or_rows = _query(connection, "porter_bench", match_string(terms, "or"), candidates)
-    seen = set()
     rows = []
-    for row in and_rows + or_rows:
+    seen = set()
+    for row in and_rows:
+        if row[0] in seen:
+            continue
+        seen.add(row[0])
+        rows.append((int(row[0]), row[1]))
+    if mode == "and":
+        return rows[:candidates]
+    or_rows = _query(connection, "porter_bench", match_string(terms, "or"), candidates)
+    for row in or_rows:
         if row[0] in seen:
             continue
         seen.add(row[0])
         rows.append((int(row[0]), row[1]))
         if len(rows) >= candidates:
             break
-    return rows
+    return rows[:candidates]
 
 
 def vector_rankings(connection, sidecar, embed_fn, query, k=None, candidates=None):
     """Return (vector_rows, hybrid_rows) as [(chunk_id, rel_path)] for one query.
 
     vector_rows: top-`candidates` chunks by cosine.  hybrid_rows: RRF Fusion over the
-    keyword top-`candidates` (porter AND->OR backfill) and the vector top-`candidates`
-    with constant k (default docsindex.RRF_K = 60).
+    keyword top-`candidates` (porter AND matches only, matching docsindex.search_ex)
+    and the vector top-`candidates` with constant k (default docsindex.RRF_K = 60).
     """
     k = docsindex.RRF_K if k is None else int(k)
     candidates = docsindex.HYBRID_CANDIDATES if candidates is None else int(candidates)
@@ -264,7 +275,7 @@ def vector_rankings(connection, sidecar, embed_fn, query, k=None, candidates=Non
     vector_rows = [(int(chunk_id), paths[int(chunk_id)])
                    for chunk_id, _score in vector_hits if int(chunk_id) in paths]
 
-    lexical_rows = _lexical_candidate_rows(connection, query, candidates)
+    lexical_rows = _lexical_candidate_rows(connection, query, candidates, mode="and")
     lexical_rank = {chunk_id: pos for pos, (chunk_id, _rel) in enumerate(lexical_rows, start=1)}
     vector_rank = {chunk_id: pos for pos, (chunk_id, _rel) in enumerate(vector_rows, start=1)}
     scores = {}

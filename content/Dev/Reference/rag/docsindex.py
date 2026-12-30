@@ -1411,9 +1411,13 @@ def search_ex(query, limit=8, index_path=None, corpora=None, mode="hybrid",
     Returns {"results": [...], "mode_requested": ..., "mode_used": ..., "reason": ...}.
     Modes: "lexical" (alias of "auto": stopword-stripped porter AND then OR backfill),
     "and"/"or" (one keyword query), "vector" (float16 sidecar cosine only) and
-    "hybrid" (RRF over the keyword top-50 and vector top-50, k = 60).  When the
-    vector sidecar, numpy, the CPU embedding server or the pinned model is not
-    available, "hybrid"/"vector" fall back to keyword results with a short reason.
+    "hybrid" (RRF over the porter AND matches top-50 and the vector top-50, k = 60).
+    The lexical side of hybrid is AND-only on purpose: the OR backfill is low
+    precision (a common word matches half the corpus) and, fused with equal weight,
+    it pushed the semantic hits down (measured 2026-12-30: paraphrase accepted@5
+    5/10 with the backfill vs 8/10 without, lexical set MRR 0.848 vs 0.905).
+    When the vector sidecar, numpy, the CPU embedding server or the pinned model is
+    not available, "hybrid"/"vector" fall back to "auto" keyword results with a reason.
     """
     requested = mode
     if mode == "lexical":
@@ -1480,7 +1484,7 @@ def search_ex(query, limit=8, index_path=None, corpora=None, mode="hybrid",
             outcome["mode_used"] = "vector"
             return outcome
 
-        lexical_rows = _lexical_rows(connection, query, HYBRID_CANDIDATES, "auto")
+        lexical_rows = _lexical_rows(connection, query, HYBRID_CANDIDATES, "and")
         lexical_rows = [(row, used) for row, used in lexical_rows
                         if _matches_corpora(row[3], wanted)]
         lexical_rank = {}

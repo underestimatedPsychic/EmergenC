@@ -74,8 +74,9 @@
   </ul>
 
   <h2>Asking the documents (sources and citations)</h2>
-  <p>Use <code>Dev\Reference\rag\ask_docs.py</code> (or <code>Ask-Docs.cmd</code>): it searches the indexed documents (field guides, RFCs, the EPUB/MOBI books, PDFs and the indexed Kiwix ZIM archives), prompts the local model with the numbered excerpts, and prints a <code>Sources</code> list built from those excerpts plus a citation check. The index is built and kept current offline by <code>Dev\Reference\rag\Update-DocsIndex.cmd</code>.</p>
+  <p>Use <code>Dev\Reference\rag\ask_docs.py</code> (or <code>Ask-Docs.cmd</code>): it searches the indexed documents (field guides, RFCs, the EPUB/MOBI books, PDFs and the indexed Kiwix ZIM archives), prompts the local model with the numbered excerpts, and prints a <code>Sources</code> list built from those excerpts plus a citation check. The index is built and kept current offline by <code>Dev\Reference\rag\Update-DocsIndex.cmd</code>; <code>mcp-docs-server.py --embed</code> builds the <code>docs-vectors.bin</code> semantic sidecar with <code>models\bge-small-en-v1.5-f16.gguf</code> so search is hybrid (keyword + vector) by default and quietly falls back to keyword when the sidecar or model is absent.</p>
 <pre>E:\Dev\Reference\rag\Update-DocsIndex.cmd
+E:\Dev\Reference\rag\mcp-docs-server.py --embed
 E:\Dev\Reference\rag\Ask-Docs.cmd "How much chlorine per litre for clear water?"
 E:\Dev\Reference\rag\Ask-Docs.cmd --gpu "What does the iFixit guide say about iPhone battery adhesive?"</pre>
   <ul>
@@ -91,12 +92,12 @@ E:\Dev\Reference\rag\Ask-Docs.cmd --gpu "What does the iFixit guide say about iP
     <li>Nothing here is a substitute for a doctor, lawyer or engineer. Do not use model output as medical, legal or electrical-safety advice.</li>
     <li>Small models invent citations and instructions. Treat commands from the model like advice from a stranger; <code>ask_docs.py</code>'s citation check catches invented citations and quotes, not wrong reasoning.</li>
     <li>The in-place extraction adds about 0.5 GB under <code>llama.cpp\cpu|cuda|vulkan</code>; the zips stay next to the extracted folders.</li>
-    <li>This folder ships no weights beyond the nine GGUF files listed above, and no telemetry: <code>llama.cpp</code> never contacts the network once the model file is local.</li>
+    <li>This folder ships no weights beyond the GGUF files listed above (nine chat models plus the <code>bge-small-en-v1.5-f16.gguf</code> embedding model used by the docs search), and no telemetry: <code>llama.cpp</code> never contacts the network once the model file is local.</li>
   </ul>
 
   <h2>If the AI folder is ever empty</h2>
   <ul>
-    <li>Re-stage from the manifest: <code>scripts\Get-EmergenCPayload.ps1 -ItemId llama-cpp-win-cpu,llama-cpp-win-vulkan,llama-cpp-win-cuda,llama-cpp-win-cudart,ai-model-cpu,ai-model-gpu,ai-model-qwen35-9b,ai-model-qwen38-27b,ai-model-qwen38-27b-mmproj,ai-model-qwen3-coder-30b,ai-model-qwen4-35b-00001,ai-model-qwen4-35b-00002,ai-model-qwen4-35b-mmproj,vc-redist-x64 -Download</code>, then <code>scripts\Install-EmergenCPayload.ps1 -DriveLetter &lt;X&gt; -Apply</code>.</li>
+    <li>Re-stage from the manifest: <code>scripts\Get-EmergenCPayload.ps1 -ItemId llama-cpp-win-cpu,llama-cpp-win-vulkan,llama-cpp-win-cuda,llama-cpp-win-cudart,ai-model-cpu,ai-model-gpu,ai-model-qwen35-9b,ai-model-qwen38-27b,ai-model-qwen38-27b-mmproj,ai-model-qwen3-coder-30b,ai-model-qwen4-35b-00001,ai-model-qwen4-35b-00002,ai-model-qwen4-35b-mmproj,ai-embed-model,vc-redist-x64 -Download</code>, then <code>scripts\Install-EmergenCPayload.ps1 -DriveLetter &lt;X&gt; -Apply</code>.</li>
     <li>Verify the drive afterwards: <code>scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter &lt;X&gt;</code> (checks every entry in <code>MANIFEST.sha256</code>).</li>
   </ul>
 </body>

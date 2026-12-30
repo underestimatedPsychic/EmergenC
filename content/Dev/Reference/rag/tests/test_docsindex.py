@@ -801,8 +801,9 @@ class TestVectors(BaseIndexCase):
     def _embed(self, embed_fn=None, model_sha256=None, **kwargs):
         vectors_path = self.index.with_name(vectors.SIDECAR_NAME)
         fn = embed_fn or (lambda texts: [fake_vector(text) for text in texts])
+        token_count_fn = kwargs.pop("token_count_fn", None)
         stats = vectors.embed_index(index_path=self.index, vectors_path=vectors_path,
-                                    embed_fn=fn, token_count_fn=None,
+                                    embed_fn=fn, token_count_fn=token_count_fn,
                                     model_sha256=model_sha256 or self.SHA, **kwargs)
         return stats, vectors_path
 
@@ -898,6 +899,50 @@ class TestVectors(BaseIndexCase):
         self.assertEqual(stats4["vectors"], len(rows))
         self.assertEqual(len(vectors.read_sidecar(vpath).chunk_ids), len(rows))
 
+    def test_embed_index_batches_and_bisects_overflow(self):
+        self.update()
+        rows = self._chunk_rows()
+        calls = []
+
+        def embed_fn(texts):
+            calls.append(len(texts))
+            if any(len(text) > 60 for text in texts):
+                raise vectors.EmbedOverflow("input is too large to process")
+            return [fake_vector(text) for text in texts]
+
+        stats, vpath = self._embed(embed_fn=embed_fn)
+        self.assertEqual(stats["total_chunks"], len(rows))
+        self.assertEqual(stats["failed_chunks"], 0)
+        self.assertEqual(stats["vectors"], len(rows))
+        self.assertTrue(calls)
+        self.assertGreater(max(calls), 1, calls)  # a multi-chunk request was attempted
+        sidecar = vectors.read_sidecar(vpath)
+        self.assertEqual(sidecar.count, len(rows))
+        self.assertEqual([int(x) for x in sidecar.chunk_ids],
+                         sorted(int(x) for x in sidecar.chunk_ids))
+
+    def test_embed_index_precheck_splits_over_limit_chunks(self):
+        big = self.root / "Docs" / "big.md"
+        big.write_text("# Big\n\n" + " ".join("token%03d" % i for i in range(240)) + "\n",
+                       encoding="utf-8")
+        self.update()
+        rows = self._chunk_rows()
+        token_count_fn = lambda text: max(1, len(text) // 2)
+        calls = []
+
+        def embed_fn(texts):
+            calls.append(len(texts))
+            return [fake_vector(text) for text in texts]
+
+        stats, vpath = self._embed(embed_fn=embed_fn, token_count_fn=token_count_fn)
+        self.assertEqual(stats["total_chunks"], len(rows))
+        self.assertEqual(stats["failed_chunks"], 0)
+        self.assertGreaterEqual(stats["split_chunks"], 1)
+        self.assertGreater(stats["windows"], stats["split_chunks"])
+        self.assertEqual(stats["vectors"], len(rows))
+        self.assertGreater(sum(calls), len(rows))  # windows were embedded, then mean-pooled
+        self.assertEqual(vectors.read_sidecar(vpath).count, len(rows))
+
     def test_edited_document_reusing_chunk_ids_is_reembedded(self):
         temp = tempfile.mkdtemp()
         try:
@@ -947,9 +992,10 @@ class TestVectors(BaseIndexCase):
             return [fake_vector(text) for text in texts]
 
         self.assertTrue(vectors.needs_token_check("dense " + ("x." * 500)))
-        self.assertTrue(vectors.needs_token_check(" ".join("w%03d" % i for i in range(200))))
+        self.assertTrue(vectors.needs_token_check(" ".join("w%03d" % i for i in range(260))))
+        self.assertFalse(vectors.needs_token_check(" ".join("w%03d" % i for i in range(200))))
         self.assertFalse(vectors.needs_token_check("short ordinary sentence about water."))
-        text = " ".join("w%03d" % i for i in range(200))
+        text = " ".join("w%03d" % i for i in range(260))
         token_count = lambda value: len(value.split())
         vector, windows = vectors.embed_with_guard(text, embed_fn, token_count_fn=token_count, max_tokens=10)
         self.assertGreater(windows, 1)
@@ -1240,6 +1286,32 @@ class TestHybridSearch(BaseIndexCase):
         lexical = docsindex.search_ex("chlorine", index_path=self.index, mode="lexical")
         self.assertEqual(lexical["mode_used"], "lexical")
         self.assertEqual(lexical["results"][0]["path"], "Docs/Water.html")
+
+    def test_hybrid_lexical_side_is_and_only(self):
+        # A query term no document contains leaves the AND list empty; the OR backfill
+        # would still match Water.html on "chlorine" alone and (fused at equal weight)
+        # outrank the vector-only match Docs/orchard.md (measured regression 2026-12-30).
+        self.update()
+        water = [0.0] * vectors.DIM
+        water[0] = 0.5
+        water[1] = 0.5
+        self._write_subset_sidecar([
+            ("Docs/orchard.md", self._vec(0)),
+            ("Docs/Water.html", water),
+        ])
+        outcome = docsindex.search_ex("chlorine bicycle", index_path=self.index,
+                                      mode="hybrid", embed_fn=self._query_vector)
+        self.assertEqual(outcome["mode_used"], "hybrid")
+        results = outcome["results"]
+        self.assertEqual([r["path"] for r in results[:2]],
+                         ["Docs/orchard.md", "Docs/Water.html"])
+        self.assertEqual(results[0]["matched_by"], "vector")
+        self.assertIsNone(results[0]["lexical_rank"])
+        self.assertEqual(results[1]["matched_by"], "vector")
+        self.assertIsNone(results[1]["lexical_rank"])
+        lexical_auto = docsindex.search_ex("chlorine bicycle", index_path=self.index,
+                                           mode="lexical")
+        self.assertEqual(lexical_auto["results"][0]["path"], "Docs/Water.html")
 
     def test_hybrid_falls_back_without_sidecar(self):
         self.update()

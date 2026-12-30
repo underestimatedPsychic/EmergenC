@@ -60,11 +60,13 @@ DIM = 384
 # bge-small-en-v1.5 reads at most 512 tokens per input; /tokenize does not count the
 # two special tokens the embeddings endpoint adds, so the client budget is 510.
 MAX_TOKENS = 510
-# /tokenize is only called on chunks that look risky (length or symbol density); on the
-# 2026-12-29 audit this catches the 10 % stress / 0.55 % random overflow rate without
-# tokenizing all 189k chunks.
-GUARD_CHARS = 900
-GUARD_DENSITY = 0.55
+# /tokenize is only called on chunks that look risky: near the 1,300-char cap, or with a
+# high share of symbols (dot-leader pages, tables, code).  Measured on the 189,353-chunk
+# drive index (2026-12-30): 34,075 chunks are >= 1,280 chars and 814 have symbol density
+# >= 0.45 (about 18 % pre-checked instead of all 189k).  Anything else that still exceeds
+# 512 tokens is rejected by the server with HTTP 400 and is split then (bisect fallback).
+GUARD_CHARS = 1280
+GUARD_DENSITY = 0.45
 
 CHECKPOINT_EVERY = 5000
 PAGE_SIZE = 4000
@@ -293,6 +295,26 @@ def _embed_pieces(pieces, embed_fn, depth=0):
                 raise
             vectors.extend(_embed_pieces(halves, embed_fn, depth + 1))
     return vectors
+
+
+def _embed_batch(texts, embed_fn):
+    """Embed a list of texts; on HTTP-400 overflow bisect down to single inputs.
+
+    A single text that still overflows is split at newline/word boundaries, its
+    windows embedded and mean-pooled into one unit vector.
+    """
+    try:
+        vectors = embed_fn(texts)
+        if len(vectors) != len(texts):
+            raise EmbedError("embedding server returned %d vectors for %d inputs" % (
+                len(vectors), len(texts)))
+        return vectors
+    except EmbedOverflow:
+        if len(texts) == 1:
+            vector, _windows = embed_with_guard(texts[0], embed_fn, token_count_fn=None)
+            return [vector]
+        middle = max(1, len(texts) // 2)
+        return _embed_batch(texts[:middle], embed_fn) + _embed_batch(texts[middle:], embed_fn)
 
 
 def embed_with_guard(text, embed_fn, token_count_fn=None, max_tokens=MAX_TOKENS):
@@ -861,37 +883,60 @@ def embed_index(index_path=None, vectors_path=None, embed_fn=None, token_count_f
             progress("checkpoint: %d vectors written to %s" % (len(ids), vectors_path.name))
 
     def embed_pending(batch):
-        plain = []
-        guarded = []
+        # Pre-check only risky chunks with /tokenize; the rest go straight into the
+        # batched request (an unexpected over-limit input is rejected with HTTP 400
+        # and _embed_batch bisects the batch, splits the offending text).
+        plans = []
         for chunk_id, digest, text, existed in batch:
+            texts = None
             if token_count_fn is not None and needs_token_check(text):
-                guarded.append((chunk_id, digest, text, existed))
-            else:
-                plain.append((chunk_id, digest, text, existed))
-        if plain:
+                try:
+                    tokens = token_count_fn(text)
+                except (EmbedOverflow, EmbedError):
+                    tokens = None
+                if tokens is not None and tokens > MAX_TOKENS:
+                    try:
+                        windows = split_windows(text, token_count_fn, MAX_TOKENS)
+                    except (EmbedOverflow, EmbedError):
+                        windows = None
+                    if windows:
+                        stats["split_chunks"] += 1
+                        stats["windows"] += len(windows)
+                        texts = windows
+            if texts is None:
+                texts = [text]
+            plans.append((chunk_id, digest, existed, texts))
+
+        flat = []
+        for plan_index, (_chunk_id, _digest, _existed, texts) in enumerate(plans):
+            for text in texts:
+                flat.append((plan_index, text))
+        vectors_by_plan = {}
+        failed_plans = set()
+        for start in range(0, len(flat), EMBED_BATCH):
+            piece = flat[start:start + EMBED_BATCH]
             try:
-                vectors = embed_fn([text for _cid, _h, text, _e in plain])
-                if len(vectors) != len(plain):
-                    raise EmbedError("embedding server returned %d vectors for %d inputs" % (
-                        len(vectors), len(plain)))
-                for (chunk_id, digest, _text, existed), vector in zip(plain, vectors):
-                    record(chunk_id, digest, vector, existed)
-            except EmbedOverflow:
-                guarded.extend(plain)
-        for chunk_id, digest, text, existed in guarded:
-            try:
-                vector, windows = embed_with_guard(text, embed_fn, token_count_fn=token_count_fn)
+                embedded = _embed_batch([text for _plan, text in piece], embed_fn)
             except (EmbedOverflow, EmbedError) as exc:
+                for plan_index, _text in piece:
+                    failed_plans.add(plan_index)
+                if progress:
+                    progress("batch failed: %s" % exc)
+                continue
+            for (plan_index, _text), vector in zip(piece, embedded):
+                if plan_index in failed_plans:
+                    continue
+                vectors_by_plan.setdefault(plan_index, []).append(vector)
+
+        for plan_index, (chunk_id, digest, existed, texts) in enumerate(plans):
+            vectors = vectors_by_plan.get(plan_index) or []
+            if plan_index in failed_plans or len(vectors) != len(texts):
                 stats["failed_chunks"] += 1
                 if progress:
-                    progress("chunk %d failed: %s" % (chunk_id, exc))
+                    progress("chunk %d failed (%d of %d windows embedded)" % (
+                        chunk_id, len(vectors), len(texts)))
                 continue
-            if vector is None:
-                stats["failed_chunks"] += 1
-                continue
-            if windows > 1:
-                stats["split_chunks"] += 1
-                stats["windows"] += windows
+            vector = _normalise(vectors[0]) if len(vectors) == 1 else mean_pool(vectors)
             record(chunk_id, digest, vector, existed)
 
     connection = docsindex.connect(index_path)

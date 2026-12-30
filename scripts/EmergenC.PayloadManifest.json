@@ -456,6 +456,19 @@
       "notes": "Gemma 4 12B instruction-tuned GGUF Q4_K_M (unsloth) — multimodal (image/text), sized for the RTX 5060 Ti 16 GB. SHA-256 = HuggingFace LFS oid."
     },
     {
+      "id": "ai-embed-model",
+      "folder": "AI/models",
+      "fileName": "bge-small-en-v1.5-f16.gguf",
+      "version": "bge-small-en-v1.5-f16",
+      "url": "https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/main/bge-small-en-v1.5-f16.gguf",
+      "sha256": "f0b2fef971e8366438bfd2d9aefea1b0115919389448806d290237f638bae999",
+      "sizeMb": 64.2,
+      "license": "MIT",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "notes": "bge-small-en-v1.5 embedding model (f16 GGUF, 384-d, 67,308,128 bytes) for the docs index vector sidecar (PR 2 hybrid search). SHA-256 = HuggingFace LFS oid; vectors.py checks this hash at query time and before --embed."
+    },
+    {
       "id": "putty-windows",
       "folder": "Apps",
       "fileName": "putty.zip",
@@ -1832,8 +1845,8 @@
       "version": "3.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/docsindex.py",
-      "sha256": "bf046faacac9552d7d6e5fbece9a3ed436e6c038cc62cf297839aaf51176b2da",
-      "sizeMb": 0.0696,
+      "sha256": "5648ee304facb67d3ea0b65df0679fa1c8ba2d2c290b2502b940c4574b788e9f",
+      "sizeMb": 0.07,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1844,8 +1857,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/vectors.py",
-      "sha256": "685a2839a426523c93411605534910b34516434c37f0155f8db05794b0799a0a",
-      "sizeMb": 0.0377,
+      "sha256": "521b4c903af09113c9879932b8a50e7ca8233b1a796d0f26fcfc1b697679d843",
+      "sizeMb": 0.0398,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1892,8 +1905,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/tests/test_docsindex.py",
-      "sha256": "c337615cc777a0922c8e1bb74ac870940f2f783f0a818f022e671d4803bf2869",
-      "sizeMb": 0.0764,
+      "sha256": "8296dbf0b468fe8c21bb5232b1dc91b2da35ff2e865722ab2be7e9fe2e2287a3",
+      "sizeMb": 0.0799,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1967,8 +1980,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/benchmark.py",
-      "sha256": "313718dc5a0d103ba086e47d8ebefd08752aed9e16ef5edbbbd06edc090ab1f2",
-      "sizeMb": 0.0249,
+      "sha256": "c80839069ca8e23035568135aef02f89dd10a1ce97d55c4bf26cfb79626da8da",
+      "sizeMb": 0.0253,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -3542,8 +3555,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/AI/README.html",
-      "sha256": "cc13d6919865eda75357a9fc2377d1291690f902624b9453a395f17287578b10",
-      "sizeMb": 0.0125,
+      "sha256": "435d44a965792d8ad5a27f5a3fc724a16cff4f2185b89c2858ca89c80e4efdee",
+      "sizeMb": 0.0129,
       "license": "CC0-1.0",
       "status": "repo"
     },
