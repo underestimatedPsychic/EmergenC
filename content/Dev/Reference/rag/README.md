@@ -123,6 +123,7 @@ python ..\Reference\rag\ask_docs.py "How much chlorine per litre for clear water
 python ..\Reference\rag\ask_docs.py --sources-only "sourdough starter"
 python ..\Reference\rag\ask_docs.py --mode lexical "sourdough starter"
 python ..\Reference\rag\ask_docs.py --gpu "What does the iFixit guide say about battery adhesive?"
+python ..\Reference\rag\ask_docs.py --tools --gpu "How much chlorine per litre for clear water?"
 ```
 
 1. **Retrieve.** SQLite chunks and ZIM hits are two separate ranked lists (BM25
@@ -154,6 +155,17 @@ python ..\Reference\rag\ask_docs.py --gpu "What does the iFixit guide say about 
 
 If the excerpts do not answer the question, the wrapper prints `NO_SOURCE_FOUND`
 and exits without pretending to have a source.
+
+**`--tools` (agentic loop).** With `--tools` the model runs retrieval itself over
+a `llama-server --jinja` tool loop instead of the fixed retrieve-then-answer
+flow: it can call `search_docs`, `read_doc`, `search_zim` and `read_zim_article`,
+at most `--max-turns` tool rounds (default 4; then one last request is sent
+without tools so it must answer from the collected sources). `--ctx` defaults to
+16384 in that mode because the tool template and the tool results share the
+window. Every chunk or article a tool returns is added to the same numbered
+`[1..N]` `Sources` list, out-of-range or malformed tool arguments come back to
+the model as error text, and the final answer goes through the same citation
+check. The deterministic path stays the default.
 
 ## Wiring it into VS Code
 

@@ -1707,6 +1707,210 @@ class TestAskDocsMechanics(BaseIndexCase):
         self.assertEqual(self.ask.strip_reasoning("<think>hmm</think>The answer [1]."),
                          "The answer [1].")
 
+    # -- --tools agentic loop ------------------------------------------------
+
+    def _tool_server(self, replies):
+        """Scripted llama-server stand-in; replies[0] answers the first POST, etc."""
+        import json
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        state = {"calls": [], "post": 0}
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                if self.path == "/v1/models":
+                    body = json.dumps({"object": "list",
+                                       "data": [{"id": "local-model", "object": "model"}]}).encode()
+                    self.send_response(200)
+                elif self.path == "/health":
+                    body = b'{"status":"ok"}'
+                    self.send_response(200)
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                try:
+                    payload = json.loads(raw.decode("utf-8"))
+                except ValueError:
+                    payload = {}
+                state["calls"].append(payload)
+                index = min(state["post"], len(replies) - 1)
+                state["post"] += 1
+                reply = replies[index]
+                status = 200
+                if isinstance(reply, dict) and "__status__" in reply:
+                    status = int(reply["__status__"])
+                    body = str(reply.get("__body__") or "{}").encode()
+                else:
+                    body = json.dumps({"choices": [{"message": reply}]}).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server.server_address[1], state
+
+    @staticmethod
+    def _tool_call(call_id, name, arguments):
+        return {"role": "assistant", "content": "", "tool_calls": [
+            {"id": call_id, "type": "function",
+             "function": {"name": name, "arguments": arguments}}]}
+
+    def test_tool_session_tools_validate_and_accumulate_sources(self):
+        self.update()
+        session = self.ask.ToolSession(index_path=self.index, drive_root=self.root)
+        first = session.search_docs("chlorine dose", limit=3)
+        self.assertIn("[1]", first)
+        # the preview is plain text: FTS5's [highlight] brackets must not reach the model
+        self.assertNotIn("[", first.split("::", 1)[1])
+        count = len(session.sources)
+        self.assertGreaterEqual(count, 1)
+        self.assertTrue(session.sources[0]["text"])
+        # the same chunk is numbered once, not appended again
+        session.search_docs("chlorine dose", limit=3)
+        self.assertEqual(len(session.sources), count)
+        text = session.read_doc("Docs/Water.html")
+        self.assertIn("chlorine", text.lower())
+        self.assertEqual(len(session.sources), count + 1)
+        refused = session.read_doc("../outside.txt")
+        self.assertTrue(refused.startswith("No indexed document"), refused)
+        self.assertEqual(len(session.sources), count + 1)
+
+        missing, failed = session.run("search_docs", '{"limit": 2}')
+        self.assertTrue(failed)
+        self.assertIn("missing", missing)
+        bad_json, failed = session.run("search_docs", "{not json")
+        self.assertTrue(failed)
+        self.assertIn("malformed JSON", bad_json)
+        unknown, failed = session.run("delete_index", "{}")
+        self.assertTrue(failed)
+        self.assertIn("unknown tool", unknown)
+        clamped, failed = session.run("search_docs", '{"query": "chlorine", "limit": 999}')
+        self.assertFalse(failed)
+        self.assertTrue(clamped.startswith("["), clamped)
+
+    def test_server_command_adds_jinja_only_for_tools(self):
+        plain = self.ask.server_command(8123, "s.exe", "m.gguf", 8192)
+        self.assertNotIn("--jinja", plain)
+        tools = self.ask.server_command(8123, "s.exe", "m.gguf", 8192, gpu=True, tools=True)
+        self.assertEqual(tools[-1], "--jinja")
+        self.assertIn("-ngl", tools)
+
+    def test_answer_with_tools_runs_loop_and_citation_check(self):
+        self.update()
+        hit = docsindex.search("chlorine", index_path=self.index, mode="lexical")[0]
+        body = docsindex.chunk_by_ord(hit["path"], hit.get("ord", 0),
+                                      index_path=self.index)["body"]
+        quote = " ".join(body.split()[:10])
+        self.assertGreaterEqual(len(quote), 20)
+        final = 'Two drops per litre [1]: "%s".' % quote
+        port, state = self._tool_server([
+            self._tool_call("call_1", "search_docs", '{"query": "chlorine"}'),
+            self._tool_call("call_2", "read_doc", '{"path": "%s"}' % hit["path"]),
+            {"role": "assistant", "content": final},
+        ])
+        session = self.ask.ToolSession(index_path=self.index, drive_root=self.root, mode="lexical")
+        answer, turns, notes = self.ask.answer_with_tools(port, "how much chlorine?", session,
+                                                          max_turns=4)
+        self.assertEqual(turns, 3)
+        self.assertEqual(notes, [])
+        self.assertEqual(answer, final)
+        self.assertEqual(self.ask.check_answer(answer, session.sources), [])
+        self.assertEqual(len(session.sources), 2)
+        self.assertEqual([s["n"] for s in session.sources], [1, 2])
+        self.assertEqual(len(state["calls"]), 3)
+        tools = [tool["function"]["name"] for tool in state["calls"][0]["tools"]]
+        self.assertEqual(tools, ["search_docs", "read_doc", "search_zim", "read_zim_article"])
+        second = state["calls"][1]["messages"]
+        self.assertEqual(second[0]["role"], "system")
+        self.assertEqual(second[-1]["role"], "tool")
+        self.assertIn("[1]", second[-1]["content"])
+
+    def test_tool_loop_stops_at_max_turns_and_reports_bad_arguments(self):
+        port, state = self._tool_server([
+            self._tool_call("call_bad", "search_docs", "{not json"),
+        ])
+        self.update()
+        session = self.ask.ToolSession(index_path=self.index, drive_root=self.root)
+        answer, turns, notes = self.ask.answer_with_tools(port, "anything", session, max_turns=2)
+        self.assertEqual(turns, 2)
+        self.assertEqual(answer, "")
+        self.assertTrue(any("malformed JSON" in note for note in notes), notes)
+        self.assertTrue(any("max-turns 2" in note for note in notes), notes)
+        self.assertTrue(any("tools disabled" in note for note in notes), notes)
+        self.assertTrue(any("no final answer" in note for note in notes), notes)
+        # two tool rounds + one forced answer request that is not offered the tools
+        self.assertEqual(len(state["calls"]), 3)
+        self.assertIn("tools", state["calls"][0])
+        self.assertNotIn("tools", state["calls"][2])
+        self.assertEqual(len(session.sources), 0)
+
+    def test_tool_loop_handles_server_http_error_and_keeps_sources(self):
+        self.update()
+        port, state = self._tool_server([
+            self._tool_call("call_1", "search_docs", '{"query": "chlorine"}'),
+            {"__status__": 400, "__body__": '{"error": "context exceeded"}'},
+        ])
+        session = self.ask.ToolSession(index_path=self.index, drive_root=self.root, mode="lexical")
+        answer, turns, notes = self.ask.answer_with_tools(port, "chlorine?", session, max_turns=4)
+        self.assertEqual(turns, 2)
+        self.assertEqual(answer, "")
+        self.assertTrue(any("HTTP 400" in note for note in notes), notes)
+        self.assertTrue(any("no final answer" in note for note in notes), notes)
+        self.assertGreaterEqual(len(session.sources), 1)
+        self.assertEqual(len(state["calls"]), 3)
+
+    def test_main_tools_mode_prints_sources_and_citation_check(self):
+        import json
+        import tempfile
+        self.update()
+        hit = docsindex.search("chlorine", index_path=self.index, mode="lexical")[0]
+        body = docsindex.chunk_by_ord(hit["path"], hit.get("ord", 0),
+                                      index_path=self.index)["body"]
+        quote = " ".join(body.split()[:10])
+        final = 'Two drops per litre [1]: "%s".' % quote
+        port, state = self._tool_server([
+            self._tool_call("call_1", "search_docs", '{"query": "chlorine"}'),
+            {"role": "assistant", "content": final},
+        ])
+        temp = tempfile.mkdtemp()
+        try:
+            model = Path(temp) / "fake.gguf"
+            model.write_bytes(b"x")
+            (Path(temp) / "llama-server.exe").write_bytes(b"x")
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                code = self.ask.main(["--tools", "--reuse-server", "--port", str(port),
+                                      "--model", str(model), "--llama-dir", temp,
+                                      "--index", str(self.index), "--drive", str(self.root),
+                                      "how much chlorine?"])
+            output = buf.getvalue()
+        finally:
+            shutil.rmtree(temp, ignore_errors=True)
+        self.assertEqual(code, 0, output)
+        self.assertIn("Two drops per litre", output)
+        self.assertIn("Sources", output)
+        self.assertIn("Citation check: every citation quotes its source.", output)
+        self.assertEqual(len(state["calls"]), 2)
+        self.assertIsNone(self.ask._ACTIVE_CHILD)
+
 
 class TestCitationCheck(unittest.TestCase):
     @classmethod

@@ -785,6 +785,67 @@ targets currently at ranks 15–22 into the top 5.
 **Tests:** 88 unit tests pass on host Python 3.14 and the drive's portable Python
 3.15.3 (the two new document-level RRF tests included); Pester 81 passed.
 
+### 7.9 Task 4 — `ask_docs.py --tools` agentic tool loop (2026-12-30)
+
+**CLI.** `ask_docs.py --tools` replaces the deterministic retrieve-then-answer flow
+with a multi-turn `llama-server --jinja` tool loop; without `--tools` nothing changed.
+`--max-turns` (default 4) caps the tool-calling rounds and `--ctx` defaults to 16384
+with `--tools` (8192 without). `server_command()` appends `--jinja` only in tools
+mode; `--sources-only` still runs the deterministic retrieval.
+
+**Tools.** Four OpenAI-format functions, executed by `ToolSession`:
+`search_docs(query, limit)` (hybrid/lexical/vector per `--mode`), `read_doc(path,
+max_chars)`, `search_zim(query, limit)` and `read_zim_article(zim, path, max_chars)`;
+`--no-zim` and `--zims` apply to the ZIM tools. Every chunk/article returned is
+appended to the same numbered `[1..N]` Sources list the deterministic path prints
+(deduplicated by chunk/doc/zim-article key, numbered in tool-execution order), the
+tool result shows the number plus document label and a 240-char plain preview, and
+the final answer goes through the unchanged `check_answer()` verifier. Previews are
+plain text — FTS5's `[highlight]` brackets are not shown, because a model that
+quotes them fails the exact-quote check against the real body (observed live).
+
+**Validation and limits.** `read_doc` refuses path traversal through
+`docsindex.read_doc`. Tool arguments are parsed as a JSON object and type-checked
+(`query`/`path`/`zim` non-empty strings, `limit` clamped 1–10, `max_chars` clamped
+200–8000); malformed JSON, missing fields, unknown tool names and the 24-call cap
+(`MAX_TOOL_CALLS`) come back to the model as `Error: …` text and are recorded in a
+`Tool loop:` note block — none of them raise.
+
+**Context budget.** The tool template and results share the window: measured on
+Qwen3.5-4B a tools+system request is 860 prompt tokens vs 168 without tools (~690
+tokens of template overhead), and dense text (paths, code, tables) tokenises near
+1.5 chars/token. Tool output is therefore clipped to
+`(ctx − answer_tokens − 1500) × 1.5` characters; `read_doc`/`read_zim_article`
+default to 2500 chars. A first live run at the 8192 default hit `HTTP 400
+exceed_context_size_error (8,374 prompt tokens)` on turn 4 — that is now caught
+inside the loop, recorded as a note, and the collected sources are still printed and
+checked. If the model spends every `--max-turns` round on tools, one final request is
+sent with the tool list removed plus an explicit `FINAL_ANSWER_INSTRUCTION` user
+message; `<tool_call>…</tool_call>` markup in that answer is stripped and noted.
+
+**Live checks (drive, 189,353-chunk index, bge-base sidecar).**
+- Gemma 4 12B Q4_K_M (`--tools --gpu`, CUDA): turn 1 `search_docs` (5 sources),
+  turn 2 answered: *Plain liquid chlorine bleach should be added at a rate of 8 drops
+  per liter of clear water [4]: "Plain Liquid chlorine bleach 8 drops per liter of
+  clear water".* — citation check passed, exit 0, no llama-server left behind.
+- Qwen3.5-4B Q4_K_M (`--tools`, CPU): used all 4 tool rounds (search_docs,
+  search_zim, read_doc; 11 sources), the forced final answer cited [11] but wrote no
+  quote, so `check_answer` printed `⚠ [11] has no quote` and the wrapper exited 1
+  (the same quote-strictness the deterministic path flags for this model). No
+  llama-server left behind.
+- Default path regression (`ask_docs.py "How much chlorine per litre for clear
+  water?"`, Qwen3.5-4B CPU): exit 0, `Citation check: every citation quotes its
+  source.`; `--sources-only` unchanged.
+
+**Tests:** 94 unit tests pass on host Python 3.14 and the drive's portable Python
+3.15.3; new `TestAskDocsMechanics` cases cover the ToolSession (dedupe, plain
+preview, traversal refusal, malformed/missing/unknown arguments), the `--jinja`
+server command, the full loop with a scripted loopback tool server (tools payload,
+tool messages, 2 sources, passing citation check), the `--max-turns` stop plus the
+forced no-tools answer request, HTTP 400 inside the loop keeping sources, and
+`main --tools` printing the answer, `Sources` and the citation line with no active
+child process.
+
 ## 8. Verification
 
 Unit suite (in-code fixtures: EPUB zip, PalmDOC MOBI, text PDF, image-only 0-text PDF and
@@ -829,6 +890,7 @@ python D:\Dev\Reference\rag\mcp-docs-server.py --stats
 python D:\Dev\Reference\rag\mcp-docs-server.py --search "swallowed something toxic" --mode hybrid
 python D:\Dev\Reference\rag\mcp-docs-server.py --verify
 python D:\Dev\Reference\rag\ask_docs.py --sources-only "sourdough starter"
+python D:\Dev\Reference\rag\ask_docs.py --tools --gpu "How much chlorine per litre for clear water?"
 ```
 
 Negative paths covered by the suite: empty/punctuation query; natural-language query not
