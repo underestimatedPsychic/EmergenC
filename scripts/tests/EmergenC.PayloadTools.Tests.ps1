@@ -143,10 +143,11 @@ Describe 'New-EmergenCManifest.ps1' {
 
     It 'skips the files the drive writes about itself unless -Full is passed' {
         $root = Join-Path $TestDrive 'manifest-static-scope'
-        foreach ($dir in @('Kiwix', 'Dev\Reference\rag', 'Dev\Reference\rag\__pycache__', 'Logs', 'Torrents\Downloads', 'Apps\sumatrapdfcache')) {
+        foreach ($dir in @('Kiwix', 'Dev\Reference\rag', 'Dev\Reference\rag\__pycache__', 'Logs', 'Torrents\Downloads', 'Apps\sumatrapdfcache', 'Vault')) {
             New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
         }
         Set-Content -LiteralPath (Join-Path $root 'Kiwix\keep.txt') -Value 'payload' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Vault\EmergenC-Vault.hc') -Value 'container' -Encoding UTF8
         Set-Content -LiteralPath (Join-Path $root 'Dev\Reference\rag\ask_docs.py') -Value 'code' -Encoding UTF8
         Set-Content -LiteralPath (Join-Path $root 'Dev\Reference\rag\docs-index.sqlite') -Value 'index' -Encoding UTF8
         Set-Content -LiteralPath (Join-Path $root 'Dev\Reference\rag\docs-index.lock') -Value '' -Encoding UTF8
@@ -167,12 +168,12 @@ Describe 'New-EmergenCManifest.ps1' {
         $scope = Get-Content -LiteralPath $scopeFile -Raw
         $scope | Should -Match 'static payload \(default\)'
         $scope | Should -Match 'docs-index\.\*'
-        $scope | Should -Match '7 files skipped by the exclude patterns'
+        $scope | Should -Match '8 files skipped by the exclude patterns'
 
         & (Join-Path $script:ScriptsDir 'New-EmergenCManifest.ps1') -Root $root -Full | Out-Null
 
         $fullLines = @(Get-Content -LiteralPath $manifestFile | Where-Object { $_.Trim() -ne '' })
-        $fullLines.Count | Should -Be 9
+        $fullLines.Count | Should -Be 10
         ($fullLines -join "`n") | Should -Match 'Torrents/Downloads/movie\.torrent'
         ($fullLines -join "`n") | Should -Match 'Logs/Net-Check-2026-12-30\.txt'
         ($fullLines -join "`n") | Should -Match '__pycache__/ask_docs\.cpython-315\.pyc'

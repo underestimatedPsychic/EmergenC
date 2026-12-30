@@ -53,6 +53,7 @@ Deliberately **not** hashed, because the drive writes them about itself (`-Full`
 | `Logs/*`, `*.log` | `Net-Check.cmd` and the diagnostic collectors write logs next to the payload |
 | `Torrents/Downloads/*` | operator scratch for downloaded torrent content |
 | `Apps/sumatrapdfcache/*`, `Apps/SumatraPDF-settings.txt` | written by running SumatraPDF from `/Apps` (rehearsal Finding 17) |
+| `Vault/*` | the VeraCrypt container, rewritten whenever documents are added (Stage 9); its contents are checked by `DOCUMENTS-MANIFEST.sha256` inside the vault |
 | `Thumbs.db`, `desktop.ini`, `.DS_Store` | Explorer / Finder metadata |
 | `*System Volume Information*`, `*$RECYCLE.BIN*`, `*.part`, `*.tmp` | Windows volume metadata and in-flight downloads — skipped in both modes |
 

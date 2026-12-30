@@ -88,6 +88,7 @@ $staticScopeExcluded = @(
     @{ Pattern = 'Dev/Reference/rag/docs-index.*'; Reason = 'rebuilt RAG search index and its lock file' }
     @{ Pattern = 'Apps/sumatrapdfcache/*'; Reason = 'cache written by running SumatraPDF from /Apps' }
     @{ Pattern = 'Apps/SumatraPDF-settings.txt'; Reason = 'settings written by running SumatraPDF from /Apps' }
+    @{ Pattern = 'Vault/*'; Reason = 'VeraCrypt container, rewritten whenever documents are added; integrity inside via DOCUMENTS-MANIFEST.sha256' }
     @{ Pattern = 'Thumbs.db'; Reason = 'Windows Explorer metadata' }
     @{ Pattern = 'desktop.ini'; Reason = 'Windows Explorer metadata' }
     @{ Pattern = '.DS_Store'; Reason = 'macOS Finder metadata' }
