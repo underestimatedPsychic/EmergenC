@@ -420,7 +420,7 @@ def main(argv=None):
                         help="with --embed: use the CUDA llama-server build (bulk embedding); "
                              "query-time embedding always uses the CPU build")
     parser.add_argument("--embed-model", help="embedding GGUF path (default: AI/models/"
-                                              "bge-small-en-v1.5-f16.gguf)")
+                                              "bge-base-en-v1.5-f16.gguf)")
     parser.add_argument("--vectors", help="vector sidecar path (default: docs-vectors.bin next "
                                           "to the index)")
     parser.add_argument("--stats", action="store_true", help="show corpus/index statistics")

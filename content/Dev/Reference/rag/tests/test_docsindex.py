@@ -770,9 +770,10 @@ class TestBenchmark(unittest.TestCase):
                     connection, sidecar, embed_fn, "chlorine")
                 self.assertEqual([cid for cid, _rel in vector_rows], [25, 10])
                 self.assertEqual(vector_rows[0][1], "Docs/B.html")
-                # chunk 10: lexical rank 1 + vector rank 2 = 1/61 + 1/62
-                # chunk 25: vector rank 1 = 1/61 -> chunk 10 wins
+                # Docs/A.html: lexical rank 1 + vector rank 2 = 1/61 + 1/62
+                # Docs/B.html: vector rank 1 = 1/61 -> Docs/A.html wins
                 self.assertEqual([cid for cid, _rel in hybrid_rows], [10, 25])
+                self.assertEqual([rel for _cid, rel in hybrid_rows], ["Docs/A.html", "Docs/B.html"])
 
                 _v, hybrid_only = benchmark.vector_rankings(
                     connection, sidecar, embed_fn, "zzz")
@@ -789,6 +790,48 @@ class TestBenchmark(unittest.TestCase):
                 self.assertEqual(set(benchmark.builders(connection)),
                                  {"u61_or_all", "u61_or_stop", "porter_or_stop",
                                   "porter_and_only", "porter_and_fill_or"})
+            finally:
+                connection.close()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+    def test_vector_rankings_uses_one_vector_vote_per_document(self):
+        np = vectors.load_numpy()
+        tmp = tempfile.mkdtemp()
+        try:
+            source = os.path.join(tmp, "index.sqlite")
+            connection = sqlite3.connect(source)
+            connection.execute("CREATE TABLE documents (doc_id INTEGER PRIMARY KEY, rel_path TEXT, status TEXT)")
+            connection.execute("CREATE TABLE chunks (chunk_id INTEGER PRIMARY KEY, doc_id INTEGER, body TEXT)")
+            connection.execute("INSERT INTO documents VALUES (1, 'Docs/A.html', 'ok')")
+            connection.execute("INSERT INTO documents VALUES (2, 'Docs/B.html', 'ok')")
+            connection.execute("INSERT INTO chunks VALUES (10, 1, 'chlorine dose for clear water')")
+            connection.execute("INSERT INTO chunks VALUES (11, 1, 'chlorine again in a second chunk')")
+            connection.execute("INSERT INTO chunks VALUES (25, 2, 'muddy river sludge settles')")
+            connection.commit()
+            connection.close()
+            bench_path = os.path.join(tmp, "bench.sqlite")
+            benchmark.make_bench_db(source, bench_path)
+            connection = sqlite3.connect(bench_path)
+            try:
+                matrix = np.zeros((3, vectors.DIM), dtype=np.float16)
+                matrix[0, 0] = 1.0   # chunk 10
+                matrix[1, 0] = 0.9   # chunk 11: same document, second chunk
+                matrix[2, 0] = 0.5   # chunk 25
+                sidecar = vectors.Sidecar(
+                    path=Path(tmp) / "v.bin", model_sha256=vectors.EMBED_MODEL_SHA256,
+                    dim=vectors.DIM, dtype=vectors.DTYPE_F16, count=3,
+                    hash_kind=vectors.HASH_KIND_SHA256_8,
+                    chunk_ids=np.asarray([10, 11, 25], dtype=np.int64),
+                    content_hashes=np.zeros(3, dtype=np.uint64),
+                    matrix=matrix)
+                query_vector = [1.0] + [0.0] * (vectors.DIM - 1)
+                embed_fn = lambda _text: query_vector
+                _vector_rows, hybrid_rows = benchmark.vector_rankings(
+                    connection, sidecar, embed_fn, "chlorine")
+                rels = [rel for _cid, rel in hybrid_rows]
+                self.assertEqual(rels, ["Docs/A.html", "Docs/B.html"])
             finally:
                 connection.close()
         finally:
@@ -1312,6 +1355,53 @@ class TestHybridSearch(BaseIndexCase):
         lexical_auto = docsindex.search_ex("chlorine bicycle", index_path=self.index,
                                            mode="lexical")
         self.assertEqual(lexical_auto["results"][0]["path"], "Docs/Water.html")
+
+    def test_hybrid_counts_one_vote_per_document(self):
+        # A document with two chunks in the vector top-N gets one vector vote; if each
+        # chunk voted, its 1/(k + 2) term would lift it above the keyword rank-1
+        # document (measured 2026-12-30: chunk-level votes cut lexical hit@1 to 11/14).
+        (self.root / "Docs" / "alpha.md").write_text(
+            "# Alpha\n\nchlorine bicycle chlorine bicycle\n", encoding="utf-8")
+        (self.root / "Docs" / "beta.md").write_text(
+            "# Beta\n\nchlorine bicycle " + ("filler text " * 200), encoding="utf-8")
+        self.update()
+        np = vectors.load_numpy()
+        connection = docsindex.connect(self.index)
+        try:
+            rows = connection.execute(
+                "SELECT c.chunk_id, d.rel_path FROM chunks c JOIN documents d ON d.doc_id = c.doc_id "
+                "WHERE d.rel_path IN ('Docs/alpha.md', 'Docs/beta.md') ORDER BY c.chunk_id").fetchall()
+        finally:
+            connection.close()
+        alpha_ids = [int(row[0]) for row in rows if row[1] == "Docs/alpha.md"]
+        beta_ids = [int(row[0]) for row in rows if row[1] == "Docs/beta.md"]
+        self.assertEqual(len(alpha_ids), 1)
+        self.assertGreaterEqual(len(beta_ids), 2)
+        ids = beta_ids[:2] + alpha_ids
+        matrix = np.zeros((3, vectors.DIM), dtype=np.float16)
+        matrix[0, 0] = 1.0   # beta.md chunk 1: cosine 1.0
+        matrix[1, 0] = 0.9   # beta.md chunk 2: cosine 0.9
+        matrix[2, 0] = 0.5
+        matrix[2, 1] = 0.5   # alpha.md: cosine 0.5
+        vpath = self.index.with_name(vectors.SIDECAR_NAME)
+        vectors.write_sidecar(vpath, np.asarray(ids, dtype=np.int64),
+                              np.zeros(len(ids), dtype=np.uint64), matrix, self.SHA)
+        vectors.clear_sidecar_cache()
+        outcome = docsindex.search_ex("chlorine bicycle", index_path=self.index,
+                                      mode="hybrid", embed_fn=self._query_vector)
+        self.assertEqual(outcome["mode_used"], "hybrid")
+        results = outcome["results"]
+        self.assertEqual([r["path"] for r in results[:2]],
+                         ["Docs/alpha.md", "Docs/beta.md"])
+        self.assertEqual(results[0]["lexical_rank"], 1)
+        self.assertEqual(results[0]["vector_rank"], 2)
+        self.assertEqual(results[0]["matched_by"], "both")
+        self.assertEqual(results[1]["lexical_rank"], 2)
+        # vector rank 1, not 3: beta.md's second chunk adds no vote
+        self.assertEqual(results[1]["vector_rank"], 1)
+        expected = 1.0 / (docsindex.RRF_K + 1) + 1.0 / (docsindex.RRF_K + 2)
+        self.assertAlmostEqual(results[0]["score"], round(expected, 4), places=4)
+        self.assertAlmostEqual(results[1]["score"], round(expected, 4), places=4)
 
     def test_hybrid_falls_back_without_sidecar(self):
         self.update()

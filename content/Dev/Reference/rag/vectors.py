@@ -5,7 +5,7 @@ Vectors live in ``docs-vectors.bin`` next to ``docs-index.sqlite`` (never inside
 SQLite file, so the FTS5 index stays quick to check and easy to roll back).  The file
 is little-endian throughout::
 
-    HEADER   112 bytes   magic "EMVEC001", format version 1, dim 384, dtype 0
+    HEADER   112 bytes   magic "EMVEC001", format version 1, dim 768, dtype 0
                          (float16), header_bytes 112, count u64, hash_kind 1,
                          model_sha256 (64 ASCII hex chars), two reserved fields
     KEYS     count * 8   chunk_id      u64 LE  (chunks.chunk_id)
@@ -55,10 +55,10 @@ DTYPE_F16 = 0
 HEADER_BYTES = 112
 FOOTER_BYTES = 12
 HASH_KIND_SHA256_8 = 1
-DIM = 384
+DIM = 768
 
-# bge-small-en-v1.5 reads at most 512 tokens per input; /tokenize does not count the
-# two special tokens the embeddings endpoint adds, so the client budget is 510.
+# The pinned embedding model reads at most 512 tokens per input; /tokenize does not
+# count the two special tokens the embeddings endpoint adds, so the client budget is 510.
 MAX_TOKENS = 510
 # /tokenize is only called on chunks that look risky: near the 1,300-char cap, or with a
 # high share of symbols (dot-leader pages, tables, code).  Measured on the 189,353-chunk
@@ -74,8 +74,8 @@ EMBED_BATCH = 32
 _CRC_BLOCK = 8 * 1024 * 1024
 
 SIDECAR_NAME = "docs-vectors.bin"
-DEFAULT_EMBED_MODEL = "bge-small-en-v1.5-f16.gguf"
-EMBED_MODEL_SHA256 = "f0b2fef971e8366438bfd2d9aefea1b0115919389448806d290237f638bae999"
+DEFAULT_EMBED_MODEL = "bge-base-en-v1.5-f16.gguf"
+EMBED_MODEL_SHA256 = "88360fdf8521af0ac08d43818bd272da679ab97c685d9b273c48efd01a4187c2"
 EMBED_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
 _HEADER_STRUCT = struct.Struct("<8sIIIIQI4x64sQ")
@@ -414,7 +414,7 @@ def _expected_size(count, dim=DIM) -> int:
 
 
 def write_sidecar(path, chunk_ids, content_hashes, matrix, model_sha256):
-    """Atomically write the sidecar; ``matrix`` is (count, 384) float16 or float32."""
+    """Atomically write the sidecar; ``matrix`` is (count, 768) float16 or float32."""
     np = load_numpy()
     if np is None:
         raise SidecarError("numpy is not available")
@@ -726,7 +726,7 @@ def start_shared_embed_server(drive_root=None, server_path=None, model_path=None
 
     Query-time embedding always uses the CPU llama-server.exe build.  Raises
     EmbedUnavailable with a short reason when the server/model is missing or the model
-    file does not match the pinned bge-small-en-v1.5 hash.
+    file does not match the pinned bge-base-en-v1.5 hash.
     """
     global _ATEXIT_REGISTERED
     server = Path(server_path) if server_path else find_embed_server(drive_root)
@@ -740,7 +740,7 @@ def start_shared_embed_server(drive_root=None, server_path=None, model_path=None
     except OSError as exc:
         raise EmbedUnavailable("cannot hash embedding model: %s" % exc)
     if actual != EMBED_MODEL_SHA256:
-        raise EmbedUnavailable("embedding model sha256 %s does not match the pinned bge-small-en-v1.5"
+        raise EmbedUnavailable("embedding model sha256 %s does not match the pinned bge-base-en-v1.5"
                                % actual[:12])
     key = (str(server.resolve()), str(model.resolve()))
     with _SHARED_EMBED_LOCK:
@@ -1011,7 +1011,7 @@ def embed_with_server(index_path=None, vectors_path=None, server_path=None, mode
 
     Bulk embedding may use the CUDA build (gpu=True); query-time embedding always uses
     the CPU build (embed_query_vector).  The model file is hashed once and checked
-    against the pinned bge-small-en-v1.5 hash before anything is written.
+    against the pinned bge-base-en-v1.5 hash before anything is written.
     """
     server_path = Path(server_path) if server_path else find_embed_server(drive_root, gpu=gpu)
     model_path = Path(model_path) if model_path else find_embed_model(drive_root)

@@ -58,7 +58,7 @@ MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024
 MAX_BINARY_FILE_BYTES = 512 * 1024 * 1024
 # Hard cap for one chunk body.  Measured on the drive index (2026-12-29): chunks built at
 # 1800 chars had p50 1850, p90 2178, max 25,620 chars, and 18.2 % of a sample exceeded the
-# 512-token limit of bge-small-en-v1.5 (p50 436, p90 673, max 5,453 tokens).  Splitting to
+# 512-token limit of the BGE embedding model (p50 436, p90 673, max 5,453 tokens).  Splitting to
 # 1300 chars with a word/hard fallback keeps every chunk under the cap.
 MAX_CHUNK_CHARS = 1300
 MAX_READ_CHARS = 20000
@@ -1487,42 +1487,47 @@ def search_ex(query, limit=8, index_path=None, corpora=None, mode="hybrid",
         lexical_rows = _lexical_rows(connection, query, HYBRID_CANDIDATES, "and")
         lexical_rows = [(row, used) for row, used in lexical_rows
                         if _matches_corpora(row[3], wanted)]
+        # Fusion votes are per document, not per chunk: a book with hundreds of
+        # chunks in the top 50 would otherwise collect several 1/(k + rank) terms
+        # and outrank a one-chunk guide (measured 2026-12-30 with the 768-d model:
+        # chunk-level votes dropped the lexical set from 12/14 to 11/14 hit@1).
         lexical_rank = {}
         lexical_map = {}
-        for position, (row, used) in enumerate(lexical_rows, start=1):
-            chunk_id = int(row[0])
-            if chunk_id in lexical_rank:
+        for row, used in lexical_rows:
+            doc_key = row[1]
+            if doc_key in lexical_map:
                 continue
-            lexical_rank[chunk_id] = position
-            lexical_map[chunk_id] = (row, used)
+            lexical_rank[doc_key] = len(lexical_rank) + 1
+            lexical_map[doc_key] = (row, used)
         vector_rank = {}
         vector_map = {}
-        for position, (chunk_id, score, meta) in enumerate(vector_ranked, start=1):
-            if chunk_id in vector_rank:
+        for chunk_id, score, meta in vector_ranked:
+            doc_key = meta[1]
+            if doc_key in vector_map:
                 continue
-            vector_rank[chunk_id] = position
-            vector_map[chunk_id] = (score, meta)
+            vector_rank[doc_key] = len(vector_rank) + 1
+            vector_map[doc_key] = (chunk_id, score, meta)
         scores = {}
-        for chunk_id, position in lexical_rank.items():
-            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (RRF_K + position)
-        for chunk_id, position in vector_rank.items():
-            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (RRF_K + position)
+        for doc_key, position in lexical_rank.items():
+            scores[doc_key] = scores.get(doc_key, 0.0) + 1.0 / (RRF_K + position)
+        for doc_key, position in vector_rank.items():
+            scores[doc_key] = scores.get(doc_key, 0.0) + 1.0 / (RRF_K + position)
         big = 10 ** 9
         ordered = sorted(scores.items(), key=lambda item: (
             -item[1], lexical_rank.get(item[0], big), vector_rank.get(item[0], big), item[0]))
         results = []
-        for chunk_id, fused in ordered[:limit]:
-            if chunk_id in lexical_map:
-                row, _used = lexical_map[chunk_id]
+        for doc_key, fused in ordered[:limit]:
+            if doc_key in lexical_map:
+                row, _used = lexical_map[doc_key]
                 item = _lexical_result(row, "hybrid")
                 item["score"] = round(fused, 4)
             else:
-                score, meta = vector_map[chunk_id]
+                _chunk_id, _score, meta = vector_map[doc_key]
                 item = _vector_result(meta, fused, terms, "hybrid")
-            item["lexical_rank"] = lexical_rank.get(chunk_id)
-            item["vector_rank"] = vector_rank.get(chunk_id)
-            item["matched_by"] = ("both" if chunk_id in lexical_rank and chunk_id in vector_rank
-                                  else "lexical" if chunk_id in lexical_rank else "vector")
+            item["lexical_rank"] = lexical_rank.get(doc_key)
+            item["vector_rank"] = vector_rank.get(doc_key)
+            item["matched_by"] = ("both" if doc_key in lexical_rank and doc_key in vector_rank
+                                  else "lexical" if doc_key in lexical_rank else "vector")
             results.append(item)
         outcome["results"] = results
         outcome["mode_used"] = "hybrid"

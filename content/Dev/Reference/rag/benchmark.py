@@ -232,6 +232,18 @@ def _chunk_paths(connection, chunk_ids):
     return {int(rowid): rel for rowid, rel in rows}
 
 
+def _first_per_doc(rows):
+    """Keep the first (best-ranked) row per document path."""
+    seen = set()
+    out = []
+    for chunk_id, rel in rows:
+        if rel in seen:
+            continue
+        seen.add(rel)
+        out.append((chunk_id, rel))
+    return out
+
+
 def _lexical_candidate_rows(connection, query, candidates, mode="auto"):
     """Top-`candidates` porter rows as [(chunk_id, rel_path)].
 
@@ -264,8 +276,9 @@ def vector_rankings(connection, sidecar, embed_fn, query, k=None, candidates=Non
     """Return (vector_rows, hybrid_rows) as [(chunk_id, rel_path)] for one query.
 
     vector_rows: top-`candidates` chunks by cosine.  hybrid_rows: RRF Fusion over the
-    keyword top-`candidates` (porter AND matches only, matching docsindex.search_ex)
-    and the vector top-`candidates` with constant k (default docsindex.RRF_K = 60).
+    document-level keyword top-`candidates` (porter AND matches only, matching
+    docsindex.search_ex) and the document-level vector top-`candidates` with constant
+    k (default docsindex.RRF_K = 60).
     """
     k = docsindex.RRF_K if k is None else int(k)
     candidates = docsindex.HYBRID_CANDIDATES if candidates is None else int(candidates)
@@ -275,20 +288,25 @@ def vector_rankings(connection, sidecar, embed_fn, query, k=None, candidates=Non
     vector_rows = [(int(chunk_id), paths[int(chunk_id)])
                    for chunk_id, _score in vector_hits if int(chunk_id) in paths]
 
-    lexical_rows = _lexical_candidate_rows(connection, query, candidates, mode="and")
-    lexical_rank = {chunk_id: pos for pos, (chunk_id, _rel) in enumerate(lexical_rows, start=1)}
-    vector_rank = {chunk_id: pos for pos, (chunk_id, _rel) in enumerate(vector_rows, start=1)}
+    lexical_rows = _first_per_doc(
+        _lexical_candidate_rows(connection, query, candidates, mode="and"))[:candidates]
+    ranked_vector_rows = _first_per_doc(vector_rows)[:candidates]
+    # RRF over document-level lists (one vote per document per list), matching
+    # docsindex.search_ex: chunk-level votes let a many-chunk book collect several
+    # 1/(k + rank) terms and outrank a one-chunk guide.
+    lexical_rank = {rel: pos for pos, (_cid, rel) in enumerate(lexical_rows, start=1)}
+    vector_rank = {rel: pos for pos, (_cid, rel) in enumerate(ranked_vector_rows, start=1)}
     scores = {}
-    for chunk_id, pos in lexical_rank.items():
-        scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (k + pos)
-    for chunk_id, pos in vector_rank.items():
-        scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (k + pos)
-    path_by_id = {chunk_id: rel for chunk_id, rel in lexical_rows}
-    path_by_id.update({chunk_id: rel for chunk_id, rel in vector_rows})
+    for rel, pos in lexical_rank.items():
+        scores[rel] = scores.get(rel, 0.0) + 1.0 / (k + pos)
+    for rel, pos in vector_rank.items():
+        scores[rel] = scores.get(rel, 0.0) + 1.0 / (k + pos)
+    id_by_path = {rel: chunk_id for chunk_id, rel in ranked_vector_rows}
+    id_by_path.update({rel: chunk_id for chunk_id, rel in lexical_rows})
     big = 10 ** 9
-    order = sorted(scores.items(), key=lambda item: (
-        -item[1], lexical_rank.get(item[0], big), vector_rank.get(item[0], big), item[0]))
-    hybrid_rows = [(chunk_id, path_by_id[chunk_id]) for chunk_id, _score in order]
+    order = sorted(scores, key=lambda rel: (
+        -scores[rel], lexical_rank.get(rel, big), vector_rank.get(rel, big), rel))
+    hybrid_rows = [(id_by_path[rel], rel) for rel in order]
     return vector_rows, hybrid_rows
 
 

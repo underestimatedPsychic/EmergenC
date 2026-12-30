@@ -458,15 +458,15 @@
     {
       "id": "ai-embed-model",
       "folder": "AI/models",
-      "fileName": "bge-small-en-v1.5-f16.gguf",
-      "version": "bge-small-en-v1.5-f16",
-      "url": "https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/main/bge-small-en-v1.5-f16.gguf",
-      "sha256": "f0b2fef971e8366438bfd2d9aefea1b0115919389448806d290237f638bae999",
-      "sizeMb": 64.2,
+      "fileName": "bge-base-en-v1.5-f16.gguf",
+      "version": "bge-base-en-v1.5-f16",
+      "url": "https://huggingface.co/CompendiumLabs/bge-base-en-v1.5-gguf/resolve/main/bge-base-en-v1.5-f16.gguf",
+      "sha256": "88360fdf8521af0ac08d43818bd272da679ab97c685d9b273c48efd01a4187c2",
+      "sizeMb": 208.7,
       "license": "MIT",
       "status": "pinned",
       "checksumSource": "publisher",
-      "notes": "bge-small-en-v1.5 embedding model (f16 GGUF, 384-d, 67,308,128 bytes) for the docs index vector sidecar (PR 2 hybrid search). SHA-256 = HuggingFace LFS oid; vectors.py checks this hash at query time and before --embed."
+      "notes": "bge-base-en-v1.5 embedding model (f16 GGUF, 768-d, 218,789,984 bytes) for the docs index vector sidecar (PR 2 hybrid search). Replaced bge-small after the 2026-12-30 full-index benchmark showed the strict paraphrase gate (2/10 vs 5/10) missed with the 33M model. SHA-256 = HuggingFace LFS oid; vectors.py checks this hash at query time and before --embed."
     },
     {
       "id": "putty-windows",
@@ -1785,7 +1785,7 @@
       "version": "2.0.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/mcp-docs-server.py",
-      "sha256": "f3386a90a084b0746c1b6e7d16326b5cf5c53f46fdd0ba3b1e2f4a2e44d4364e",
+      "sha256": "9c7cdf76b9acee90d0c71b21a87a4f225e44630705655b8a904d50457cbf3dd3",
       "sizeMb": 0.0227,
       "license": "CC0-1.0",
       "status": "repo"
@@ -1833,8 +1833,8 @@
       "version": "2.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/README.md",
-      "sha256": "6f9fbfe9fd954ed35bbace59b43903cda1476c4e364ed1c2049354db1f97364d",
-      "sizeMb": 0.0123,
+      "sha256": "4b8ca9c24c965bf6e3991fff8d327c485bd7098400229bc8f1535815c393da11",
+      "sizeMb": 0.0128,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1845,8 +1845,8 @@
       "version": "3.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/docsindex.py",
-      "sha256": "5648ee304facb67d3ea0b65df0679fa1c8ba2d2c290b2502b940c4574b788e9f",
-      "sizeMb": 0.07,
+      "sha256": "eeb1a29c95971c435a7f3bc41f337a3d7a01ee9e45bd08a5cde7a5e312303f76",
+      "sizeMb": 0.0703,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1857,7 +1857,7 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/vectors.py",
-      "sha256": "521b4c903af09113c9879932b8a50e7ca8233b1a796d0f26fcfc1b697679d843",
+      "sha256": "e7d6d69126e1d9bf4f6f86530324892b27d4e4ad7eab1f62d43f729d3dfa91d6",
       "sizeMb": 0.0398,
       "license": "CC0-1.0",
       "status": "repo"
@@ -1905,8 +1905,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/tests/test_docsindex.py",
-      "sha256": "8296dbf0b468fe8c21bb5232b1dc91b2da35ff2e865722ab2be7e9fe2e2287a3",
-      "sizeMb": 0.0799,
+      "sha256": "1f4fb309d393ea1de8a153f2a2e62cff6a1b68458bb640a96664a512760eae4e",
+      "sizeMb": 0.085,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -1980,8 +1980,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Dev/Reference/rag/benchmark.py",
-      "sha256": "c80839069ca8e23035568135aef02f89dd10a1ce97d55c4bf26cfb79626da8da",
-      "sizeMb": 0.0253,
+      "sha256": "c87497976a39f53de1f58f86db210736666e19e3a4bed297a7962fcc782e84b0",
+      "sizeMb": 0.0258,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -3555,7 +3555,7 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/AI/README.html",
-      "sha256": "435d44a965792d8ad5a27f5a3fc724a16cff4f2185b89c2858ca89c80e4efdee",
+      "sha256": "40a2a5632a1379b672fbbc644cf21128fd08a0eca3f103cfd74d3980a59529d2",
       "sizeMb": 0.0129,
       "license": "CC0-1.0",
       "status": "repo"

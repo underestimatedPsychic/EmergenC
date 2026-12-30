@@ -81,13 +81,15 @@ extra tools.
 
 **Search modes.** `mode="hybrid"` (the default) runs two searches and fuses them
 by Reciprocal Rank Fusion (k = 60, the top 50 of each list):
-1. keyword: stopword-stripped `porter` AND matches first, backfilled with the OR
-   matches up to 50, skipping chunk ids already returned — so one exact-term hit
-   never hides the higher-scoring partial matches;
-2. vector: the question is embedded with `bge-small-en-v1.5` (CPU
+1. keyword: stopword-stripped `porter` AND matches only, up to 50 (the OR backfill
+   is low precision — a common word matches thousands of chunks and, fused at equal
+   weight, pushed the semantic hits out of the top 5);
+2. vector: the question is embedded with `bge-base-en-v1.5` (CPU
    `llama-server --embeddings` started on demand on a free loopback port) and
    compared with the float16 sidecar `docs-vectors.bin` by cosine similarity.
-   `rrf = 1/(60 + keyword_rank) + 1/(60 + vector_rank)`.
+   `rrf = 1/(60 + keyword_rank) + 1/(60 + vector_rank)`; each side is reduced to
+   its best-ranked chunk per document first, so a book with many chunks in the
+   top 50 gets one vote, not one per chunk.
 `mode="lexical"` is the keyword path alone; `mode="vector"` is the semantic path
 alone. Search never fails when the sidecar, numpy or the embedding model is
 missing: it returns keyword results and the MCP reply states the fallback reason.
@@ -108,7 +110,11 @@ then `python benchmark.py --index <scratch.sqlite>` (`--set lexical|paraphrase|a
 `--verify-paraphrase` prints the shared terms per target; the paraphrase table shows
 strict and accepted-alternate columns side by side). With
 `--vectors <docs-vectors.bin>` (or `--source-index <docs-index.sqlite>`) the table
-gains two PR 2 rows: `vector_only` and `hybrid_rrf`.
+gains two PR 2 rows: `vector_only` and `hybrid_rrf`. On the full 189,353-chunk index
+with the pinned 768-d `bge-base-en-v1.5` model, `hybrid_rrf` scores 12/14 hit@1 and
+0.905 MRR@5 on the lexical set and 4/10 strict / 9/10 accepted at hit@5 on the
+paraphrase set (the lexical builders get 0/10 strict / 3/10 accepted; details in
+`docs/offline-rag.md` §7.8).
 
 ## Asking the local model — `ask_docs.py`
 
@@ -201,7 +207,7 @@ portable Python); other interpreters use their own numpy.
 - FTS5 uses the `porter unicode61` tokenizer over an external-content table, so
   the chunk text is stored once; ranking is BM25. `vectors.py` holds the float16
   sidecar `docs-vectors.bin` next to the index: 112-byte header (`model_sha256`,
-  dim 384, dtype float16, count) + `chunk_id` and 64-bit `content_hash` per row +
+  dim 768, dtype float16, count) + `chunk_id` and 64-bit `content_hash` per row +
   the normalized float16 matrix + crc32 footer, loaded into RAM and refreshed
   when the file changes. `--embed` fills it incrementally (re-embeds on content
   hash change, prunes deleted chunks, checkpoints every 5,000 chunks).

@@ -687,6 +687,104 @@ exists and `list_zims(drive_root=<temp>)` reads the real drive's `zim_sources` i
 of scanning the fixture root; the documented command runs the repo tree, where that
 file is absent.
 
+### 7.8 bge-base-en-v1.5 switch and document-level RRF (2026-12-30, operator-approved)
+
+Because §7.7's paraphrase strict gate (5/10) was missed with `bge-small-en-v1.5`
+(2/10), the operator chose to try a larger embedding model. `bge-base-en-v1.5-f16.gguf`
+(218,789,984 bytes, 768-d, MIT, sha256
+`88360fdf8521af0ac08d43818bd272da679ab97c685d9b273c48efd01a4187c2`) replaces the
+small model: same manifest item id `ai-embed-model` (new fileName/url/sha/size 208.7 MB),
+same `THIRD_PARTY.md` row, `content\AI\README.html` updated, and the small model removed
+from `D:\AI\models`. `vectors.py` DIM is 768; the sidecar header still checks the pinned
+dim, so a 384-d sidecar is rejected (and any old sidecar was already model-mismatched).
+
+**Full embed (CUDA, default flags).** `mcp-docs-server.py --embed --gpu`:
+`total_chunks 189353, embedded 189353, reused 0, failed_chunks 0, split_chunks 1092,
+windows 2305, checkpoints 38, seconds 2081.47` (~34.7 min, ~91 chunks/s). Sidecar
+`D:\Dev\Reference\rag\docs-vectors.bin`: 189,353 rows × 768 float16, **293,875,980
+bytes (280.3 MiB)**, valid CRC, sampled row norms 0.99998–1.00001. `--stats`:
+`Vectors: 189353 / 189353 chunks (100.0 %), 280.3 MB float16, model 88360fdf8521...`.
+A second `--embed --gpu` run: `embedded 0, reused 189353, failed_chunks 0, seconds 8.95`.
+Quick CUDA throughput check on 384 comparable chunks: 127.5 chunks/s (batch 32), 123.3
+(batch 64), 141.6 with `--batch-size 4096 --ubatch-size 4096`.
+
+**Latency (portable Python 3.15.3, CPU embed server; gates ≤ 6.0 s cold / ≤ 0.5 s warm):**
+
+| Measurement | Value |
+| --- | --- |
+| `FILE_FLAG_NO_BUFFERING` read of the 293,875,980-byte sidecar | 6.81 s (41.2 MiB/s) |
+| Cold `load_sidecar` after that uncached read (includes CRC32 of 280 MB) | 7.08 s |
+| Cold first hybrid query: load 7.08 + CPU embed-server start and model hash 0.74 + vector scan 0.37 + lexical 0.08 | **≈ 8.3 s** |
+| Warm component costs (3 runs): query embed 0.011–0.012 s, vector scan 0.37–0.39 s, lexical 0.08–0.09 s | — |
+| Warm hybrid queries (3 runs) | 0.386 / 0.400 / 0.500 s |
+
+The 768-d float16 matrix doubles the sidecar, and the cold USB read is the whole cost:
+the cold-latency gate (≤ 6.0 s) is now **missed by ~2.3 s**, and the warm gate is met
+only at its edge (one run at 0.500 s). The small model read 3.45 s / 4.53 s cold and
+0.21 s warm.
+
+**Document-level RRF (fusion fix).** With the 768-d vectors the chunk-level RRF used in
+§7.6 regressed the lexical set (11/14 hit@1, MRR 0.857): a book with several chunks in
+the vector top-50 collected several `1/(60 + rank)` terms, so it outranked a one-chunk
+guide. `docsindex.search_ex` and `benchmark.vector_rankings` now fuse **document-level
+lists** — each side is reduced to its first (best-ranked) chunk per document, one vote
+per document per list, ties broken by lexical rank then vector rank. New tests:
+`test_hybrid_counts_one_vote_per_document` (a second chunk of the same document adds no
+vote) and `test_vector_rankings_uses_one_vector_vote_per_document`.
+
+**Full benchmark with bge-base (same scratch bench DB, `--set all`):**
+
+Lexical set (14 queries):
+
+| Builder | hit@1 | hit@3 | hit@5 | hit@10 | MRR@5 |
+| --- | --- | --- | --- | --- | --- |
+| `porter_and_fill_or` (shipped PR 1) | 12/14 | 13/14 | 13/14 | 13/14 | 0.893 |
+| `vector_only` | 8/14 | 11/14 | 14/14 | 14/14 | 0.708 |
+| `hybrid_rrf` | 12/14 | 14/14 | 14/14 | 14/14 | 0.905 |
+
+Paraphrase set (10 queries; `hit@N` = strict authored target only, `acc@N` = strict or a
+pre-declared alternate):
+
+| Builder | hit@1 | hit@3 | hit@5 | hit@10 | MRR@5 | acc@5 | acc@10 | accMRR@5 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `porter_and_fill_or` (PR 1 lexical) | 0/10 | 0/10 | 0/10 | 0/10 | 0.000 | 3/10 | 5/10 | 0.145 |
+| `vector_only` | 1/10 | 3/10 | 4/10 | 4/10 | 0.225 | 9/10 | 9/10 | 0.633 |
+| `hybrid_rrf` | 0/10 | 2/10 | 4/10 | 4/10 | 0.150 | 9/10 | 9/10 | 0.542 |
+
+Small model (§7.7) for comparison: hybrid paraphrase strict hit@5 2/10, acc@5 8/10;
+lexical set 12/14 hit@1, 14/14 hit@5, 0.905 MRR@5.
+
+Per-query paraphrase ranks for hybrid (strict / accepted): wire gauge 4/1, blinking check
+engine 2/2, stop a frozen application 2/2, what is taking up room 4/4, swallowed something
+toxic 17/3, something stuck in their throat 22/1, filtering river sludge 15/1, make a new
+folder 17/3, sanitizing muddy creek water —/2, watch a log file update live —/—. A
+document-level fusion grid (`k` 20/60/100; lexical weights 1–2; vector weights 0.5–2) caps
+paraphrase strict hit@5 at 4/10; the equal-weight `k = 60` settings that reach 4/10 and
+acc@5 9/10 also hold the lexical set at 12/14 hit@1, 14/14 hit@5, 0.905 MRR@5 (weighting
+the vector side up to 1.5× raises accMRR to 0.617 but drops lexical hit@1 to 11/14).
+
+**Gate outcome with bge-base (no gate was edited).**
+
+| Gate | Target | Measured | Result |
+| --- | --- | --- | --- |
+| Zero failed chunks | 0 | 0 (189,353/189,353; 1,092 chunks split into 2,305 windows) | met |
+| Lexical set regression | ≥ 12/14 hit@1, ≥ 13/14 hit@5, ≥ 0.893 MRR@5 | 12/14, 14/14, 0.905 | met |
+| Paraphrase accepted@5 | ≥ 7/10 | 9/10 (lexical 3/10) | met |
+| Paraphrase strict hit@5 | ≥ 5/10 | **4/10** | **missed by 1** |
+| Cold latency | ≤ 6.0 s | ≈ 8.3 s | **missed** |
+| Warm latency | ≤ 0.5 s | 0.39–0.50 s | met at the edge |
+
+So the larger model lifts strict hit@5 from 2/10 to 4/10 (one short of the gate) and
+accepted@5 from 8/10 to 9/10, holding the lexical set, but it doubles the sidecar and
+breaks the cold-latency gate. Two options were left for the operator rather than chosen
+here: (a) quantize the sidecar to int8 (per-row scale: about 786 bytes/row ≈ 149 MB,
+~3.6 s cold read) and re-measure the strict/acc numbers; or (b) keep 768-d float16 and
+add a cross-encoder reranker over the fused top-50/100 (new scope) to lift the strict
+targets currently at ranks 15–22 into the top 5.
+
+**Tests:** 88 unit tests pass on host Python 3.14 and the drive's portable Python
+3.15.3 (the two new document-level RRF tests included); Pester 81 passed.
+
 ## 8. Verification
 
 Unit suite (in-code fixtures: EPUB zip, PalmDOC MOBI, text PDF, image-only 0-text PDF and
@@ -699,7 +797,7 @@ $env:EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
 C:\Python314\python.exe -m unittest discover -s C:\projects\EmergenC\content\Dev\Reference\rag\tests -v
 ```
 
-The same suite passed on the drive's portable Python 3.15.3 (86 tests, 2026-12-30,
+The same suite passed on the drive's portable Python 3.15.3 (88 tests, 2026-12-30,
 `EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'`; running it from the drive copy of
 the tree instead fails 3 ZIM tests because there `DEFAULT_INDEX_PATH` exists — see §7.7).
 
