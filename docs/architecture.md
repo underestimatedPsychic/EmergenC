@@ -48,7 +48,7 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 | `/Torrents` | BitTorrent client slice: qBittorrent Portable + aria2, catalogue of 36 verified legal torrents with magnets, guide and launchers (see [torrents.md](torrents.md)) |
 | `/Net` | Network utilities & VPN slice: WireGuard, OpenVPN, Tor Browser + Tor expert bundle, Nmap/Zenmap, Angry IP Scanner, WinMTR, iperf3, dnscrypt-proxy, Caddy, LocalSend; diagnostic collector, LAN file-server launcher, field reference, VPN guide and config templates (see [net-utilities.md](net-utilities.md)) |
 | `/Vault` | VeraCrypt container (default unmounted/locked); manifest entry is operator-supplied (see [domain-packs.md](domain-packs.md)) |
-| root | `MANIFEST.sha256` |
+| root | `MANIFEST.sha256` (static payload hashes) + `MANIFEST.scope.txt` (what the manifest covers and what it deliberately skips) |
 
 ## 3. Encryption (VeraCrypt)
 
@@ -151,7 +151,7 @@ Scope confirmed: **hardware BoM + software/firmware**.
 | 11 | Scratch-container header corruption + restore | Corrupted header restored from off-drive backup; data readable |
 | 12 | Target gate refusal cases | Internal/RAID/Storage Spaces/dynamic/multiple-USB refused |
 | 13 | No internal EFI writes | Internal ESP baseline unchanged after rehearsal |
-| 14 | Manifest verification | `MANIFEST.sha256` hashes match |
+| 14 | Manifest verification | Every file listed in `MANIFEST.sha256` matches; the manifest covers the static payload only (see [payload.md](payload.md#drive-manifest-scope)) |
 
 ## 9. Deferred Confirmations (needed before their stage)
 

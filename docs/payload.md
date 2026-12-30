@@ -14,7 +14,7 @@ The authoritative list is [scripts/EmergenC.PayloadManifest.json](../scripts/Eme
 | `scripts/New-EmergenCMap.ps1` | Plan (default) or `-Apply`: run `pmtiles extract` against a Protomaps Basemap daily build to create a regional/world `.pmtiles` in staging; prints SHA-256 and a manifest JSON snippet |
 | `scripts/Install-EmergenCPayload.ps1` | Plan (default) or `-Apply`: copy staged items to a validated Ventoy exFAT USB target, verifying hashes |
 | `scripts/Update-EmergenCPortableTools.ps1` | Plan (default) or `-Destination <X> -Apply`: verify `/Apps` assets (`-Folder Dev`, `-Folder Printing`, `-Folder Torrents` or `-Folder Net` for the development / 3D printing / torrent / network platforms), install per `installType` (`copy`, `zip`, `7z`, `paf`, `nested7z`, `calibre-portable`, `tar`, `tgz`) and optional `launchWrapper`/`launchArgs`/`preserve`/`flattenHashRoot`/`sharedTarget`/`include`/`stripComponents`, write `tools-manifest.json`; optional `-AllowWinget` fallback; `paf`/`7z`/`nested7z` extraction needs `7z.exe`, `tar`/`tgz` extraction needs `tar.exe` (bsdtar) |
-| `scripts/New-EmergenCManifest.ps1` | Regenerate `MANIFEST.sha256` at the drive root |
+| `scripts/New-EmergenCManifest.ps1` | Regenerate `MANIFEST.sha256` at the drive root (static payload only; `-Full` for the whole drive) and its scope note `MANIFEST.scope.txt` |
 | `scripts/Copy-EmergenCDocuments.ps1` | Plan (default) or `-Apply`: copy personal documents into the mounted vault, verify hashes, write `DOCUMENTS-MANIFEST.sha256` |
 | `scripts/Test-EmergenCWriteVerification.ps1` | Verify layout, folders, and `MANIFEST.sha256` after a build |
 
@@ -37,6 +37,34 @@ Typical sequence:
 ```
 
 Manifest status values: `pinned` (URL + sha256), `pinned-no-checksum` (URL known, publisher checksum not recorded yet), `pending-pin` (source/version unresolved), `pending-selection` (model choice pending), `operator-supplied` (never downloaded), `repo` (repo-authored content staged from `content/<sourcePath>`), `local` (pre-generated local asset already in staging, e.g. a map `.pmtiles`).
+
+## Drive manifest scope
+
+`MANIFEST.sha256` at the drive root is a plain sha256sum list (`<sha256>  <path>`, forward slashes) — any standard reader can check it, and `Test-EmergenCWriteVerification.ps1 -DriveLetter <X>` is the repo's verifier. exFAT keeps no checksums of its own, so this list is the only way to notice silent corruption or a bad copy.
+
+**It covers the static payload only** — files that ship on the drive and are not rewritten while an app runs from it. On 2026-12-30 that is 60,308 files / 237.4 GiB: the payload items, the operator archives (Wikipedia, iFixit, ebooks), the authored HTML pages, and the extracted toolchain and `llama.cpp` trees.
+
+Deliberately **not** hashed, because the drive writes them about itself (`-Full` overrides, see below):
+
+| Excluded | Why |
+|---|---|
+| `*/__pycache__/*`, `*.pyc`, `*.pyo` | Python byte-code cache — 732 files already present; rewritten whenever Python runs from the drive (`esptool`, the `/Dev/Reference/rag` tools) |
+| `Dev/Reference/rag/docs-index.*` | the ~450 MB RAG search index and its lock file are rebuilt whenever documents change |
+| `Logs/*`, `*.log` | `Net-Check.cmd` and the diagnostic collectors write logs next to the payload |
+| `Torrents/Downloads/*` | operator scratch for downloaded torrent content |
+| `Apps/sumatrapdfcache/*`, `Apps/SumatraPDF-settings.txt` | written by running SumatraPDF from `/Apps` (rehearsal Finding 17) |
+| `Thumbs.db`, `desktop.ini`, `.DS_Store` | Explorer / Finder metadata |
+| `*System Volume Information*`, `*$RECYCLE.BIN*`, `*.part`, `*.tmp` | Windows volume metadata and in-flight downloads — skipped in both modes |
+
+Each run writes `MANIFEST.scope.txt` beside the manifest: the mode used, the excluded patterns and reasons, and how many files were skipped. That file is the record for an operator who opens the drive years later with no repo.
+
+**Extras are not failures.** A file on the drive that is not in the manifest (app settings, caches, logs, downloads, a new note) is ignored by verification. Only a *listed* file that is missing or hashes differently is treated as damage.
+
+**Cadence.** Generate the manifest at the Stage 8/9 sign-off and after a large content change — it is an archive record, not a per-edit gate. Budget for it: 237 GiB at the drive's ~37 MB/s is ~1.8 h to hash and ~1.8 h to verify. Start it only when nothing else is writing to the drive (a concurrent copy or a running app changes files mid-pass). Keep a copy of `MANIFEST.sha256` **off the drive** — a manifest stored on the drive it describes cannot verify the drive if the drive dies, and the off-drive copy is what you use to check a re-copy.
+
+**Routine check.** `Test-EmergenCWriteVerification.ps1 -DriveLetter <X> -SkipHash` confirms the layout and that every listed file is still present, in seconds. The full hash pass is the deliberate pre-flight check (before relying on the drive, after a copy, or when a file is suspected corrupt).
+
+**`-Full`** hashes the whole drive (only the Windows-metadata and partial-file patterns are skipped). Use it for an archive snapshot; a `-Full` manifest will report mismatches as soon as the drive has been used normally, because the excluded paths above then differ from when it was written.
 
 ## Payload Register
 

@@ -51,7 +51,7 @@ Key rules:
 | `scripts/New-EmergenCMap.ps1` | Staging only (`-Apply`) | Extract a regional/world `.pmtiles` basemap from a Protomaps daily build using `pmtiles` |
 | `scripts/Install-EmergenCPayload.ps1` | Target drive only with `-Apply` | Copy staged payload to a validated Ventoy exFAT USB target |
 | `scripts/Update-EmergenCPortableTools.ps1` | Cache + `/Apps`, `/Dev`, `/Printing`, `/Torrents` or `/Net` only with `-Apply` | Pin, SHA-256 verify, install portable tools (`-Folder Apps` default; `-Folder Dev` / `-Folder Printing` / `-Folder Torrents` / `-Folder Net` for the development, 3D printing, torrent and network slices; install types copy/zip/paf/7z/nested7z/calibre-portable/tar/tgz, optional launch wrappers, `preserve`, `sharedTarget`, `include`/`stripComponents`); writes `tools-manifest.json` |
-| `scripts/New-EmergenCManifest.ps1` | Manifest file only | Generate `MANIFEST.sha256` for a drive or folder |
+| `scripts/New-EmergenCManifest.ps1` | Manifest + scope note only | Generate `MANIFEST.sha256` for a drive or folder (static payload by default; `-Full` for the whole drive) and the `MANIFEST.scope.txt` record |
 | `scripts/Copy-EmergenCDocuments.ps1` | Vault only with `-Apply` | Copy personal documents into a mounted vault and verify |
 | `scripts/Test-EmergenCRepoPrivacy.ps1` | No | Blocks tracked inventory/logs/payload paths, vault material, and disk serials |
 | `scripts/EmergenC.PayloadManifest.json` | — | Approved payload list (URLs, checksums, licenses) |

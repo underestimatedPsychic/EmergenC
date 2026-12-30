@@ -10,6 +10,9 @@
     - expected top-level folders exist,
     - MANIFEST.sha256 exists and every listed hash matches (unless -SkipHash).
 
+    Only files listed in the manifest are checked. A file on the drive that is not
+    listed (app settings, caches, logs, downloads, a new note) is ignored, so a
+    manifest of the static payload stays valid on a drive that has been used.
     Never modifies the drive.
 
 .PARAMETER DriveLetter

@@ -140,6 +140,44 @@ Describe 'New-EmergenCManifest.ps1' {
         $aHash = (Get-FileHash -LiteralPath (Join-Path $root 'a.txt') -Algorithm SHA256).Hash.ToLowerInvariant()
         ($lines | Where-Object { $_ -like '*  a.txt' }) | Should -Be "$aHash  a.txt"
     }
+
+    It 'skips the files the drive writes about itself unless -Full is passed' {
+        $root = Join-Path $TestDrive 'manifest-static-scope'
+        foreach ($dir in @('Kiwix', 'Dev\Reference\rag', 'Dev\Reference\rag\__pycache__', 'Logs', 'Torrents\Downloads', 'Apps\sumatrapdfcache')) {
+            New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
+        }
+        Set-Content -LiteralPath (Join-Path $root 'Kiwix\keep.txt') -Value 'payload' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Dev\Reference\rag\ask_docs.py') -Value 'code' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Dev\Reference\rag\docs-index.sqlite') -Value 'index' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Dev\Reference\rag\docs-index.lock') -Value '' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Dev\Reference\rag\__pycache__\ask_docs.cpython-315.pyc') -Value 'cache' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Logs\Net-Check-2026-12-30.txt') -Value 'log' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Torrents\Downloads\movie.torrent') -Value 'dl' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Apps\sumatrapdfcache\page.png') -Value 'png' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Apps\SumatraPDF-settings.txt') -Value 'settings' -Encoding UTF8
+
+        & (Join-Path $script:ScriptsDir 'New-EmergenCManifest.ps1') -Root $root | Out-Null
+
+        $manifestFile = Join-Path $root 'MANIFEST.sha256'
+        $lines = @(Get-Content -LiteralPath $manifestFile | Where-Object { $_.Trim() -ne '' })
+        @($lines | ForEach-Object { ($_ -split '  ', 2)[1] }) | Sort-Object | Should -Be @('Dev/Reference/rag/ask_docs.py', 'Kiwix/keep.txt')
+
+        $scopeFile = Join-Path $root 'MANIFEST.scope.txt'
+        Test-Path -LiteralPath $scopeFile | Should -BeTrue
+        $scope = Get-Content -LiteralPath $scopeFile -Raw
+        $scope | Should -Match 'static payload \(default\)'
+        $scope | Should -Match 'docs-index\.\*'
+        $scope | Should -Match '7 files skipped by the exclude patterns'
+
+        & (Join-Path $script:ScriptsDir 'New-EmergenCManifest.ps1') -Root $root -Full | Out-Null
+
+        $fullLines = @(Get-Content -LiteralPath $manifestFile | Where-Object { $_.Trim() -ne '' })
+        $fullLines.Count | Should -Be 9
+        ($fullLines -join "`n") | Should -Match 'Torrents/Downloads/movie\.torrent'
+        ($fullLines -join "`n") | Should -Match 'Logs/Net-Check-2026-12-30\.txt'
+        ($fullLines -join "`n") | Should -Match '__pycache__/ask_docs\.cpython-315\.pyc'
+        Get-Content -LiteralPath $scopeFile -Raw | Should -Match 'whole drive \(-Full\)'
+    }
 }
 
 Describe 'Copy-EmergenCDocuments.ps1' {

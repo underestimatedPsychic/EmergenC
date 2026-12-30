@@ -68,6 +68,8 @@ The orchestrator updates the manifest and staging only. Deploy to the drive with
 .\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E
 ```
 
+`New-EmergenCManifest.ps1` hashes the **static payload only** and writes `MANIFEST.scope.txt` beside the manifest; paths the drive rewrites (`__pycache__`, the RAG index, logs, `Torrents/Downloads`, SumatraPDF settings/cache) are skipped so a later verification is not broken by normal use. `-Full` hashes the whole drive for an archive snapshot. Because a full pass reads all ~237 GiB (~1.8 h hash + ~1.8 h verify), regenerate at Stage 8/9 sign-off and after large content changes, not after every edit — `Test-EmergenCWriteVerification.ps1 -SkipHash` is the quick presence check in between. See [payload.md](payload.md#drive-manifest-scope).
+
 Review `git diff scripts/EmergenC.PayloadManifest.json` before committing manifest changes; new downloads are gitignored.
 
 ## GitHub API rate limits

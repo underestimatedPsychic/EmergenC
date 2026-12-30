@@ -105,7 +105,7 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 | F4 | Run with two USB disks connected | `Refused` (MULTIPLE_USB_DISKS_CONNECTED) | **Pass (refused)** — `MULTIPLE_USB_DISKS_CONNECTED` |
 | F5 | Run with wrong-size USB disk (32 GB) | `Refused` (SIZE_OUT_OF_RANGE) | **Pass (refused)** — the 29.3 GiB trial stick: `SIZE_OUT_OF_RANGE` |
 | F6 | Internal ESP baseline unchanged after VM rehearsal | Hashes identical to baseline | **Pass** — 148 files hashed before and after: same=148, changed=0, added=0, removed=0 (2 locked files compared by size) |
-| F7 | Generate `MANIFEST.sha256` on the target; run `Test-EmergenCWriteVerification.ps1 -DriveLetter <X>` | Hashes all match; verdict `Pass` | **Pass** — 190 entries at the first pass; **907 entries, 907/907 matched** (mismatched=0 missing=0 invalid=0) after the 2026-12-29 imports; folder checks 27/27 after `/Mobile` was copied |
+| F7 | Generate `MANIFEST.sha256` on the target; run `Test-EmergenCWriteVerification.ps1 -DriveLetter <X>` | Hashes all match; verdict `Pass` | **Pass** — 190 entries at the first pass; **907 entries, 907/907 matched** (mismatched=0 missing=0 invalid=0) after the 2026-12-29 imports; folder checks 27/27 after `/Mobile` was copied. The manifest is now scoped to the **static payload** (paths the drive rewrites — `__pycache__`, the RAG index, logs, `Torrents/Downloads`, SumatraPDF settings/cache — are excluded and listed in `MANIFEST.scope.txt`), and is regenerated at Stage 8/9 sign-off rather than after every edit: see [payload.md](payload.md#drive-manifest-scope) |
 
 ## Exit Criteria
 
