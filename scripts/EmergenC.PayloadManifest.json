@@ -3351,10 +3351,10 @@
       "version": "operator",
       "url": null,
       "sha256": null,
-      "sizeMb": null,
+      "sizeMb": 10240.0,
       "license": "operator-supplied (encrypted container)",
       "status": "operator-supplied",
-      "notes": "VeraCrypt file container holding personal documents; created and maintained by the operator. Never downloaded or stored in the repo."
+      "notes": "VeraCrypt file container holding personal documents; created and maintained by the operator. Never downloaded or stored in the repo. Created on the drive 2026-12-30 at 10 GiB (AES/SHA-512/NTFS); excluded from MANIFEST.sha256 (Vault/*) because it is rewritten whenever documents are added."
     },
     {
       "id": "fieldops-emp-readme",

@@ -93,7 +93,7 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 | E3 | **Scratch container:** update volume header backup off-drive | Header backup file created off the drive | **Pass** — the two 64 KB header areas (primary at offset 0, embedded backup at the end of the volume) copied to `header-primary-backup.bin` / `header-tail-backup.bin` outside the container |
 | E4 | **Scratch container:** deliberately corrupt volume header (e.g. overwrite header bytes on a copy) | Container fails to open | **Pass** — on a copy: primary header overwritten with random bytes → VeraCrypt exit 1, no drive letter; with the embedded backup header also overwritten → exit 1 again |
 | E5 | **Scratch container:** restore header from off-drive backup | Container opens; test data readable | **Pass** — headers written back → copy's SHA-256 equals the original; mount exit 0; both test files present with the recorded hashes |
-| E6 | Confirm the real vault was never touched by E3–E5 | Real container hash unchanged | **Pass** — the original `scratch.hc` hash is unchanged and no real vault exists yet (`vault-container` is operator-supplied; container creation belongs to Stage 9) |
+| E6 | Confirm the real vault was never touched by E3–E5 | Real container hash unchanged | **Pass** — the original `scratch.hc` hash is unchanged and no real vault exists yet (`vault-container` is operator-supplied; container creation belongs to Stage 9; the real container created 2026-12-30 is recorded in the Stage 9 section below) |
 
 ### F. Guardrails & Integrity
 
@@ -106,6 +106,21 @@ Disconnect/disable all network adapters in the VM (and verify `Test-Connection` 
 | F5 | Run with wrong-size USB disk (32 GB) | `Refused` (SIZE_OUT_OF_RANGE) | **Pass (refused)** — the 29.3 GiB trial stick: `SIZE_OUT_OF_RANGE` |
 | F6 | Internal ESP baseline unchanged after VM rehearsal | Hashes identical to baseline | **Pass** — 148 files hashed before and after: same=148, changed=0, added=0, removed=0 (2 locked files compared by size) |
 | F7 | Generate `MANIFEST.sha256` on the target; run `Test-EmergenCWriteVerification.ps1 -DriveLetter <X>` | Hashes all match; verdict `Pass` | **Pass** — 190 entries at the first pass; **907 entries, 907/907 matched** (mismatched=0 missing=0 invalid=0) after the 2026-12-29 imports; folder checks 27/27 after `/Mobile` was copied. The manifest is now scoped to the **static payload** (paths the drive rewrites — `__pycache__`, the RAG index, logs, `Torrents/Downloads`, SumatraPDF settings/cache — are excluded and listed in `MANIFEST.scope.txt`), and is regenerated at Stage 8/9 sign-off rather than after every edit: see [payload.md](payload.md#drive-manifest-scope) |
+
+## Stage 9 — Real vault (2026-12-30)
+
+The real container was created before the Stage 8 sign-off hash pass, which the operator keeps **last** so the drive is hashed once. Creation ran interactively on the host (the operator types the passphrase in their own terminal); the helper is host scratch, not repo content.
+
+| # | Step | Expected | Result |
+|---:|---|---|---|
+| G1 | Create `/Vault/EmergenC-Vault.hc` with portable VeraCrypt 1.26.31 | Container file exists, AES/SHA-512/NTFS | **Pass** — `D:\Vault\EmergenC-Vault.hc`, **10,737,418,240 bytes (10 GiB)**, created 2026-12-30 14:41. Drive now 255.49 GB used / 548.32 GB free |
+| G2 | Back up the volume header immediately, off the container | 64 KB primary + 64 KB tail captured with a record of the geometry | **Pass** — `C:\ec-ai\vault-header-backup\EmergenC-Vault-header-2026-12-30-1441\` — `EmergenC-Vault-primary-header.bin` (sha256 `8CD07D93…3F265F`), `EmergenC-Vault-tail-header.bin` (sha256 `63126899…BB36F28`), `README.txt` (container path, size/geometry, restore notes) |
+| G3 | Off-drive copy of the header backup | Backup lives on a different device than the drive | **Pending — operator.** 64 KB of binary per header, so a paper copy is not practical; the passphrase note is the paper item |
+| G4 | Container is unmounted/locked by default | No drive letter until mounted | **Pass** — no `V:` volume after creation; the file is opaque to the folder view |
+| G5 | Copy approved personal documents into the mounted vault; `DOCUMENTS-MANIFEST.sha256` written and read-back verified | Documents present, hashes match | **Pending — operator** (`Copy-EmergenCDocuments.ps1 -Source <folders> -Destination V:\ -Apply`) |
+| G6 | Final `MANIFEST.sha256` regeneration + full verification (Stage 8 sign-off) | Every listed file matches; `/Vault/*` deliberately excluded (see [payload.md](payload.md#drive-manifest-scope)) | **Pending — last step** |
+
+**Mount / read-back helper, self-tested on scratch containers (2026-12-30, host, elevated).** `Copy-EmergenCDocuments.ps1 -Source <docs> -Destination W:\ -Apply` inside a mounted 64 MB scratch container: `Copied: 2 | Failures: 0`, `DOCUMENTS-MANIFEST.sha256` written at the vault root (entries kept the source folder name, `docs/IDs/id.txt`). The verify helper then mounted that container, listed 3 files and reported `DOCUMENTS-MANIFEST.sha256: matched=2 bad=0`; after appending a line to one file it reported `MISMATCH docs\IDs\id.txt` / `matched=1 bad=1`; both runs unmounted cleanly (`W:` gone). The real container was never mounted during these tests.
 
 ## Exit Criteria
 

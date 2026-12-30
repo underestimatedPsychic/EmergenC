@@ -290,7 +290,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 9 — Post-install configuration and personal data
 
-- **Status:** **blocked — follows Stage 8.** Helper scripts ready: Install-EmergenCPayload.ps1, Update-EmergenCPortableTools.ps1, New-EmergenCManifest.ps1, Copy-EmergenCDocuments.ps1, Test-EmergenCWriteVerification.ps1. VeraCrypt container creation is owned solely by Stage 9 (manual step: portable VeraCrypt + off-drive header backup); Stage 8 does not touch `/Vault`.
+- **Status:** **in progress (2026-12-30) — container created ahead of the Stage 8 sign-off pass**, which the operator keeps last so the drive is hashed once. Helper scripts: Install-EmergenCPayload.ps1, Update-EmergenCPortableTools.ps1, New-EmergenCManifest.ps1, Copy-EmergenCDocuments.ps1, Test-EmergenCWriteVerification.ps1. VeraCrypt container creation is owned solely by Stage 9 (manual step: portable VeraCrypt + off-drive header backup); Stage 8 does not touch `/Vault`. Done: `/Vault/EmergenC-Vault.hc` created 2026-12-30 (10 GiB, AES/SHA-512/NTFS), both 64 KB headers backed up off the container, container left unmounted. Pending: off-drive copy of the header backup, documents copied in, the final `MANIFEST.sha256` pass. See the Stage 9 section of [test-plan.md](test-plan.md).
 - **Actions:**
   - Configure `/ISO`, `/AI`, `/Kiwix`, `/Apps`, `/Recovery`, `/ESP32` (software/firmware plus hardware BoM), and `/Vault` on the exFAT volume.
   - Create the VeraCrypt container (sole owner of `/Vault` creation); immediately back up its volume header off-drive; confirm it stays unmounted/locked by default.

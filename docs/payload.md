@@ -184,7 +184,7 @@ Sources/versions checked 2026-12-23/24. Re-check at download and record checksum
 | `/Docs/Index/rfc` | RFC index + 25 core RFCs (`rfc-index.txt`, `rfc{768,791,792,793,826,854,1034,1035,1180,1918,2131,2132,2460,3339,3550,3986,4122,5321,5322,7252,8446,9110,9111,9112,9293}.txt`) | 2026-12-27 snapshot | rfc-editor.org/rfc | ~5 MB | IETF Trust / RFC Editor | **pinned** — 26 items, sha256 computed at pin |
 | `/Docs/Index` | `README.md` — offline index instructions, corpora, provenance | 1.0 | repo-authored (`content/Docs/Index`) | ~3 KB | CC0-1.0 | **repo** |
 | `/Recovery` | `Restore-Runbook.md`, `Continuity-Plan.md` (non-sensitive restore/continuity runbooks; vault checklist) | 1.0 | repo-authored (`content/Recovery`) | ~11 KB | CC0-1.0 | **repo** |
-| `/Vault` | `EmergenC-Vault.hc` (encrypted container) | operator | operator-supplied | — | — | **operator-supplied** — never downloaded or committed |
+| `/Vault` | `EmergenC-Vault.hc` (encrypted container) | operator | operator-supplied | 10 GiB | — | **operator-supplied** — never downloaded or committed; created on the drive 2026-12-30 (AES/SHA-512/NTFS, headers backed up off the container); excluded from `MANIFEST.sha256` (`Vault/*`, see [Drive manifest scope](#drive-manifest-scope)) because it is rewritten whenever documents are added |
 
 Fallback ZIMs if layout must shrink: `wikipedia_en_all_nopic_2026-06.zim` (49 G) or `wikipedia_en_all_mini_2026-09.zim` (13 G).
 
