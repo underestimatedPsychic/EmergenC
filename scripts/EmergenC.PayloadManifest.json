@@ -3542,8 +3542,8 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/AI/README.html",
-      "sha256": "0672b426c785d1139a5e8a8c331fb14e2a7802278bf2a579cae31146135ee421",
-      "sizeMb": 0.0102,
+      "sha256": "cc13d6919865eda75357a9fc2377d1291690f902624b9453a395f17287578b10",
+      "sizeMb": 0.0125,
       "license": "CC0-1.0",
       "status": "repo"
     },
@@ -4184,6 +4184,97 @@
       "sizeMb": 0.0044,
       "license": "CC0-1.0",
       "status": "repo"
+    },
+    {
+      "id": "ai-model-qwen35-9b",
+      "folder": "AI/models",
+      "fileName": "Qwen3.5-9B-UD-Q4_K_XL.gguf",
+      "version": "Qwen3.5-9B-UD-Q4_K_XL",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-UD-Q4_K_XL.gguf",
+      "sha256": "6f5d30666c2d8ae16a306e616d95341dcf3cc46810df84d7e6f5a7d1e4c1b293",
+      "sizeMb": 5689.7,
+      "license": "Apache-2.0 (model card)",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "notes": "Qwen3.5 9B instruct GGUF, UD-Q4_K_XL dynamic quant (unsloth). Dense 9B, 262k context — fits a 16 GB GPU with room for context. Added 2026-12-29 from the operator's Ollama cache; SHA-256 = HuggingFace LFS oid."
+    },
+    {
+      "id": "ai-model-qwen38-27b",
+      "folder": "AI/models",
+      "fileName": "Qwen3.8-27B-UD-IQ4_XS.gguf",
+      "version": "Qwen3.8-27B-UD-IQ4_XS",
+      "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/main/Qwen3.8-27B-UD-IQ4_XS.gguf",
+      "sha256": "40fac4050e940397dbf13087afd50f4734a11805bf9d65ef8ddd7483470e6199",
+      "sizeMb": 13592.6,
+      "license": "Apache-2.0 (model card)",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "Qwen3.8 27B GGUF, UD-IQ4_XS (unsloth). Dense 27B multimodal — pair with Qwen3.8-27B-mmproj-BF16.gguf for image prompts. Largest dense model that fits the RTX 5060 Ti 16 GB. Added 2026-12-29 from the operator's Ollama cache. SHA-256 is the local file's: the repo's current UD-IQ4_XS oid is 4b194b34…, so this is an earlier revision of that file."
+    },
+    {
+      "id": "ai-model-qwen38-27b-mmproj",
+      "folder": "AI/models",
+      "fileName": "Qwen3.8-27B-mmproj-BF16.gguf",
+      "version": "mmproj-BF16",
+      "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/main/mmproj-BF16.gguf",
+      "sha256": "83ee4f4f205fa514161778c41df1ea14144faa0f713510893b63c2395f5c2d53",
+      "sizeMb": 888.0,
+      "license": "Apache-2.0 (model card)",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "notes": "Vision projector for Qwen3.8-27B (upstream file mmproj-BF16.gguf, renamed here to keep it unambiguous). Pass with --mmproj for multimodal prompts. SHA-256 = HuggingFace LFS oid."
+    },
+    {
+      "id": "ai-model-qwen3-coder-30b",
+      "folder": "AI/models",
+      "fileName": "Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf",
+      "version": "Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL",
+      "url": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/main/Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf",
+      "sha256": "69cd7578d77dffc0b17e34bad9ef998d08ae0e20ccceef21bad4e7eb3d8c553b",
+      "sizeMb": 13166.7,
+      "license": "Apache-2.0 (model card)",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "notes": "Qwen3-Coder 30B-A3B instruct GGUF, UD-Q3_K_XL (unsloth). MoE with 3B active parameters — fast on a 16 GB GPU, 262k context. The coding model for the /Dev platform. Added 2026-12-29 from the operator's Ollama cache; SHA-256 = HuggingFace LFS oid."
+    },
+    {
+      "id": "ai-model-qwen4-35b-00001",
+      "folder": "AI/models",
+      "fileName": "Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf",
+      "version": "Qwen4-35B-A3B-UD-Q6_K",
+      "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q6_K/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf",
+      "sha256": "7a514ffeccea084e8e3713aac9b63f0df1d14c39b2aa806b845ae2645d4d550a",
+      "sizeMb": 27834.9,
+      "license": "Apache-2.0 (model card)",
+      "status": "pinned",
+      "checksumSource": "computed-at-pin",
+      "notes": "Qwen4 35B-A3B MoE (256 experts, 8 active, 1M context) GGUF UD-Q6_K — split shard 1 of 2. Both shards must sit in the same folder. 47 GiB of weights: on a 16 GB GPU offload partially (or use a smaller quant). Added 2026-12-29 from the operator's Unsloth cache. SHA-256 is the local file's: the repo's current shard-1 oid is 803fa804… (upstream re-upload); shard 2 matches."
+    },
+    {
+      "id": "ai-model-qwen4-35b-00002",
+      "folder": "AI/models",
+      "fileName": "Qwen4-35B-A3B-UD-Q6_K-00002-of-00002.gguf",
+      "version": "Qwen4-35B-A3B-UD-Q6_K",
+      "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q6_K/Qwen4-35B-A3B-UD-Q6_K-00002-of-00002.gguf",
+      "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
+      "sizeMb": 20752.4,
+      "license": "Apache-2.0 (model card)",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "notes": "Qwen4 35B-A3B MoE GGUF UD-Q6_K — split shard 2 of 2 (needed beside shard 1). SHA-256 = HuggingFace LFS oid."
+    },
+    {
+      "id": "ai-model-qwen4-35b-mmproj",
+      "folder": "AI/models",
+      "fileName": "Qwen4-mmproj-F16.gguf",
+      "version": "mmproj-F16",
+      "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-F16.gguf",
+      "sha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6",
+      "sizeMb": 857.6,
+      "license": "Apache-2.0 (model card)",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "notes": "Vision projector for Qwen4-35B-A3B (upstream mmproj-F16.gguf, prefixed here). Pass with --mmproj. SHA-256 = HuggingFace LFS oid."
     }
   ]
 }

@@ -23,7 +23,7 @@
 </head>
 <body>
   <h1>AI — Offline Local Inference</h1>
-  <p class="sub">Running a language model on your own machine with no network: the <code>llama.cpp</code> builds and two GGUF models on this drive. Tested in the Stage 7 rehearsal on a bare Windows 11 install with every network adapter removed.</p>
+  <p class="sub">Running a language model on your own machine with no network: the <code>llama.cpp</code> builds and nine GGUF files (six models, one split in two parts, plus two vision projectors) on this drive. Tested in the Stage 7 rehearsal on a bare Windows 11 install with every network adapter removed.</p>
 
   <div class="ok">
     <strong>The offline path is <code>llama.cpp</code>.</strong> It ran in the rehearsal with no network at all: <code>Qwen3.5-4B-Q4_K_M.gguf</code> on 4 vCPU / 8 GB &mdash; prompt 19.5 t/s, generation 8.1 t/s. Do step 1 (the VC++ redistributable) first, or <code>llama-cli.exe</code> exits with <code>0xC0000135</code>.
@@ -44,6 +44,10 @@
     <tr><td><code>llama.cpp\llama-b13691-bin-win-cuda-12.4-x64.zip</code> + <code>cudart-llama-bin-win-cuda-12.4-x64.zip</code></td><td>CUDA 12.4 build + CUDA runtime DLLs</td><td>NVIDIA GPUs (the target laptop has an RTX 5060 Ti 16 GB); both extract into <code>llama.cpp\cuda</code></td></tr>
     <tr><td><code>models\Qwen3.5-4B-Q4_K_M.gguf</code></td><td>2.6 GB CPU-friendly model (Apache-2.0)</td><td>Rehearsal: 8.1 t/s generation on 4 vCPU / 8 GB</td></tr>
     <tr><td><code>models\gemma-4-12b-it-Q4_K_M.gguf</code></td><td>6.8 GB GPU-oriented model, multimodal image+text (Apache-2.0)</td><td>Sized for a 12&ndash;16 GB GPU; slow on CPU</td></tr>
+    <tr><td><code>models\Qwen3.5-9B-UD-Q4_K_XL.gguf</code></td><td>5.6 GiB dense 9B, 262k context (Apache-2.0)</td><td>Fits a 16 GB GPU with room for context &mdash; the fast general model</td></tr>
+    <tr><td><code>models\Qwen3.8-27B-UD-IQ4_XS.gguf</code> + <code>Qwen3.8-27B-mmproj-BF16.gguf</code></td><td>13.3 GiB dense 27B, multimodal (Apache-2.0)</td><td>Largest dense model that fits 16 GB VRAM; pass <code>--mmproj</code> for images</td></tr>
+    <tr><td><code>models\Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf</code></td><td>12.9 GiB MoE coder, 3B active, 262k context (Apache-2.0)</td><td>Fast on a 16 GB GPU &mdash; the coding model for <code>/Dev</code></td></tr>
+    <tr><td><code>models\Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf</code> + <code>&hellip;-00002-of-00002.gguf</code> + <code>Qwen4-mmproj-F16.gguf</code></td><td>47 GiB MoE (256 experts, 8 active), 1M context, multimodal (Apache-2.0)</td><td>Strongest model here, but bigger than 16 GB VRAM &mdash; it needs partial offload (<code>-ngl</code> lower) and RAM; keep both shards together</td></tr>
     <tr><td><code>Unsloth-Desktop-Windows-x64.exe</code></td><td>Unsloth Studio installer (v0.1.940-beta)</td><td>Needs internet on first run (see the notice above)</td></tr>
   </table>
 
@@ -54,7 +58,7 @@
     <li><strong>Run a prompt</strong> &mdash; use the drive letter of this drive (<code>E:</code> below):
 <pre>E:\AI\llama.cpp\cpu\llama-cli.exe -m E:\AI\models\Qwen3.5-4B-Q4_K_M.gguf ^
   -p "In one sentence, what is a Faraday cage?" -n 256 -c 2048 --single-turn --simple-io</pre></li>
-    <li><strong>Give it room to answer.</strong> These models "think" before answering, and the reasoning tokens count against <code>-n</code>. With <code>-n 48</code> you may see only the thinking block; use <code>-n 256</code> or more for a real reply.</li>
+    <li><strong>Give it room to answer.</strong> These models "think" before answering, and the reasoning tokens count against <code>-n</code>. With <code>-n 48</code> you may see only the thinking block; use <code>-n 256</code> or more for a real reply. Add <code>-rea off</code> to skip the thinking block and get a direct answer (checked 2026-12-29 on <code>Qwen3.5-9B-UD-Q4_K_XL</code>: <code>-n 96 -rea off</code> answered in one sentence on CPU at 6.6 t/s).</li>
     <li><strong>Interactive chat:</strong> drop <code>-p</code> / <code>--single-turn</code> and the model stays in conversation mode (<code>/exit</code> to quit).</li>
     <li><strong>Browser UI instead of the console:</strong> <code>llama-server.exe</code> is in the same zip &mdash; start it with the same <code>-m</code> argument and open <code>http://127.0.0.1:8080</code> (not exercised in the rehearsal; the console client is the tested path).</li>
   </ol>
@@ -64,6 +68,8 @@
     <li><strong>NVIDIA:</strong> extract the CUDA build <em>and</em> <code>cudart-llama-bin-win-cuda-12.4-x64.zip</code> into the same folder, then add <code>-ngl 99</code> to offload all layers. Needs a current NVIDIA driver already installed.</li>
     <li><strong>AMD / Intel / older NVIDIA:</strong> extract the Vulkan build and add <code>-ngl 99</code>.</li>
     <li>Both GPU builds were exercised on an <strong>RTX 5060 Ti 16 GB</strong> (2026-12-28): CUDA + Gemma 12B <code>-ngl 99</code> → 49.3 t/s generation; Vulkan + Qwen 3.5 4B → 104.0 t/s. The CPU build stays the known-good fallback if a driver is missing.</li>
+    <li><strong>Which model for a 16 GB GPU:</strong> <code>Qwen3.5-9B-UD-Q4_K_XL</code> is the quick one (5.6 GiB, lots of context left); <code>Qwen3.8-27B-UD-IQ4_XS</code> is the biggest dense model that fits (13.3 GiB) &mdash; add <code>--mmproj models\Qwen3.8-27B-mmproj-BF16.gguf</code> for image prompts; <code>Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL</code> is a MoE with only 3B active, so it is fast for coding. On an 8 GB card, use <code>-ngl 20</code> with Qwen3.5-9B.</li>
+    <li><strong>Qwen4-35B-A3B-UD-Q6_K is bigger than the card.</strong> Its two shards total 47 GiB, so it cannot be fully offloaded on 16 GB: use a lower <code>-ngl</code> (the rest streams from RAM &mdash; 48 GB helps) or take a smaller quant of the same model when you next have a connection. Vision prompts need <code>--mmproj models\Qwen4-mmproj-F16.gguf</code>.</li>
     <li><strong>Close other model servers first.</strong> A background server holding the VRAM drops these to 12 t/s and 1 t/s. A large context on Gemma 12B (e.g. <code>-c 2048</code>) can also exhaust 16 GB — use the model's default or a smaller context.</li>
   </ul>
 
@@ -81,16 +87,16 @@ E:\Dev\Reference\rag\Ask-Docs.cmd --gpu "What does the iFixit guide say about iP
 
   <h2>Limits and caveats</h2>
   <ul>
-    <li>Both models are dated snapshots (pinned 2026-12-28). They are small: expect confident mistakes. Verify anything that matters against <code>/Docs</code>, <code>/FieldOps</code> or the Kiwix ZIMs.</li>
+    <li>All the models are dated snapshots — Qwen3.5-4B and Gemma 4 12B pinned 2026-12-28, the four added 2026-12-29. Even the 27B/35B ones are small enough to be confidently wrong: verify anything that matters against <code>/Docs</code>, <code>/FieldOps</code> or the Kiwix ZIMs.</li>
     <li>Nothing here is a substitute for a doctor, lawyer or engineer. Do not use model output as medical, legal or electrical-safety advice.</li>
     <li>Small models invent citations and instructions. Treat commands from the model like advice from a stranger; <code>ask_docs.py</code>'s citation check catches invented citations and quotes, not wrong reasoning.</li>
     <li>The in-place extraction adds about 0.5 GB under <code>llama.cpp\cpu|cuda|vulkan</code>; the zips stay next to the extracted folders.</li>
-    <li>This folder ships no weights beyond the two GGUF files listed above, and no telemetry: <code>llama.cpp</code> never contacts the network once the model file is local.</li>
+    <li>This folder ships no weights beyond the nine GGUF files listed above, and no telemetry: <code>llama.cpp</code> never contacts the network once the model file is local.</li>
   </ul>
 
   <h2>If the AI folder is ever empty</h2>
   <ul>
-    <li>Re-stage from the manifest: <code>scripts\Get-EmergenCPayload.ps1 -ItemId llama-cpp-win-cpu,llama-cpp-win-vulkan,llama-cpp-win-cuda,llama-cpp-win-cudart,ai-model-cpu,ai-model-gpu,vc-redist-x64 -Download</code>, then <code>scripts\Install-EmergenCPayload.ps1 -DriveLetter &lt;X&gt; -Apply</code>.</li>
+    <li>Re-stage from the manifest: <code>scripts\Get-EmergenCPayload.ps1 -ItemId llama-cpp-win-cpu,llama-cpp-win-vulkan,llama-cpp-win-cuda,llama-cpp-win-cudart,ai-model-cpu,ai-model-gpu,ai-model-qwen35-9b,ai-model-qwen38-27b,ai-model-qwen38-27b-mmproj,ai-model-qwen3-coder-30b,ai-model-qwen4-35b-00001,ai-model-qwen4-35b-00002,ai-model-qwen4-35b-mmproj,vc-redist-x64 -Download</code>, then <code>scripts\Install-EmergenCPayload.ps1 -DriveLetter &lt;X&gt; -Apply</code>.</li>
     <li>Verify the drive afterwards: <code>scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter &lt;X&gt;</code> (checks every entry in <code>MANIFEST.sha256</code>).</li>
   </ul>
 </body>

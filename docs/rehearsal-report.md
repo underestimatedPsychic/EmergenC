@@ -126,6 +126,24 @@ The copy throughput to the drive was **~39 MB/s** (the 5.4 GB ISO copy earlier r
 
 **Drive integrity after the imports.** `New-EmergenCManifest.ps1` regenerated `MANIFEST.sha256` to **907 entries** (4,322 s — the drive is now ~178 GB and reads at ~37 MB/s), then `Test-EmergenCWriteVerification.ps1 -DriveLetter D` re-hashed all 907 (4,274 s): **matched=907 mismatched=0 missing=0 invalid=0**. The verdict line reads *27 checks, 1 failed* — the one failure is `Folder:Mobile`, because a concurrent session committed a `/Mobile` phone/tablet pack and added it to the script's expected folders but has not yet copied it to the drive. Everything this session added is verified.
 
+## Open-weight model additions (2026-12-29): Qwen3.5 9B, Qwen3.8 27B, Qwen3-Coder 30B, Qwen4 35B-A3B
+
+The operator's own model stores (`Z:\.ollama\models\blobs` — 61 blobs, 129 GB, 12 distinct model layers — and `Z:\Unsloth\hub\models--unsloth--Qwen4-35B-A3B-GGUF`) had larger GGUFs than the two models pinned earlier. Ollama's blob name is the SHA-256 of the file, and the manifest layer records the original GGUF file name, so every candidate was mapped back to a HuggingFace file and its LFS oid compared before copying.
+
+| Drive file (`/AI/models/`) | Size | SHA-256 vs HuggingFace | Manifest item |
+|---|---|---|---|
+| `Qwen3.5-9B-UD-Q4_K_XL.gguf` | 5.56 GiB | `6f5d3066…1c1b293` = oid | `ai-model-qwen35-9b`, `publisher` |
+| `Qwen3.8-27B-UD-IQ4_XS.gguf` | 13.27 GiB | `40fac405…70e6199` ≠ current HF main (`4b194b34…`) — an earlier upload of the same file | `ai-model-qwen38-27b`, `computed-at-pin` |
+| `Qwen3.8-27B-mmproj-BF16.gguf` | 0.87 GiB | `83ee4f4f…395f5c2d53` = `mmproj-BF16.gguf` oid (renamed on the drive) | `ai-model-qwen38-27b-mmproj`, `publisher` |
+| `Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf` | 12.86 GiB | `69cd7578…d8c553b` = oid | `ai-model-qwen3-coder-30b`, `publisher` |
+| `Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf` | 27.18 GiB | `7a514ffe…5d4d550a` ≠ current HF main (`803fa804…`) — earlier upload | `ai-model-qwen4-35b-00001`, `computed-at-pin` |
+| `Qwen4-35B-A3B-UD-Q6_K-00002-of-00002.gguf` | 20.27 GiB | `537fac73…b067ba0e` = oid | `ai-model-qwen4-35b-00002`, `publisher` |
+| `Qwen4-mmproj-F16.gguf` | 0.84 GiB | `3805de49…3be77ac6` = oid | `ai-model-qwen4-35b-mmproj`, `publisher` |
+
+All four models carry an **Apache-2.0** model card (checked through the HuggingFace API). A split GGUF (Qwen4) needs both shards in the same folder — `llama.cpp` loads `-00001-of-00002` and picks up the rest. Qwen4-35B-A3B is 47 GiB of weights: it cannot be fully offloaded on a 16 GB card (see `/AI/README.html`). Manifest grew to **265 items**; drive free space after the copy is **558.80 GB** (245.01 GB used).
+
+**Smoke test (2026-12-29, host, CPU build straight from the drive — the 16 GB GPU was held by another model server).** `D:\AI\llama.cpp\cpu\llama-cli.exe -m D:\AI\models\Qwen3.5-9B-UD-Q4_K_XL.gguf -c 2048 --single-turn --simple-io`: cold load from USB ~150 s, prompt 37.6 t/s, generation 6.8 t/s. With `-n 64` only the thinking block appeared (Finding 11); with `-n 96 -rea off` it answered in one sentence — *"A Faraday cage is an enclosure made of conductive material that blocks external static and non-static electric fields by redistributing surface charges to cancel them out"* — 6.6 t/s, 10.7 s when the file was already in the OS cache. `-rea off` (or `--reasoning-budget 0`) is now documented in `/AI/README.html` as the way to skip the thinking block.
+
 ## Findings and deviations
 
 1. **Ventoy CLI refuses a non-USB disk.** Inside the guest the passed-through disk reports `BusType: SAS`, so `VTOYCLI /I` aborts with `[ERROR] PhyDrive 2 is NOT USB type` and `cli_done.txt = 1`. Adding **`/NOUSBCheck`** makes it succeed. This is a rehearsal-only flag — on the host the same drive is `BusType: USB` and the check passes.
@@ -154,8 +172,8 @@ The copy throughput to the drive was **~39 MB/s** (the 5.4 GB ISO copy earlier r
 
 | Item | State |
 |---|---|
-| Target disk | MBR; exFAT `Ventoy` 803.81 GB (**653.4 GB free** — 150 GB of it the reserved headroom); `VTOYEFI` 32 MB; 150 GiB unallocated headroom; **1,292 files** on the drive. `MANIFEST.sha256` holds **907 entries** — the last full pass (907/907 matched, 2026-12-29) rather than the current contents: the `/Mobile` pack (14 files, copied 2026-12-29, 0 failures, folder checks **27/27**) and the concurrent RAG session's in-place additions (vendor dir, `docs-index.sqlite` 413 MB, extracted `llama.cpp` Vulkan build) are **not yet hashed in**. Regeneration is deliberately deferred until that session settles — a full pass is ~75 min + ~70 min verification at the drive's ~37 MB/s |
-| Integrity status (2026-12-29 13:10) | `Test-EmergenCTarget.ps1` → **Allowed** (`[4] Verbatim Portable SSD`, USB, 953.87 GiB, the only USB disk attached). `Test-EmergenCWriteVerification.ps1 -SkipHash` → **27 checks, 0 failed**. Full-hash verification, `MANIFEST.sha256` regeneration → **pending the RAG session**; one Pester test (`repo items … manifest hash`) fails until that session updates its `mcp-docs-server.py` manifest entry |
+| Target disk | MBR; exFAT `Ventoy` 803.81 GB (**558.80 GB free**, 245.01 GB used); `VTOYEFI` 32 MB; 150 GiB unallocated headroom; **61,043 files** on the drive (59,988 of them the concurrent RAG session's `/Dev` vendor tree). `MANIFEST.sha256` holds **907 entries** — the last full pass (907/907 matched, 2026-12-29) rather than the current contents: the `/Mobile` pack (14 files, copied 2026-12-29, 0 failures, folder checks **27/27**), the Wikipedia/iFixit/ebooks imports, the seven new GGUFs (~108 GB, 2026-12-29) and the RAG session's in-place additions (vendor dir, `docs-index.sqlite` 413 MB, extracted `llama.cpp` builds) are **not yet hashed in**. Regeneration is deliberately deferred until that session settles — a full pass is ~1.8 h + ~1.8 h verification for 245 GB at the drive's ~37 MB/s, plus per-file overhead for the 60k small files |
+| Integrity status (2026-12-29) | `Test-EmergenCTarget.ps1` → **Allowed** (`[4] Verbatim Portable SSD`, USB, 953.87 GiB, the only USB disk attached). `Test-EmergenCWriteVerification.ps1 -SkipHash` → **27 checks, 0 failed**. Pester **80/80** (the earlier `mcp-docs-server.py` manifest-hash failure is fixed by the RAG session). Full-hash verification and `MANIFEST.sha256` regeneration → **pending the RAG session** settling |
 | Not staged (1) | `chirp-windows` (Cloudflare 403 — needs a browser download). `wikipedia-en-all-maxi` is now **on the drive** (118.67 GiB, hash-verified) |
 | Pending pin/selection | **none** — SystemRescue 13.04, esptool 5.7.0, MicroPython 1.29.0, Qwen3.5-4B Q4_K_M, Gemma 4 12B Q4_K_M and the VC++ redistributable 14.52.37025 pinned 2026-12-28 and copied to the drive |
 | Operator-supplied (2) | `windows-repair-iso` — **now on the drive** (Windows 11 24H2 English x64, sha256 `b56b911b…bf190b11`); `vault-container` — not yet (Stage 9) |
