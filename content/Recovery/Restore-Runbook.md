@@ -51,14 +51,24 @@ A bootable Ventoy USB drive with an exFAT data volume:
 
 ## 4. Unlocking the vault (`/Vault`)
 
-1. Run `/Recovery/VeraCrypt/VeraCrypt.Portable.*.exe` (or VeraCrypt from `/Apps` if present).
-2. **Select File** &rarr; `/Vault/EmergenC-Vault.hc` (or the operator's container file).
-3. Enter the passphrase (not stored on the drive). Mount as a drive letter.
-4. Personal documents are inside; copy what you need to the PC or a working location.
-5. **Dismount** before unplugging, then verify the drive is safe to remove.
+**One click:** double-click `Recovery\Mount-Vault.cmd`. It asks Windows for administrator rights
+(VeraCrypt installs its driver on the first mount), prompts for the passphrase, mounts
+`Vault\EmergenC-Vault.hc` on the first free letter from `V:` and **opens the vault in File
+Explorer** so documents can be opened or dragged in. It never stores the passphrase.
 
-If the passphrase is lost: there is no recovery without the off-drive header backup and
-passphrase &mdash; see `Continuity-Plan.md`.
+- **Lock it again** with `Recovery\Dismount-Vault.cmd` (or the VeraCrypt tray icon &rarr; Dismount)
+  before unplugging the drive. Close any file you opened from the vault first.
+- **Manual route:** run `Recovery\VeraCrypt\app\VeraCrypt-x64.exe`, **Select File** &rarr;
+  `Vault\EmergenC-Vault.hc`, enter the passphrase, **Mount**, then open the drive letter in
+  Explorer.
+- `Recovery\VeraCrypt\VeraCrypt.Portable.1.26.31.exe` is the installer/extractor, not the app; the
+  working copy is the extracted `Recovery\VeraCrypt\app\` folder.
+- **Passphrase rejected although you are sure of it** &mdash; the volume header may be damaged.
+  `Mount-Vault.cmd` also tries the embedded backup header for you; the full procedure is in
+  `Volume-Header-Restore.md` in this folder.
+
+If the passphrase is lost: there is no recovery &mdash; the container, the off-drive header backup
+and the passphrase are all needed. See `Continuity-Plan.md`.
 
 ## 5. Restoring the drive contents (if files are damaged or missing)
 

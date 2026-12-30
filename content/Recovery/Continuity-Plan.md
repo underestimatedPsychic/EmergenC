@@ -31,7 +31,7 @@ Also keep a copy of the *passphrase* somewhere off-drive and safe (memorised + s
 |---|---|---|
 | Restore runbook | `/Recovery/Restore-Runbook.md` (and printed copy) | Steps to use/verify/restore the drive |
 | Checksums | `/MANIFEST.sha256` at the drive root | Verify files after any event; regenerate after updates |
-| Off-drive header backup location | Operator's own notes (sealed/paper or password manager) | VeraCrypt volume header backup &mdash; needed if the header is damaged; keep it off the drive |
+| Off-drive header backup location | Operator's own notes (sealed/paper or password manager) | VeraCrypt volume header backup &mdash; needed if the header is damaged; keep it off the drive. How to use it: [Volume-Header-Restore.md](Volume-Header-Restore.md) |
 | Emergency contacts (non-sensitive list) | Paper card in the drive case | Names/roles only; details stay in the vault/password manager |
 | Printed quick-start pages | /Docs, /FieldOps, /Comms, /Power READMEs | Print a few while you have power |
 | Off-drive backup reference | Operator notes | Where the second copy of the vault and its passphrase are kept |
@@ -51,6 +51,8 @@ Also keep a copy of the *passphrase* somewhere off-drive and safe (memorised + s
 1. **Vault:** add new/renewed documents (IDs, insurances, medical, tax), update the medicine list
    (`/FieldOps/med-list-template.csv`), re-save the KeePassXC database.
 2. **Backups:** copy the vault container + header backup off-drive; verify by test-mounting the off-drive copy.
+   After a **passphrase change or container expansion** take a fresh header pair &mdash; the old one
+   no longer matches (see [Volume-Header-Restore.md](Volume-Header-Restore.md)).
 3. **Drive contents:** run `Update-EmergenCAll.ps1 -CheckOnly` while online; apply security updates;
    refresh ZIMs/maps if changed; verify `MANIFEST.sha256` on the drive.
 4. **Test restore:** open the vault, open one file; run a Kiwix ZIM; launch a portable app;

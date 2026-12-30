@@ -285,6 +285,62 @@ Describe 'Test-EmergenCVault.ps1' {
     }
 }
 
+Describe 'Recovery vault launchers (content/Recovery)' {
+    BeforeAll {
+        $script:RecoveryDir = Join-Path (Split-Path -Parent $script:ScriptsDir) 'content\Recovery'
+        $script:MountScript = Join-Path $script:RecoveryDir 'Mount-Vault.ps1'
+        $script:DismountScript = Join-Path $script:RecoveryDir 'Dismount-Vault.ps1'
+        $script:LooseLetter = @('Z', 'Y', 'X', 'W', 'V', 'Q', 'P') | Where-Object { -not (Test-Path -LiteralPath ("{0}:\" -f $_)) } | Select-Object -First 1
+    }
+
+    It 'ships the launchers and the header-restore instructions' {
+        foreach ($name in @('Mount-Vault.cmd', 'Mount-Vault.ps1', 'Dismount-Vault.cmd', 'Dismount-Vault.ps1', 'Volume-Header-Restore.md')) {
+            Test-Path -LiteralPath (Join-Path $script:RecoveryDir $name) | Should -BeTrue -Because "$name must be on the drive in /Recovery"
+        }
+        $cmd = Get-Content -LiteralPath (Join-Path $script:RecoveryDir 'Mount-Vault.cmd') -Raw
+        $cmd | Should -Match 'RunAs'
+        $cmd | Should -Match 'Mount-Vault\.ps1'
+    }
+
+    It 'plans a mount with -DryRun without touching VeraCrypt' {
+        $vaultDir = Join-Path $TestDrive 'vault-dryrun'
+        New-Item -ItemType Directory -Path $vaultDir -Force | Out-Null
+        $container = Join-Path $vaultDir 'EmergenC-Vault.hc'
+        Set-Content -LiteralPath $container -Value 'container' -Encoding ASCII
+        $stub = Join-Path $TestDrive 'VeraCrypt-x64.exe'
+        Set-Content -LiteralPath $stub -Value 'stub' -Encoding ASCII
+
+        $output = & $script:MountScript -ContainerPath $container -Letter $script:LooseLetter -VeraCryptExe $stub -DryRun
+        $text = $output -join "`n"
+        $text | Should -Match 'DRY RUN - nothing mounted'
+        $text | Should -Match ("Drive     : {0}:" -f $script:LooseLetter)
+        $text | Should -Match 'VeraCrypt-x64\.exe'
+    }
+
+    It 'refuses a container that is not there and a VeraCrypt path that does not exist' {
+        $missing = Join-Path $TestDrive 'no-such-vault.hc'
+        { & $script:MountScript -ContainerPath $missing -DryRun } | Should -Throw '*Vault container not found*'
+
+        $vaultDir = Join-Path $TestDrive 'vault-dryrun'
+        $container = Join-Path $vaultDir 'EmergenC-Vault.hc'
+        { & $script:MountScript -ContainerPath $container -VeraCryptExe (Join-Path $TestDrive 'nope.exe') -DryRun } | Should -Throw '*VeraCrypt not found at -VeraCryptExe*'
+    }
+
+    It 'plans a dismount with -DryRun' {
+        $stub = Join-Path $TestDrive 'VeraCrypt-x64.exe'
+        $output = & $script:DismountScript -VeraCryptExe $stub -DryRun
+        ($output -join "`n") | Should -Match 'DRY RUN - nothing dismounted\. Would try:'
+    }
+
+    It 'documents how to restore the volume header' {
+        $doc = Get-Content -LiteralPath (Join-Path $script:RecoveryDir 'Volume-Header-Restore.md') -Raw
+        $doc | Should -Match 'EmergenC-Vault-primary-header\.bin'
+        $doc | Should -Match 'EmergenC-Vault-tail-header\.bin'
+        $doc | Should -Match '/m bk'
+        $doc | Should -Match 'Seek\(-'
+    }
+}
+
 Describe 'Get-EmergenCPayload.ps1 (plan mode)' {
     It 'reports a plan without downloading or creating the staging folder' {
         $staging = Join-Path $TestDrive 'staging'
