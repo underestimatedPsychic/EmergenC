@@ -12,12 +12,19 @@ hybrid/vector search has to beat; `--verify-paraphrase` prints the shared terms 
 target.
 
 Both sets run against a scratch benchmark database that carries the `u61_bench`
-(unicode61) and `porter_bench` (porter unicode61) FTS5 tables built with --make-bench.
+(unicode61) and `porter_bench` (porter unicode61) FTS5 tables built with --make-bench;
+each bench row's rowid is the real `chunks.chunk_id`, so the vector sidecar ids line up.
+
+With --vectors (or --source-index) the lexical tables are joined by two PR 2 rows:
+`vector_only` (float16 sidecar cosine) and `hybrid_rrf` (Reciprocal Rank Fusion,
+k = 60, over the keyword top-50 and vector top-50).  Query embedding uses the shared
+CPU llama-server --embeddings started on demand and stopped at exit.
 
 Usage:
     python benchmark.py --index D:\\Dev\\Reference\\rag\\docs-index.sqlite --make-bench --bench C:\\rag-bench\\bench.sqlite
     python benchmark.py --index C:\\rag-bench\\bench.sqlite
     python benchmark.py --index C:\\rag-bench\\bench.sqlite --set paraphrase --verify-paraphrase
+    python benchmark.py --index C:\\rag-bench\\bench.sqlite --vectors D:\\Dev\\Reference\\rag\\docs-vectors.bin --drive D:\\
 """
 from __future__ import annotations
 
@@ -32,6 +39,7 @@ if str(RAG_DIR) not in sys.path:
     sys.path.insert(0, str(RAG_DIR))
 
 import docsindex  # noqa: E402
+import vectors  # noqa: E402
 
 QUERIES = [
     {"q": "how to disinfect water with chlorine",
@@ -212,7 +220,80 @@ def distinct_docs(rows, limit=10):
     return out
 
 
-def builders(connection):
+def _chunk_paths(connection, chunk_ids):
+    """Map bench rowids (= chunks.chunk_id) to rel_path."""
+    ids = [int(cid) for cid in chunk_ids]
+    if not ids:
+        return {}
+    placeholders = ",".join("?" for _ in ids)
+    rows = connection.execute(
+        "SELECT rowid, rel_path FROM porter_bench WHERE rowid IN (%s)" % placeholders, ids
+    ).fetchall()
+    return {int(rowid): rel for rowid, rel in rows}
+
+
+def _lexical_candidate_rows(connection, query, candidates):
+    """Top-`candidates` porter AND->OR backfill rows as [(chunk_id, rel_path)]."""
+    terms = docsindex.query_terms(query)
+    and_rows = _query(connection, "porter_bench", match_string(terms, "and"), candidates)
+    or_rows = _query(connection, "porter_bench", match_string(terms, "or"), candidates)
+    seen = set()
+    rows = []
+    for row in and_rows + or_rows:
+        if row[0] in seen:
+            continue
+        seen.add(row[0])
+        rows.append((int(row[0]), row[1]))
+        if len(rows) >= candidates:
+            break
+    return rows
+
+
+def vector_rankings(connection, sidecar, embed_fn, query, k=None, candidates=None):
+    """Return (vector_rows, hybrid_rows) as [(chunk_id, rel_path)] for one query.
+
+    vector_rows: top-`candidates` chunks by cosine.  hybrid_rows: RRF Fusion over the
+    keyword top-`candidates` (porter AND->OR backfill) and the vector top-`candidates`
+    with constant k (default docsindex.RRF_K = 60).
+    """
+    k = docsindex.RRF_K if k is None else int(k)
+    candidates = docsindex.HYBRID_CANDIDATES if candidates is None else int(candidates)
+    query_vector = embed_fn(vectors.query_text(query))
+    vector_hits = vectors.vector_search(query_vector, sidecar, limit=candidates)
+    paths = _chunk_paths(connection, [chunk_id for chunk_id, _score in vector_hits])
+    vector_rows = [(int(chunk_id), paths[int(chunk_id)])
+                   for chunk_id, _score in vector_hits if int(chunk_id) in paths]
+
+    lexical_rows = _lexical_candidate_rows(connection, query, candidates)
+    lexical_rank = {chunk_id: pos for pos, (chunk_id, _rel) in enumerate(lexical_rows, start=1)}
+    vector_rank = {chunk_id: pos for pos, (chunk_id, _rel) in enumerate(vector_rows, start=1)}
+    scores = {}
+    for chunk_id, pos in lexical_rank.items():
+        scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (k + pos)
+    for chunk_id, pos in vector_rank.items():
+        scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (k + pos)
+    path_by_id = {chunk_id: rel for chunk_id, rel in lexical_rows}
+    path_by_id.update({chunk_id: rel for chunk_id, rel in vector_rows})
+    big = 10 ** 9
+    order = sorted(scores.items(), key=lambda item: (
+        -item[1], lexical_rank.get(item[0], big), vector_rank.get(item[0], big), item[0]))
+    hybrid_rows = [(chunk_id, path_by_id[chunk_id]) for chunk_id, _score in order]
+    return vector_rows, hybrid_rows
+
+
+def make_vector_engine(sidecar, embed_fn, connection):
+    """Adapter that lazily computes (vector_rows, hybrid_rows) per query."""
+    cache = {}
+
+    def rankings(query):
+        if query not in cache:
+            cache[query] = vector_rankings(connection, sidecar, embed_fn, query)
+        return cache[query]
+
+    return rankings
+
+
+def builders(connection, vector_engine=None):
     def u61_or_all(query):
         return distinct_docs(_query(connection, "u61_bench", match_string(raw_tokens(query), "or")))
 
@@ -238,24 +319,34 @@ def builders(connection):
             combined.append(row)
         return distinct_docs(combined)
 
-    return {
+    mapping = {
         "u61_or_all": u61_or_all,
         "u61_or_stop": u61_or_stop,
         "porter_or_stop": porter_or_stop,
         "porter_and_only": porter_and_only,
         "porter_and_fill_or": porter_and_fill_or,
     }
+    if vector_engine is not None:
+        def vector_only(query):
+            return distinct_docs(vector_engine(query)[0])
+
+        def hybrid_rrf(query):
+            return distinct_docs(vector_engine(query)[1])
+
+        mapping["vector_only"] = vector_only
+        mapping["hybrid_rrf"] = hybrid_rrf
+    return mapping
 
 
 def _first_rank(docs, patterns):
     return next((i for i, d in enumerate(docs, 1) if any(t in d for t in patterns)), None)
 
 
-def run(connection, limit=10, selected=None, queries=None):
+def run(connection, limit=10, selected=None, queries=None, vector_engine=None):
     queries = QUERIES if queries is None else queries
     has_alternates = any(item.get("alternates") for item in queries)
     results = {}
-    for name, fn in builders(connection).items():
+    for name, fn in builders(connection, vector_engine).items():
         if selected and name not in selected:
             continue
         hits = {1: 0, 3: 0, 5: 0, 10: 0}
@@ -326,16 +417,18 @@ def make_bench_db(source_index, bench_path):
     dst.execute("CREATE VIRTUAL TABLE u61_bench USING fts5(rel_path UNINDEXED, body, tokenize='unicode61')")
     dst.execute("CREATE VIRTUAL TABLE porter_bench USING fts5(rel_path UNINDEXED, body, tokenize='porter unicode61')")
     batch = []
-    for rel, body in src.execute(
-            "SELECT d.rel_path, c.body FROM chunks c JOIN documents d ON d.doc_id = c.doc_id WHERE d.status = 'ok'"):
-        batch.append((rel, body))
+    # the rowid of each bench row is chunks.chunk_id, so vector sidecar ids line up
+    for chunk_id, rel, body in src.execute(
+            "SELECT c.chunk_id, d.rel_path, c.body FROM chunks c JOIN documents d ON d.doc_id = c.doc_id "
+            "WHERE d.status = 'ok'"):
+        batch.append((int(chunk_id), rel, body))
         if len(batch) >= 5000:
-            dst.executemany("INSERT INTO u61_bench (rel_path, body) VALUES (?, ?)", batch)
-            dst.executemany("INSERT INTO porter_bench (rel_path, body) VALUES (?, ?)", batch)
+            dst.executemany("INSERT INTO u61_bench (rowid, rel_path, body) VALUES (?, ?, ?)", batch)
+            dst.executemany("INSERT INTO porter_bench (rowid, rel_path, body) VALUES (?, ?, ?)", batch)
             batch = []
     if batch:
-        dst.executemany("INSERT INTO u61_bench (rel_path, body) VALUES (?, ?)", batch)
-        dst.executemany("INSERT INTO porter_bench (rel_path, body) VALUES (?, ?)", batch)
+        dst.executemany("INSERT INTO u61_bench (rowid, rel_path, body) VALUES (?, ?, ?)", batch)
+        dst.executemany("INSERT INTO porter_bench (rowid, rel_path, body) VALUES (?, ?, ?)", batch)
     dst.commit()
     src.close()
     dst.close()
@@ -353,6 +446,14 @@ def main(argv=None):
                         default="all", help="query set to run (default: both)")
     parser.add_argument("--verify-paraphrase", action="store_true",
                         help="print the shared terms between each paraphrase query and its targets and exit")
+    parser.add_argument("--vectors", help="vector sidecar for the vector_only/hybrid_rrf rows "
+                                          "(default: docs-vectors.bin next to --source-index or --index)")
+    parser.add_argument("--source-index", help="docs-index.sqlite the scratch bench db was built "
+                                               "from (locates the default sidecar)")
+    parser.add_argument("--drive", help="drive root holding AI/llama.cpp and AI/models for "
+                                        "query embedding (default: $EMERGENC_DRIVE or the drive "
+                                        "containing this script)")
+    parser.add_argument("--embed-model", help="embedding GGUF path for query embedding")
     arguments = parser.parse_args(argv)
     if arguments.make_bench:
         target = arguments.bench or str(Path(arguments.index).with_name("bench.sqlite"))
@@ -371,27 +472,57 @@ def main(argv=None):
                                                     ",".join(present) or "-", target))
         connection.close()
         return 0
-    sets = ("lexical", "paraphrase") if arguments.query_set == "all" else (arguments.query_set,)
-    for set_name in sets:
-        results = run(connection, selected=arguments.builders, queries=QUERY_SETS[set_name])
-        print("== %s set (%d queries) ==" % (set_name, len(QUERY_SETS[set_name])))
-        has_alternates = any(row.get("has_alternates") for row in results.values())
-        if has_alternates:
-            print("%-22s %7s %7s %7s %8s %8s | %7s %8s %9s" % (
-                "builder", "hit@1", "hit@3", "hit@5", "hit@10", "MRR@5",
-                "acc@5", "acc@10", "accMRR@5"))
+
+    vector_engine = None
+    if arguments.vectors or arguments.source_index:
+        vectors_path = arguments.vectors or str(
+            Path(arguments.source_index).with_name(vectors.SIDECAR_NAME))
+        sidecar, reason = vectors.load_sidecar(vectors_path=vectors_path,
+                                               model_sha256=vectors.EMBED_MODEL_SHA256)
+        if sidecar is None:
+            print("vector_only/hybrid_rrf rows skipped: %s" % reason, file=sys.stderr)
+        elif sidecar.count <= 0:
+            print("vector_only/hybrid_rrf rows skipped: vector sidecar is empty", file=sys.stderr)
         else:
-            print("%-22s %7s %7s %7s %8s %8s" % ("builder", "hit@1", "hit@3", "hit@5", "hit@10", "MRR@5"))
-        for name, row in results.items():
-            n = row["n"]
+            def _embed(text):
+                return vectors.embed_prefixed_vector(
+                    text, drive_root=arguments.drive, model_path=arguments.embed_model)
+            vector_engine = make_vector_engine(sidecar, _embed, connection)
+
+    sets = ("lexical", "paraphrase") if arguments.query_set == "all" else (arguments.query_set,)
+    try:
+        for set_name in sets:
+            try:
+                results = run(connection, selected=arguments.builders,
+                              queries=QUERY_SETS[set_name], vector_engine=vector_engine)
+            except (vectors.EmbedUnavailable, vectors.EmbedError, vectors.EmbedOverflow) as exc:
+                print("vector_only/hybrid_rrf rows skipped: %s" % exc, file=sys.stderr)
+                vector_engine = None
+                results = run(connection, selected=arguments.builders,
+                              queries=QUERY_SETS[set_name])
+            print("== %s set (%d queries) ==" % (set_name, len(QUERY_SETS[set_name])))
+            has_alternates = any(row.get("has_alternates") for row in results.values())
             if has_alternates:
-                print("%-22s %3d/%-3d %3d/%-3d %3d/%-3d %4d/%-3d %8.3f | %3d/%-3d %4d/%-3d %9.3f" % (
-                    name, row["hit1"], n, row["hit3"], n, row["hit5"], n, row["hit10"], n, row["mrr5"],
-                    row["acc_hit5"], n, row["acc_hit10"], n, row["acc_mrr5"]))
+                print("%-22s %7s %7s %7s %8s %8s | %7s %8s %9s" % (
+                    "builder", "hit@1", "hit@3", "hit@5", "hit@10", "MRR@5",
+                    "acc@5", "acc@10", "accMRR@5"))
             else:
-                print("%-22s %3d/%-3d %3d/%-3d %3d/%-3d %4d/%-3d %8.3f" % (
-                    name, row["hit1"], n, row["hit3"], n, row["hit5"], n, row["hit10"], n, row["mrr5"]))
-    connection.close()
+                print("%-22s %7s %7s %7s %8s %8s" % ("builder", "hit@1", "hit@3", "hit@5", "hit@10", "MRR@5"))
+            for name, row in results.items():
+                n = row["n"]
+                if has_alternates:
+                    print("%-22s %3d/%-3d %3d/%-3d %3d/%-3d %4d/%-3d %8.3f | %3d/%-3d %4d/%-3d %9.3f" % (
+                        name, row["hit1"], n, row["hit3"], n, row["hit5"], n, row["hit10"], n, row["mrr5"],
+                        row["acc_hit5"], n, row["acc_hit10"], n, row["acc_mrr5"]))
+                else:
+                    print("%-22s %3d/%-3d %3d/%-3d %3d/%-3d %4d/%-3d %8.3f" % (
+                        name, row["hit1"], n, row["hit3"], n, row["hit5"], n, row["hit10"], n, row["mrr5"]))
+    finally:
+        connection.close()
+        try:
+            vectors.stop_shared_embed_server()
+        except Exception:
+            pass
     return 0
 
 

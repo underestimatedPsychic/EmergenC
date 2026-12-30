@@ -33,9 +33,10 @@ the same extractor.
 ```powershell
 # open Start-DevShell.cmd first so `python` resolves to the portable interpreter
 python ..\Reference\rag\mcp-docs-server.py --update-index      # blocking incremental scan
-python ..\Reference\rag\mcp-docs-server.py --stats             # corpora, chunks, errors, ZIMs
+python ..\Reference\rag\mcp-docs-server.py --embed             # build/extend docs-vectors.bin (add --gpu for CUDA bulk)
+python ..\Reference\rag\mcp-docs-server.py --stats             # corpora, chunks, errors, ZIMs, vector coverage
 python ..\Reference\rag\mcp-docs-server.py --search "git commit amend"
-python ..\Reference\rag\mcp-docs-server.py --search "sourdough starter"
+python ..\Reference\rag\mcp-docs-server.py --search "sourdough starter" --mode hybrid
 python ..\Reference\rag\mcp-docs-server.py --search-zim "faraday cage"
 python ..\Reference\rag\mcp-docs-server.py --verify            # PRAGMA quick_check + sample query
 ```
@@ -71,19 +72,29 @@ extra tools.
 
 | Tool | Arguments | Returns |
 |------|-----------|---------|
-| `search_docs` | `query`, `limit` (1-25, default 8) | Best matching chunks with drive-relative path, title, heading, page and a highlighted snippet |
+| `search_docs` | `query`, `limit` (1-25, default 8), `mode` (`hybrid` default / `lexical` / `vector`) | Best matching chunks with drive-relative path, title, heading, page and a highlighted snippet |
 | `read_doc` | `path` (drive-relative), `max_chars`, `offset` | The document text (binary documents are read from their indexed text; paths outside the drive root are refused) |
-| `list_sources` | none | Document, chunk, error and empty counts per corpus plus the registered ZIMs |
+| `list_sources` | none | Document, chunk, error and empty counts per corpus, the registered ZIMs and vector coverage |
 | `search_zim` | `query`, `limit`, `zims` (optional filter) | Article titles, entry paths and snippets from the indexed ZIM archives |
 | `read_zim_article` | `zim`, `path`, `max_chars` | One ZIM article as plain text |
 | `list_zims` | none | The ZIM archives and whether each carries a search index |
 
-Queries strip common English stopwords and search with the `porter` tokenizer.
-`mode="auto"` (the default) returns the AND matches first and then backfills with
-the OR matches up to `limit`, skipping chunk ids already returned — so one
-exact-term hit never hides the higher-scoring partial matches.
-`mode="and"` / `mode="or"` runs a single query. Chunks are capped at 1,300
-characters (word or hard split), so no unbroken block can produce a huge chunk.
+**Search modes.** `mode="hybrid"` (the default) runs two searches and fuses them
+by Reciprocal Rank Fusion (k = 60, the top 50 of each list):
+1. keyword: stopword-stripped `porter` AND matches first, backfilled with the OR
+   matches up to 50, skipping chunk ids already returned — so one exact-term hit
+   never hides the higher-scoring partial matches;
+2. vector: the question is embedded with `bge-small-en-v1.5` (CPU
+   `llama-server --embeddings` started on demand on a free loopback port) and
+   compared with the float16 sidecar `docs-vectors.bin` by cosine similarity.
+   `rrf = 1/(60 + keyword_rank) + 1/(60 + vector_rank)`.
+`mode="lexical"` is the keyword path alone; `mode="vector"` is the semantic path
+alone. Search never fails when the sidecar, numpy or the embedding model is
+missing: it returns keyword results and the MCP reply states the fallback reason.
+Chunks are capped at 1,300 characters (word or hard split), so no unbroken block
+can produce a huge chunk. The query-time embedding server is always the CPU build
+(it starts in ~0.5–1 s and does not compete with Gemma for GPU memory); bulk
+`--embed` may use CUDA (`--gpu`).
 
 `benchmark.py` compares the old `unicode61` OR builder, stopword-stripped `porter`
 OR, `porter` AND only and the shipped `porter` AND→OR backfill on two query sets:
@@ -95,21 +106,26 @@ gate). Build the scratch FTS pair with
 `python benchmark.py --index <docs-index.sqlite> --make-bench --bench <scratch.sqlite>`,
 then `python benchmark.py --index <scratch.sqlite>` (`--set lexical|paraphrase|all`;
 `--verify-paraphrase` prints the shared terms per target; the paraphrase table shows
-strict and accepted-alternate columns side by side).
+strict and accepted-alternate columns side by side). With
+`--vectors <docs-vectors.bin>` (or `--source-index <docs-index.sqlite>`) the table
+gains two PR 2 rows: `vector_only` and `hybrid_rrf`.
 
 ## Asking the local model — `ask_docs.py`
 
 ```powershell
 python ..\Reference\rag\ask_docs.py "How much chlorine per litre for clear water?"
 python ..\Reference\rag\ask_docs.py --sources-only "sourdough starter"
+python ..\Reference\rag\ask_docs.py --mode lexical "sourdough starter"
 python ..\Reference\rag\ask_docs.py --gpu "What does the iFixit guide say about battery adhesive?"
 ```
 
 1. **Retrieve.** SQLite chunks and ZIM hits are two separate ranked lists (BM25
-   and Xapian scores are never compared) interleaved by rank position. Budgets:
-   `--sql-chunks 8`, at most `--sql-docs 4` documents, `--per-doc 2`,
-   `--zim-per-zim 2`, `--zim-max 6` (`--no-zim` to skip ZIMs, `--zims` to limit
-   them).
+   and Xapian scores are never compared) interleaved by rank position. The SQLite
+   search runs in `--mode hybrid` by default (keyword + vector RRF, falling back
+   to keyword when vectors are absent); `--mode lexical` / `--mode vector` pick
+   one side. Budgets: `--sql-chunks 8`, at most `--sql-docs 4` documents,
+   `--per-doc 2`, `--zim-per-zim 2`, `--zim-max 6` (`--no-zim` to skip ZIMs,
+   `--zims` to limit them).
 2. **Prompt.** The excerpts are numbered `[1..N]`; the model must cite every
    claim as `[n]` and quote the supporting words. Excerpts are dropped from the
    lowest rank until the prompt fits `--ctx` (default 8192, reserve
@@ -183,18 +199,20 @@ portable Python); other interpreters use their own numpy.
 ## Notes and limits
 
 - FTS5 uses the `porter unicode61` tokenizer over an external-content table, so
-  the chunk text is stored once; ranking is BM25. `vectors.py` (PR 2, in progress)
-  holds the float16 sidecar `docs-vectors.bin` next to the index: 112-byte header
-  (`model_sha256`, dim 384, dtype float16, count) + `chunk_id` and 64-bit
-  `content_hash` per row + the normalized float16 matrix + crc32 footer, loaded
-  into RAM and refreshed when the file changes. Hybrid search wires this in next.
+  the chunk text is stored once; ranking is BM25. `vectors.py` holds the float16
+  sidecar `docs-vectors.bin` next to the index: 112-byte header (`model_sha256`,
+  dim 384, dtype float16, count) + `chunk_id` and 64-bit `content_hash` per row +
+  the normalized float16 matrix + crc32 footer, loaded into RAM and refreshed
+  when the file changes. `--embed` fills it incrementally (re-embeds on content
+  hash change, prunes deleted chunks, checkpoints every 5,000 chunks).
 - Corpus contents: tldr pages (CC-BY-4.0), PowerShell 7.7 cmdlet/conceptual
   markdown (CC-BY-4.0), CPython `Doc/**/*.rst` (PSF-2.0), RFCs (IETF/editor
   documents), the EmergenC-authored field guides (CC0-1.0), and the operator's
   own EPUB/MOBI books (their own licences apply; not redistributed).
-- The index database (`docs-index.sqlite`) and its lock (`docs-index.lock`) live
-  next to this script. Delete the database to reset; the next
-  `Update-DocsIndex.cmd` rebuilds it.
+- The index database (`docs-index.sqlite`), its lock (`docs-index.lock`) and the
+  vector sidecar (`docs-vectors.bin`, rebuilt by `--embed`) live next to this
+  script. Delete the database to reset; the next `Update-DocsIndex.cmd` rebuilds
+  it (run `--embed` again to refill the vectors).
 - The MCP `initialize` call returns immediately; the incremental scan runs in a
   background thread, so the first search after a fresh start may not yet include
   newly added files.

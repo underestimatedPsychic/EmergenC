@@ -1248,6 +1248,11 @@ def start_background_scan(drive_root=None, index_path=None):
 # --------------------------------------------------------------------------- #
 
 MAX_QUERY_TERMS = 12
+# Hybrid search: Reciprocal Rank Fusion over the keyword list and the vector list.
+# k = 60 is the usual smoothing constant; only the top 50 of each list enter the fusion.
+RRF_K = 60
+HYBRID_CANDIDATES = 50
+VECTOR_SNIPPET_CHARS = 160
 
 
 def query_terms(query):
@@ -1298,63 +1303,246 @@ def _run_search(connection, match, limit):
     ).fetchall()
 
 
-def search(query, limit=8, index_path=None, corpora=None, mode="auto"):
-    """Lexical search (porter unicode61).
-
-    mode="auto" (the default) returns the AND matches first and backfills with the OR
-    matches up to `limit` - chunk ids already returned by AND are skipped.  This keeps
-    an exact-term match at the top while never letting one noisy AND hit hide the
-    higher-scoring partial matches.  mode="and" or "or" runs that single query.
-    """
+def _lexical_rows(connection, query, limit, mode="auto"):
+    """Keyword rows [(row, match_mode)]: auto = AND then OR backfill, else one query."""
     terms = query_terms(query)
     if not terms:
         return []
+    limit = max(1, min(50, int(limit)))
+    if mode == "auto":
+        seen = set()
+        rows = []
+        for candidate in ("and", "or"):
+            hits = _run_search(connection, build_match(terms, candidate), limit)
+            for row in hits:
+                if row[0] in seen:
+                    continue
+                seen.add(row[0])
+                rows.append((row, candidate))
+                if len(rows) >= limit:
+                    break
+            if len(rows) >= limit:
+                break
+        return rows
+    return [(row, mode) for row in _run_search(connection, build_match(terms, mode), limit)]
+
+
+def _matches_corpora(corpus, wanted):
+    return not wanted or str(corpus).lower() in wanted
+
+
+def _lexical_result(row, used):
+    (_chunk_id, rel_path, corpus, title, kind, heading, page, ord_, snippet, score) = row
+    return {
+        "corpus": corpus,
+        "path": rel_path,
+        "title": title,
+        "kind": kind,
+        "heading": heading or "",
+        "page": page,
+        "ord": ord_,
+        "snippet": snippet or "",
+        "score": round(-score, 3),
+        "match_mode": used,
+    }
+
+
+def _vector_snippet(body, terms, width=VECTOR_SNIPPET_CHARS):
+    text = " ".join((body or "").split())
+    if not text:
+        return ""
+    lower = text.lower()
+    position = -1
+    for term in terms:
+        found = lower.find(term.lower())
+        if found >= 0 and (position < 0 or found < position):
+            position = found
+    if position < 0:
+        return text[:width] + ("..." if len(text) > width else "")
+    start = max(0, position - width // 3)
+    end = min(len(text), start + width)
+    return ("..." if start > 0 else "") + text[start:end] + ("..." if end < len(text) else "")
+
+
+def _chunk_metadata(connection, chunk_ids):
+    """chunk_id -> (chunk_id, rel_path, corpus, title, kind, heading, page, ord, body)."""
+    if not chunk_ids:
+        return {}
+    placeholders = ",".join("?" for _ in chunk_ids)
+    rows = connection.execute(
+        "SELECT c.chunk_id, d.rel_path, d.corpus, d.title, d.kind, c.heading, c.page, c.ord, c.body "
+        "FROM chunks c JOIN documents d ON d.doc_id = c.doc_id "
+        "WHERE c.chunk_id IN (%s) AND d.status = 'ok'" % placeholders,
+        [int(cid) for cid in chunk_ids],
+    ).fetchall()
+    return {int(row[0]): row for row in rows}
+
+
+def _vector_result(meta, score, terms, mode):
+    (_chunk_id, rel_path, corpus, title, kind, heading, page, ord_, body) = meta
+    return {
+        "corpus": corpus,
+        "path": rel_path,
+        "title": title,
+        "kind": kind,
+        "heading": heading or "",
+        "page": page,
+        "ord": ord_,
+        "snippet": _vector_snippet(body, terms),
+        "score": round(float(score), 4),
+        "match_mode": mode,
+    }
+
+
+def _fallback_to_lexical(connection, query, limit, corpora, outcome, reason):
+    wanted = {c.lower() for c in corpora} if corpora else None
+    rows = _lexical_rows(connection, query, limit, "auto")
+    rows = [(row, used) for row, used in rows if _matches_corpora(row[3], wanted)]
+    outcome["results"] = [_lexical_result(row, used) for row, used in rows]
+    outcome["mode_used"] = "lexical"
+    outcome["reason"] = reason
+    return outcome
+
+
+def search_ex(query, limit=8, index_path=None, corpora=None, mode="hybrid",
+              drive_root=None, embed_fn=None, vectors_path=None):
+    """Search and report which mode actually ran.
+
+    Returns {"results": [...], "mode_requested": ..., "mode_used": ..., "reason": ...}.
+    Modes: "lexical" (alias of "auto": stopword-stripped porter AND then OR backfill),
+    "and"/"or" (one keyword query), "vector" (float16 sidecar cosine only) and
+    "hybrid" (RRF over the keyword top-50 and vector top-50, k = 60).  When the
+    vector sidecar, numpy, the CPU embedding server or the pinned model is not
+    available, "hybrid"/"vector" fall back to keyword results with a short reason.
+    """
+    requested = mode
+    if mode == "lexical":
+        mode = "auto"
+    outcome = {
+        "results": [],
+        "mode_requested": requested,
+        "mode_used": "lexical" if mode in ("auto", "and", "or") else mode,
+        "reason": None,
+    }
+    if mode not in ("auto", "and", "or", "vector", "hybrid"):
+        raise ValueError("unknown search mode: %r" % (mode,))
+    terms = query_terms(query)
+    if not terms:
+        return outcome
     path = Path(index_path) if index_path else DEFAULT_INDEX_PATH
     if not path.exists():
-        return []
+        return outcome
     limit = max(1, min(50, int(limit)))
     connection = None
     try:
         connection = connect(path)
-        rows = []
-        if mode == "auto":
-            seen = set()
-            for candidate in ("and", "or"):
-                hits = _run_search(connection, build_match(terms, candidate), limit)
-                for row in hits:
-                    if row[0] in seen:
-                        continue
-                    seen.add(row[0])
-                    rows.append((row, candidate))
-                    if len(rows) >= limit:
-                        break
-                if len(rows) >= limit:
-                    break
-        else:
-            rows = [(row, mode) for row in _run_search(connection, build_match(terms, mode), limit)]
-        if corpora:
-            wanted = {c.lower() for c in corpora}
-            rows = [(r, m) for r, m in rows if str(r[3]).lower() in wanted]
-        return [
-            {
-                "corpus": corpus,
-                "path": rel_path,
-                "title": title,
-                "kind": kind,
-                "heading": heading or "",
-                "page": page,
-                "ord": ord_,
-                "snippet": snippet or "",
-                "score": round(-score, 3),
-                "match_mode": used,
-            }
-            for (_chunk_id, rel_path, corpus, title, kind, heading, page, ord_, snippet, score), used in rows
-        ]
+        if mode in ("auto", "and", "or"):
+            wanted = {c.lower() for c in corpora} if corpora else None
+            rows = _lexical_rows(connection, query, limit, mode)
+            rows = [(row, used) for row, used in rows if _matches_corpora(row[3], wanted)]
+            outcome["results"] = [_lexical_result(row, used) for row, used in rows]
+            outcome["mode_used"] = mode if mode in ("and", "or") else "lexical"
+            return outcome
+
+        import vectors as vector_store
+        vectors_file = Path(vectors_path) if vectors_path else vector_store.default_vectors_path(path)
+        sidecar, reason = vector_store.load_sidecar(
+            vectors_path=vectors_file, model_sha256=vector_store.EMBED_MODEL_SHA256)
+        if sidecar is None:
+            return _fallback_to_lexical(connection, query, limit, corpora, outcome, reason)
+        if sidecar.count <= 0:
+            return _fallback_to_lexical(connection, query, limit, corpora, outcome,
+                                        "vector sidecar is empty (run --embed)")
+        try:
+            if embed_fn is not None:
+                query_vector = embed_fn(vector_store.query_text(query))
+            else:
+                query_vector = vector_store.embed_query_vector(query, drive_root=drive_root)
+        except (vector_store.EmbedUnavailable, vector_store.EmbedError,
+                vector_store.EmbedOverflow) as exc:
+            return _fallback_to_lexical(connection, query, limit, corpora, outcome, str(exc))
+
+        vector_hits = vector_store.vector_search(query_vector, sidecar,
+                                                 limit=HYBRID_CANDIDATES)
+        wanted = {c.lower() for c in corpora} if corpora else None
+        metadata = _chunk_metadata(connection, [cid for cid, _score in vector_hits])
+        vector_ranked = []
+        for chunk_id, score in vector_hits:
+            meta = metadata.get(int(chunk_id))
+            if meta is None or not _matches_corpora(meta[2], wanted):
+                continue
+            vector_ranked.append((int(chunk_id), float(score), meta))
+        if mode == "vector":
+            outcome["results"] = [
+                _vector_result(meta, score, terms, "vector")
+                for _cid, score, meta in vector_ranked[:limit]
+            ]
+            outcome["mode_used"] = "vector"
+            return outcome
+
+        lexical_rows = _lexical_rows(connection, query, HYBRID_CANDIDATES, "auto")
+        lexical_rows = [(row, used) for row, used in lexical_rows
+                        if _matches_corpora(row[3], wanted)]
+        lexical_rank = {}
+        lexical_map = {}
+        for position, (row, used) in enumerate(lexical_rows, start=1):
+            chunk_id = int(row[0])
+            if chunk_id in lexical_rank:
+                continue
+            lexical_rank[chunk_id] = position
+            lexical_map[chunk_id] = (row, used)
+        vector_rank = {}
+        vector_map = {}
+        for position, (chunk_id, score, meta) in enumerate(vector_ranked, start=1):
+            if chunk_id in vector_rank:
+                continue
+            vector_rank[chunk_id] = position
+            vector_map[chunk_id] = (score, meta)
+        scores = {}
+        for chunk_id, position in lexical_rank.items():
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (RRF_K + position)
+        for chunk_id, position in vector_rank.items():
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (RRF_K + position)
+        big = 10 ** 9
+        ordered = sorted(scores.items(), key=lambda item: (
+            -item[1], lexical_rank.get(item[0], big), vector_rank.get(item[0], big), item[0]))
+        results = []
+        for chunk_id, fused in ordered[:limit]:
+            if chunk_id in lexical_map:
+                row, _used = lexical_map[chunk_id]
+                item = _lexical_result(row, "hybrid")
+                item["score"] = round(fused, 4)
+            else:
+                score, meta = vector_map[chunk_id]
+                item = _vector_result(meta, fused, terms, "hybrid")
+            item["lexical_rank"] = lexical_rank.get(chunk_id)
+            item["vector_rank"] = vector_rank.get(chunk_id)
+            item["matched_by"] = ("both" if chunk_id in lexical_rank and chunk_id in vector_rank
+                                  else "lexical" if chunk_id in lexical_rank else "vector")
+            results.append(item)
+        outcome["results"] = results
+        outcome["mode_used"] = "hybrid"
+        outcome["vector_hits"] = len(vector_ranked)
+        outcome["lexical_hits"] = len(lexical_rows)
+        return outcome
     except sqlite3.DatabaseError:
-        return []
+        outcome["results"] = []
+        outcome["reason"] = "index database error"
+        return outcome
     finally:
         if connection is not None:
             connection.close()
+
+
+def search(query, limit=8, index_path=None, corpora=None, mode="hybrid", drive_root=None):
+    """Search the docs index; returns the list of result dicts.
+
+    Default mode is "hybrid" (keyword + vector RRF) and silently degrades to keyword
+    results when the vectors or the embedding model are not available.  See
+    search_ex() for the mode that actually ran and the fallback reason.
+    """
+    return search_ex(query, limit=limit, index_path=index_path, corpora=corpora,
+                     mode=mode, drive_root=drive_root)["results"]
 
 
 def chunk_by_ord(rel_path, ord_value, index_path=None):
@@ -1451,11 +1639,39 @@ def read_doc(relative_path, max_chars=MAX_READ_CHARS, offset=0, index_path=None,
     return window
 
 
+def vectors_summary(index_path=None, total_chunks=0):
+    """Embedding coverage from the sidecar header (no matrix load, no numpy needed)."""
+    path = Path(index_path) if index_path else DEFAULT_INDEX_PATH
+    try:
+        import vectors as vector_store
+    except Exception as exc:  # pragma: no cover - vectors.py ships next to this file
+        return {"present": False, "reason": str(exc)}
+    sidecar_path = vector_store.default_vectors_path(path)
+    if not sidecar_path.is_file():
+        return {"present": False, "path": sidecar_path.name, "reason": "not built; run --embed"}
+    try:
+        header = vector_store.sidecar_header(sidecar_path)
+    except Exception as exc:
+        return {"present": True, "valid": False, "path": sidecar_path.name, "reason": str(exc)}
+    coverage = round(100.0 * header["count"] / total_chunks, 1) if total_chunks else 0.0
+    return {
+        "present": True,
+        "valid": True,
+        "path": sidecar_path.name,
+        "count": header["count"],
+        "chunks": int(total_chunks),
+        "coverage_pct": coverage,
+        "dtype": header["dtype"],
+        "bytes": header["bytes"],
+        "model_sha256": header["model_sha256"],
+    }
+
+
 def stats(index_path=None):
     path = Path(index_path) if index_path else DEFAULT_INDEX_PATH
     if not path.exists():
         return {"schema_version": None, "documents": 0, "chunks": 0, "errors": 0, "empty": 0,
-                "corpora": [], "zims": []}
+                "corpora": [], "zims": [], "vectors": vectors_summary(path, 0)}
     connection = connect(path)
     try:
         corpora = connection.execute(
@@ -1492,6 +1708,7 @@ def stats(index_path=None):
                  "articles": articles, "status": status, "error": error}
                 for rel, title, has_index, articles, status, error in zims
             ],
+            "vectors": vectors_summary(path, total_chunks),
         }
     finally:
         connection.close()

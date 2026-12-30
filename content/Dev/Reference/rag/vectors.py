@@ -94,6 +94,10 @@ class EmbedOverflow(RuntimeError):
     """The embedding server rejected an input as too long (HTTP 400/413)."""
 
 
+class EmbedUnavailable(RuntimeError):
+    """Query-time embedding is not available (no server, model or pinned hash)."""
+
+
 # --------------------------------------------------------------------------- #
 # numpy loading (vendored for 3.15 only) and paths
 # --------------------------------------------------------------------------- #
@@ -138,15 +142,22 @@ def default_vectors_path(index_path=None) -> Path:
     return base.with_name(SIDECAR_NAME)
 
 
-def find_embed_server(drive_root=None, llama_dir=None):
-    """The CPU llama-server.exe build (query-time embedding never uses the GPU build)."""
+def find_embed_server(drive_root=None, llama_dir=None, gpu=False):
+    """llama-server.exe for embeddings.
+
+    Query-time embedding always asks for the CPU build (gpu=False, the default): it
+    starts in ~0.5-1.0 s and never competes with Gemma for GPU memory.  Bulk --embed
+    passes gpu=True to prefer AI/llama.cpp/cuda.
+    """
     candidates = []
     if llama_dir:
         candidates.append(Path(llama_dir))
     env = os.environ.get("EMERGENC_LLAMA")
     if env:
         candidates.append(Path(env))
-    candidates.append(docsindex.resolve_drive_root(drive_root) / "AI" / "llama.cpp" / "cpu")
+    base = docsindex.resolve_drive_root(drive_root) / "AI" / "llama.cpp"
+    for name in (("cuda", "cpu") if gpu else ("cpu", "cuda")):
+        candidates.append(base / name)
     for candidate in candidates:
         exe = candidate / "llama-server.exe"
         if exe.is_file():
@@ -664,6 +675,94 @@ class EmbedServer:
             raise EmbedError("tokenize response has no tokens")
         return len(tokens)
 
+    def running(self):
+        return self.process is not None and self.process.poll() is None
+
+
+# --------------------------------------------------------------------------- #
+# Shared query-time embedding server (CPU build, started lazily, reaped on exit)
+# --------------------------------------------------------------------------- #
+
+_MODEL_HASH_CACHE = {}
+_SHARED_EMBED = {"server": None, "key": None}
+_SHARED_EMBED_LOCK = threading.Lock()
+_ATEXIT_REGISTERED = False
+
+
+def _pinned_model_sha(model_path) -> str:
+    key = str(Path(model_path).resolve())
+    cached = _MODEL_HASH_CACHE.get(key)
+    if cached is None:
+        cached = file_sha256(model_path)
+        _MODEL_HASH_CACHE[key] = cached
+    return cached
+
+
+def start_shared_embed_server(drive_root=None, server_path=None, model_path=None,
+                              startup_timeout=60.0):
+    """Return the shared CPU embed server, starting it on first use.
+
+    Query-time embedding always uses the CPU llama-server.exe build.  Raises
+    EmbedUnavailable with a short reason when the server/model is missing or the model
+    file does not match the pinned bge-small-en-v1.5 hash.
+    """
+    global _ATEXIT_REGISTERED
+    server = Path(server_path) if server_path else find_embed_server(drive_root)
+    if server is None or not server.is_file():
+        raise EmbedUnavailable("embedding server not found (AI/llama.cpp/cpu/llama-server.exe)")
+    model = Path(model_path) if model_path else find_embed_model(drive_root)
+    if model is None or not model.is_file():
+        raise EmbedUnavailable("embedding model not found (AI/models/%s)" % DEFAULT_EMBED_MODEL)
+    try:
+        actual = _pinned_model_sha(model)
+    except OSError as exc:
+        raise EmbedUnavailable("cannot hash embedding model: %s" % exc)
+    if actual != EMBED_MODEL_SHA256:
+        raise EmbedUnavailable("embedding model sha256 %s does not match the pinned bge-small-en-v1.5"
+                               % actual[:12])
+    key = (str(server.resolve()), str(model.resolve()))
+    with _SHARED_EMBED_LOCK:
+        shared = _SHARED_EMBED["server"]
+        if shared is not None and _SHARED_EMBED["key"] == key and shared.running():
+            return shared
+        if shared is not None:
+            shared.stop()
+            _SHARED_EMBED["server"] = None
+            _SHARED_EMBED["key"] = None
+        embed_server = EmbedServer(server, model, gpu=False, startup_timeout=startup_timeout)
+        embed_server.start()
+        _SHARED_EMBED["server"] = embed_server
+        _SHARED_EMBED["key"] = key
+        if not _ATEXIT_REGISTERED:
+            import atexit
+            atexit.register(stop_shared_embed_server)
+            _ATEXIT_REGISTERED = True
+        return embed_server
+
+
+def stop_shared_embed_server():
+    """Stop the shared query-time embed server if this process started one."""
+    with _SHARED_EMBED_LOCK:
+        shared = _SHARED_EMBED["server"]
+        _SHARED_EMBED["server"] = None
+        _SHARED_EMBED["key"] = None
+    if shared is not None:
+        shared.stop()
+
+
+def embed_prefixed_vector(text, drive_root=None, server_path=None, model_path=None):
+    """Embed one already-prefixed query text with the shared CPU server."""
+    server = start_shared_embed_server(drive_root=drive_root, server_path=server_path,
+                                       model_path=model_path)
+    vector = server.embed([str(text)])[0]
+    return _normalise(vector)
+
+
+def embed_query_vector(query, drive_root=None, server_path=None, model_path=None):
+    """Embed one query with the BGE query prefix and return a unit vector."""
+    return embed_prefixed_vector(query_text(query), drive_root=drive_root,
+                                 server_path=server_path, model_path=model_path)
+
 
 # --------------------------------------------------------------------------- #
 # Incremental embed / prune
@@ -863,9 +962,19 @@ def embed_with_server(index_path=None, vectors_path=None, server_path=None, mode
                       model_sha256=EMBED_MODEL_SHA256, gpu=False, extra_flags=(),
                       checkpoint_every=CHECKPOINT_EVERY, limit=None, progress=None,
                       drive_root=None):
-    """Start a llama-server --embeddings, embed the index incrementally, and stop it."""
-    server_path = Path(server_path) if server_path else find_embed_server(drive_root)
+    """Start a llama-server --embeddings, embed the index incrementally, and stop it.
+
+    Bulk embedding may use the CUDA build (gpu=True); query-time embedding always uses
+    the CPU build (embed_query_vector).  The model file is hashed once and checked
+    against the pinned bge-small-en-v1.5 hash before anything is written.
+    """
+    server_path = Path(server_path) if server_path else find_embed_server(drive_root, gpu=gpu)
     model_path = Path(model_path) if model_path else find_embed_model(drive_root)
+    if model_path is None or not Path(model_path).is_file():
+        raise EmbedError("embedding model not found (AI/models/%s)" % DEFAULT_EMBED_MODEL)
+    actual = _pinned_model_sha(model_path)
+    if actual != normalise_model_sha(model_sha256):
+        raise EmbedError("embedding model sha256 %s does not match %s" % (actual[:12], model_sha256[:12]))
     with EmbedServer(server_path, model_path, gpu=gpu, extra_flags=extra_flags) as server:
         return embed_index(index_path=index_path, vectors_path=vectors_path,
                            embed_fn=server.embed, token_count_fn=server.token_count,

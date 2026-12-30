@@ -494,6 +494,74 @@ measured ~40 chunks/s on both devices, so the device is at most a ~2× factor.
   with `Update-EmergenCPortableTools.ps1` into a scratch destination; `dev-rag-vectors`
   added as a repo manifest item.
 
+### 7.6 Task 2 — hybrid RRF search, MCP/CLI wiring and benchmark rows (2026-12-30)
+
+**`docsindex.search` modes.** `search_ex(query, limit, index_path, corpora, mode,
+drive_root, embed_fn, vectors_path)` returns `{results, mode_requested, mode_used,
+reason}`; `search()` returns the results list (default mode `hybrid`). Modes: `auto`
+(and `lexical`, its alias: stopword-stripped `porter` AND then OR backfill), `and`/`or`,
+`vector` (float16 sidecar cosine only) and `hybrid`. Hybrid ranking is **Reciprocal
+Rank Fusion**: the keyword top-50 (AND→OR backfill) and the vector top-50 are ranked
+separately, fused by `rrf = 1/(60 + keyword_rank) + 1/(60 + vector_rank)` (ties broken by
+the keyword rank, then the vector rank), and returned with `match_mode="hybrid"` plus
+`matched_by` (`both`/`lexical`/`vector`) and `lexical_rank` / `vector_rank`. `vector`
+rows carry cosine scores; hybrid rows carry the RRF score. Any missing piece — sidecar
+absent, unreadable crc/size, empty sidecar, `model_sha256` mismatch, numpy missing, no
+CPU embedding server or a model hash mismatch — makes `hybrid`/`vector` return keyword
+results with `mode_used="lexical"` and a short `reason` (never an error).
+
+**Query-time embedding is always the CPU build.** `vectors.start_shared_embed_server()`
+starts `AI\llama.cpp\cpu\llama-server.exe --embeddings --pooling cls --embd-normalize 2`
+on a free loopback port the first time a query needs it, hashes the model file once
+against the pinned bge sha256, reuses the process for the session and reaps it through
+`stop_shared_embed_server()` (atexit plus explicit stops). Bulk `--embed` may use CUDA
+with `--gpu`.
+
+**MCP / CLI (`mcp-docs-server.py`).**
+- `search_docs` tool gains `mode` (`hybrid` default / `lexical` / `vector`); the reply
+  appends `(mode: lexical; hybrid fell back to keyword results: …)` when a fallback
+  happened. `list_sources` and `--stats` now print a `Vectors:` line: coverage
+  (`N / M chunks (P %)`), sidecar size, dtype and model prefix (`docsindex.stats()`
+  gained a `vectors` dict from the sidecar header — no matrix load, no numpy needed).
+- `--mode hybrid|lexical|vector` for `--search`; `--embed` builds/extends
+  `docs-vectors.bin` through `vectors.embed_with_server` (prints the JSON stats; exit 1
+  if any chunk failed), `--gpu` selects the CUDA build for that bulk pass,
+  `--embed-model` / `--vectors` override the paths.
+- `ask_docs.py`: `retrieve(..., mode="hybrid")` and `--mode`; the embed server is stopped
+  right after retrieval (unless `--keep-server`) so it does not sit beside Qwen/Gemma.
+
+**`benchmark.py` rows.** `make_bench_db` now sets each bench row's rowid to the real
+`chunks.chunk_id`, so vector sidecar ids line up. With `--vectors <docs-vectors.bin>`
+(or `--source-index <docs-index.sqlite>`, with `--drive` / `--embed-model` for the CPU
+embedding server) the tables gain `vector_only` and `hybrid_rrf` rows
+(`benchmark.vector_rankings` / `make_vector_engine`); without a sidecar the five
+keyword rows are unchanged.
+
+**Live Task 2 check (scratch subset, real bge-small-en-v1.5-f16, CPU server):** a
+subset index of 11 authored guides (160 chunks) was embedded via
+`mcp-docs-server.py --embed` in 3.38 s (160 vectors, 0 failed, sidecar 125,564 bytes,
+model sha `f0b2fef9…`); `--stats` then printed
+`Vectors: 160 / 160 chunks (100.0 %), 0.1 MB float16, model f0b2fef971e8...`.
+`--search "swallowed something toxic" --mode hybrid` returned
+`FieldOps/EMP/EMP-Protection.html` then `Docs/FirstAidCards.html` (heading
+`11. Poisoning`) — the vector-only path ranked FirstAidCards #1 while the keyword path
+had matched EMP-Protection on the common word "something". Cold hybrid query (embed
+server starting + query embed): 531 ms; warm hybrid query: 29 ms; a third query
+("what to do when a car engine light flashes") returned `Mobility/OBD-II-Codes.html`
+#1 in hybrid (lexical rank 1, vector rank 1). No embed-server process remained after
+exit. This is a functional check only; the full 189,353-chunk embed and the paraphrase
+gate (≥ 5/10 strict hit@5, ≥ 7/10 acc@5, lexical set no regression) are Task 3.
+
+**Tests (Task 2):** 83 unit tests pass on host Python 3.14 and the drive's portable
+Python 3.15.3 — new `TestHybridSearch` (RRF fusion order and exact scores, `vector`
+cosine order, lexical mode unchanged, fallback without sidecar / on model mismatch /
+on corrupt crc / when the embedding server is unavailable, `corpora` filter, unknown
+mode, `stats()` vector coverage), `TestVectors` additions (CPU-preferred
+`find_embed_server`, `gpu=True` → cuda, shared server unavailable, `embed_with_server`
+model hash check), `TestBenchmark` additions (rowid = chunk_id, `vector_rankings` /
+`hybrid_rrf` rows, `builders()` without vectors unchanged), and `TestMcpServerTools`
+additions (`mode` schema + fallback note, `Vectors:` formatting, `--stats` CLI line).
+
 ## 8. Verification
 
 Unit suite (in-code fixtures: EPUB zip, PalmDOC MOBI, text PDF, image-only 0-text PDF and
@@ -506,7 +574,7 @@ $env:EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
 C:\Python314\python.exe -m unittest discover -s C:\projects\EmergenC\content\Dev\Reference\rag\tests -v
 ```
 
-The same suite passed on the drive's portable Python 3.15.3 (60 tests, ~20 s) after the Dev
+The same suite passed on the drive's portable Python 3.15.3 (83 tests) after the Dev
 tools were extracted to `D:\Dev\Python\python.exe` (2026-12-29).
 
 Benchmark (build a scratch FTS pair, then run the lexical and paraphrase sets):
@@ -529,7 +597,9 @@ Drive smoke:
 ```powershell
 D:\Dev\Start-DevShell.cmd
 python D:\Dev\Reference\rag\mcp-docs-server.py --update-index
+python D:\Dev\Reference\rag\mcp-docs-server.py --embed --gpu      # build/extend docs-vectors.bin
 python D:\Dev\Reference\rag\mcp-docs-server.py --stats
+python D:\Dev\Reference\rag\mcp-docs-server.py --search "swallowed something toxic" --mode hybrid
 python D:\Dev\Reference\rag\mcp-docs-server.py --verify
 python D:\Dev\Reference\rag\ask_docs.py --sources-only "sourdough starter"
 ```

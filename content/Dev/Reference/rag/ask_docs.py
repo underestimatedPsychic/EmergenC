@@ -89,14 +89,28 @@ _ACTIVE_CHILD = None
 # --------------------------------------------------------------------------- #
 
 
+def _stop_embed_server():
+    try:
+        import vectors
+        vectors.stop_shared_embed_server()
+    except Exception:
+        pass
+
+
 def retrieve(query, drive_root=None, index_path=None, sql_chunks=DEFAULT_SQL_CHUNKS,
              sql_docs=DEFAULT_SQL_DOCS, per_doc=DEFAULT_PER_DOC,
              zim_per_zim=DEFAULT_ZIM_PER_ZIM, zim_max=DEFAULT_ZIM_MAX,
-             zims=None, use_zim=True):
-    """Return numbered source dicts: SQLite and ZIM lists interleaved by rank."""
+             zims=None, use_zim=True, mode="hybrid"):
+    """Return numbered source dicts: SQLite and ZIM lists interleaved by rank.
+
+    The SQLite search runs in ``mode`` ("hybrid" by default: keyword + vector RRF via
+    docsindex.search_ex, which falls back to keyword results when vectors are absent).
+    """
     sql_sources = []
     docs_used = {}
-    for hit in docsindex.search(query, limit=int(sql_chunks), index_path=index_path):
+    sql_results = docsindex.search(query, limit=int(sql_chunks), index_path=index_path,
+                                   mode=mode, drive_root=drive_root)
+    for hit in sql_results:
         path = hit["path"]
         if path not in docs_used:
             if len(docs_used) >= int(sql_docs):
@@ -390,6 +404,7 @@ atexit.register(stop_active_child)
 def _install_signal_handlers():
     def handler(signum, frame):
         stop_active_child()
+        _stop_embed_server()
         raise SystemExit(130)
 
     for name in ("SIGINT", "SIGTERM"):
@@ -523,6 +538,9 @@ def build_parser():
                              "instead of starting one")
     parser.add_argument("--ctx", type=int, default=DEFAULT_CTX)
     parser.add_argument("--answer-tokens", type=int, default=DEFAULT_ANSWER_TOKENS)
+    parser.add_argument("--mode", choices=("hybrid", "lexical", "vector"), default="hybrid",
+                        help="SQLite search mode (default: hybrid; falls back to lexical when "
+                             "the vector sidecar or embedding model is not available)")
     parser.add_argument("--sql-chunks", type=int, default=DEFAULT_SQL_CHUNKS)
     parser.add_argument("--sql-docs", type=int, default=DEFAULT_SQL_DOCS)
     parser.add_argument("--per-doc", type=int, default=DEFAULT_PER_DOC)
@@ -561,18 +579,26 @@ def main(argv=None):
         print("Note: the docs index is stale; run Update-DocsIndex.cmd to include new files.",
               file=sys.stderr)
 
-    sources = retrieve(
-        question,
-        drive_root=root,
-        index_path=index_path,
-        sql_chunks=args.sql_chunks,
-        sql_docs=args.sql_docs,
-        per_doc=args.per_doc,
-        zim_per_zim=args.zim_per_zim,
-        zim_max=args.zim_max,
-        zims=args.zims,
-        use_zim=not args.no_zim,
-    )
+    _install_signal_handlers()
+    try:
+        sources = retrieve(
+            question,
+            drive_root=root,
+            index_path=index_path,
+            sql_chunks=args.sql_chunks,
+            sql_docs=args.sql_docs,
+            per_doc=args.per_doc,
+            zim_per_zim=args.zim_per_zim,
+            zim_max=args.zim_max,
+            zims=args.zims,
+            use_zim=not args.no_zim,
+            mode=args.mode,
+        )
+    finally:
+        # query embedding is only needed for retrieval; do not keep the embed server
+        # alive while the chat model loads unless --keep-server was requested
+        if not args.keep_server:
+            _stop_embed_server()
     if not sources:
         print(NO_SOURCE_SENTINEL)
         print("\nNo source excerpts matched the question.")

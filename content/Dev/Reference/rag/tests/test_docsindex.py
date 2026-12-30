@@ -711,6 +711,89 @@ class TestBenchmark(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_make_bench_db_keeps_chunk_ids_as_rowids(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            source = os.path.join(tmp, "index.sqlite")
+            connection = sqlite3.connect(source)
+            connection.execute("CREATE TABLE documents (doc_id INTEGER PRIMARY KEY, rel_path TEXT, status TEXT)")
+            connection.execute("CREATE TABLE chunks (chunk_id INTEGER PRIMARY KEY, doc_id INTEGER, body TEXT)")
+            connection.execute("INSERT INTO documents VALUES (1, 'Docs/A.html', 'ok')")
+            connection.execute("INSERT INTO chunks VALUES (10, 1, 'alpha beta')")
+            connection.execute("INSERT INTO chunks VALUES (25, 1, 'gamma delta')")
+            connection.commit()
+            connection.close()
+            bench_path = os.path.join(tmp, "bench.sqlite")
+            benchmark.make_bench_db(source, bench_path)
+            connection = sqlite3.connect(bench_path)
+            try:
+                ids = [row[0] for row in connection.execute(
+                    "SELECT rowid FROM porter_bench ORDER BY rowid")]
+                self.assertEqual(ids, [10, 25])
+            finally:
+                connection.close()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_vector_rankings_and_hybrid_rrf_rows(self):
+        np = vectors.load_numpy()
+        tmp = tempfile.mkdtemp()
+        try:
+            source = os.path.join(tmp, "index.sqlite")
+            connection = sqlite3.connect(source)
+            connection.execute("CREATE TABLE documents (doc_id INTEGER PRIMARY KEY, rel_path TEXT, status TEXT)")
+            connection.execute("CREATE TABLE chunks (chunk_id INTEGER PRIMARY KEY, doc_id INTEGER, body TEXT)")
+            connection.execute("INSERT INTO documents VALUES (1, 'Docs/A.html', 'ok')")
+            connection.execute("INSERT INTO documents VALUES (2, 'Docs/B.html', 'ok')")
+            connection.execute("INSERT INTO chunks VALUES (10, 1, 'chlorine dose for clear water')")
+            connection.execute("INSERT INTO chunks VALUES (25, 2, 'muddy river sludge settles')")
+            connection.commit()
+            connection.close()
+            bench_path = os.path.join(tmp, "bench.sqlite")
+            benchmark.make_bench_db(source, bench_path)
+            connection = sqlite3.connect(bench_path)
+            try:
+                matrix = np.zeros((2, vectors.DIM), dtype=np.float16)
+                matrix[0, 0] = 0.5   # chunk 10: cosine 0.5 with the query vector
+                matrix[1, 0] = 1.0   # chunk 25: cosine 1.0
+                sidecar = vectors.Sidecar(
+                    path=Path(tmp) / "v.bin", model_sha256=vectors.EMBED_MODEL_SHA256,
+                    dim=vectors.DIM, dtype=vectors.DTYPE_F16, count=2,
+                    hash_kind=vectors.HASH_KIND_SHA256_8,
+                    chunk_ids=np.asarray([10, 25], dtype=np.int64),
+                    content_hashes=np.zeros(2, dtype=np.uint64),
+                    matrix=matrix)
+                query_vector = [1.0] + [0.0] * (vectors.DIM - 1)
+                embed_fn = lambda _text: query_vector
+
+                vector_rows, hybrid_rows = benchmark.vector_rankings(
+                    connection, sidecar, embed_fn, "chlorine")
+                self.assertEqual([cid for cid, _rel in vector_rows], [25, 10])
+                self.assertEqual(vector_rows[0][1], "Docs/B.html")
+                # chunk 10: lexical rank 1 + vector rank 2 = 1/61 + 1/62
+                # chunk 25: vector rank 1 = 1/61 -> chunk 10 wins
+                self.assertEqual([cid for cid, _rel in hybrid_rows], [10, 25])
+
+                _v, hybrid_only = benchmark.vector_rankings(
+                    connection, sidecar, embed_fn, "zzz")
+                self.assertEqual([cid for cid, _rel in hybrid_only], [25, 10])
+
+                engine = benchmark.make_vector_engine(sidecar, embed_fn, connection)
+                custom = [{"q": "zzz", "targets": ["Docs/A.html"]},
+                          {"q": "chlorine", "targets": ["Docs/A.html"]}]
+                results = benchmark.run(connection, queries=custom, vector_engine=engine)
+                self.assertIn("vector_only", results)
+                self.assertIn("hybrid_rrf", results)
+                self.assertEqual(results["vector_only"]["hit5"], 2)
+                self.assertEqual(results["hybrid_rrf"]["hit5"], 2)
+                self.assertEqual(set(benchmark.builders(connection)),
+                                 {"u61_or_all", "u61_or_stop", "porter_or_stop",
+                                  "porter_and_only", "porter_and_fill_or"})
+            finally:
+                connection.close()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
 
 class TestVectors(BaseIndexCase):
     SHA = "ab" * 32
@@ -1027,6 +1110,221 @@ class TestVectors(BaseIndexCase):
             self.assertNotIn(py315, sys.path)
             self.assertFalse(str(np.__file__).lower().startswith(py315.lower()))
 
+    def test_find_embed_server_prefers_cpu_and_gpu_flag_prefers_cuda(self):
+        temp = tempfile.mkdtemp()
+        saved = os.environ.pop("EMERGENC_LLAMA", None)
+        try:
+            drive = Path(temp)
+            cpu = drive / "AI" / "llama.cpp" / "cpu"
+            cuda = drive / "AI" / "llama.cpp" / "cuda"
+            cpu.mkdir(parents=True)
+            cuda.mkdir(parents=True)
+            (cpu / "llama-server.exe").write_bytes(b"cpu")
+            (cuda / "llama-server.exe").write_bytes(b"cuda")
+            self.assertEqual(vectors.find_embed_server(drive_root=drive),
+                             cpu / "llama-server.exe")
+            self.assertEqual(vectors.find_embed_server(drive_root=drive, gpu=True),
+                             cuda / "llama-server.exe")
+            (cpu / "llama-server.exe").unlink()
+            self.assertEqual(vectors.find_embed_server(drive_root=drive),
+                             cuda / "llama-server.exe")
+        finally:
+            if saved is not None:
+                os.environ["EMERGENC_LLAMA"] = saved
+            shutil.rmtree(temp, ignore_errors=True)
+
+    def test_shared_embed_server_unavailable_and_stop(self):
+        temp = tempfile.mkdtemp()
+        saved = os.environ.pop("EMERGENC_LLAMA", None)
+        try:
+            with self.assertRaises(vectors.EmbedUnavailable) as ctx:
+                vectors.start_shared_embed_server(drive_root=Path(temp))
+            self.assertIn("embedding server not found", str(ctx.exception))
+        finally:
+            if saved is not None:
+                os.environ["EMERGENC_LLAMA"] = saved
+            shutil.rmtree(temp, ignore_errors=True)
+        vectors.stop_shared_embed_server()  # no-op when nothing is running
+
+    def test_embed_with_server_rejects_wrong_model_sha(self):
+        temp = tempfile.mkdtemp()
+        try:
+            exe = Path(temp) / "llama-server.exe"
+            exe.write_bytes(b"x")
+            model = Path(temp) / "bge.gguf"
+            model.write_bytes(b"not the real model")
+            with self.assertRaises(vectors.EmbedError) as ctx:
+                vectors.embed_with_server(index_path=Path(temp) / "i.sqlite",
+                                          server_path=exe, model_path=model,
+                                          model_sha256=vectors.EMBED_MODEL_SHA256)
+            self.assertIn("does not match", str(ctx.exception))
+        finally:
+            shutil.rmtree(temp, ignore_errors=True)
+
+
+class TestHybridSearch(BaseIndexCase):
+    SHA = vectors.EMBED_MODEL_SHA256
+
+    @staticmethod
+    def _vec(position, value=1.0):
+        out = [0.0] * vectors.DIM
+        out[position] = value
+        return out
+
+    def _query_vector(self, _text=None):
+        return self._vec(0)
+
+    def _write_subset_sidecar(self, rows, model_sha=None):
+        """rows [(rel_path, vector)] -> sidecar with one row per first chunk of that doc."""
+        np = vectors.load_numpy()
+        connection = docsindex.connect(self.index)
+        chunk_rows = connection.execute(
+            "SELECT c.chunk_id, d.rel_path FROM chunks c JOIN documents d ON d.doc_id = c.doc_id "
+            "ORDER BY c.chunk_id").fetchall()
+        connection.close()
+        ids, matrix, chosen = [], [], {}
+        for rel_path, vector in rows:
+            chunk_id = next((int(row[0]) for row in chunk_rows if row[1] == rel_path), None)
+            self.assertIsNotNone(chunk_id, rel_path)
+            chosen[rel_path] = chunk_id
+            ids.append(chunk_id)
+            matrix.append(vector)
+        vpath = self.index.with_name(vectors.SIDECAR_NAME)
+        vectors.write_sidecar(vpath, np.asarray(ids, dtype=np.int64),
+                              np.zeros(len(ids), dtype=np.uint64),
+                              np.asarray(matrix, dtype=np.float16),
+                              model_sha or self.SHA)
+        vectors.clear_sidecar_cache()
+        return vpath, chosen
+
+    def test_hybrid_fuses_keyword_and_vector(self):
+        self.update()
+        water = [0.0] * vectors.DIM
+        water[0] = 0.5
+        water[1] = 0.5
+        self._write_subset_sidecar([
+            ("Docs/orchard.md", self._vec(0)),
+            ("Docs/Water.html", water),
+        ])
+        outcome = docsindex.search_ex("chlorine", index_path=self.index, mode="hybrid",
+                                      embed_fn=self._query_vector)
+        self.assertEqual(outcome["mode_used"], "hybrid")
+        self.assertIsNone(outcome["reason"])
+        results = outcome["results"]
+        self.assertGreaterEqual(len(results), 2)
+        self.assertEqual(results[0]["path"], "Docs/Water.html")
+        self.assertEqual(results[0]["matched_by"], "both")
+        self.assertEqual(results[0]["lexical_rank"], 1)
+        self.assertEqual(results[0]["vector_rank"], 2)
+        self.assertEqual(results[0]["match_mode"], "hybrid")
+        expected = 1.0 / (docsindex.RRF_K + 1) + 1.0 / (docsindex.RRF_K + 2)
+        self.assertAlmostEqual(results[0]["score"], round(expected, 4), places=4)
+        orchard = next(r for r in results if r["path"] == "Docs/orchard.md")
+        self.assertEqual(orchard["matched_by"], "vector")
+        self.assertIsNone(orchard["lexical_rank"])
+        self.assertEqual(orchard["vector_rank"], 1)
+        self.assertEqual(orchard["match_mode"], "hybrid")
+        self.assertAlmostEqual(orchard["score"], round(1.0 / (docsindex.RRF_K + 1), 4), places=4)
+        self.assertTrue(orchard["snippet"])
+        self.assertEqual(orchard["corpus"], "Docs")
+
+        vector_only = docsindex.search_ex("chlorine", index_path=self.index, mode="vector",
+                                          embed_fn=self._query_vector)
+        self.assertEqual(vector_only["mode_used"], "vector")
+        self.assertEqual([r["path"] for r in vector_only["results"][:2]],
+                         ["Docs/orchard.md", "Docs/Water.html"])
+        self.assertEqual(vector_only["results"][0]["match_mode"], "vector")
+        self.assertAlmostEqual(vector_only["results"][0]["score"], 1.0, places=3)
+        self.assertAlmostEqual(vector_only["results"][1]["score"], 0.5, places=3)
+
+        lexical = docsindex.search_ex("chlorine", index_path=self.index, mode="lexical")
+        self.assertEqual(lexical["mode_used"], "lexical")
+        self.assertEqual(lexical["results"][0]["path"], "Docs/Water.html")
+
+    def test_hybrid_falls_back_without_sidecar(self):
+        self.update()
+        outcome = docsindex.search_ex("chlorine", index_path=self.index, mode="hybrid",
+                                      embed_fn=self._query_vector)
+        self.assertEqual(outcome["mode_used"], "lexical")
+        self.assertIn("not found", outcome["reason"])
+        lexical = docsindex.search_ex("chlorine", index_path=self.index, mode="lexical")
+        self.assertEqual(outcome["results"], lexical["results"])
+        # the default search() falls back identically when no sidecar exists
+        self.assertEqual(docsindex.search("chlorine", index_path=self.index),
+                         lexical["results"])
+
+    def test_model_mismatch_and_corrupt_sidecar_fall_back(self):
+        self.update()
+        vpath, _chosen = self._write_subset_sidecar(
+            [("Docs/orchard.md", self._vec(0))], model_sha="cd" * 32)
+        outcome = docsindex.search_ex("chlorine", index_path=self.index, mode="hybrid",
+                                      embed_fn=self._query_vector)
+        self.assertEqual(outcome["mode_used"], "lexical")
+        self.assertIn("built with model", outcome["reason"])
+        self._write_subset_sidecar([("Docs/orchard.md", self._vec(0))])
+        outcome = docsindex.search_ex("chlorine", index_path=self.index, mode="hybrid",
+                                      embed_fn=self._query_vector)
+        self.assertEqual(outcome["mode_used"], "hybrid")
+        raw = bytearray(vpath.read_bytes())
+        raw[len(raw) // 2] ^= 0xFF
+        vpath.write_bytes(raw)
+        vectors.clear_sidecar_cache()
+        outcome = docsindex.search_ex("chlorine", index_path=self.index, mode="hybrid",
+                                      embed_fn=self._query_vector)
+        self.assertEqual(outcome["mode_used"], "lexical")
+        self.assertIn("unreadable", outcome["reason"])
+
+    def test_embedding_unavailable_falls_back_to_lexical(self):
+        self.update()
+        self._write_subset_sidecar([("Docs/orchard.md", self._vec(0))])
+        temp = tempfile.mkdtemp()
+        saved = os.environ.pop("EMERGENC_LLAMA", None)
+        try:
+            outcome = docsindex.search_ex("chlorine", index_path=self.index, mode="hybrid",
+                                          drive_root=Path(temp))
+        finally:
+            if saved is not None:
+                os.environ["EMERGENC_LLAMA"] = saved
+            shutil.rmtree(temp, ignore_errors=True)
+        self.assertEqual(outcome["mode_used"], "lexical")
+        self.assertIn("embedding server not found", outcome["reason"])
+
+    def test_hybrid_corpora_filter_and_unknown_mode(self):
+        self.update()
+        self._write_subset_sidecar([
+            ("Docs/orchard.md", self._vec(0)),
+            ("FieldOps/EMP/guidelines.pdf", self._vec(0, 0.9)),
+        ])
+        outcome = docsindex.search_ex("chlorine", index_path=self.index, mode="hybrid",
+                                      corpora=["FieldOps"], embed_fn=self._query_vector)
+        self.assertEqual(outcome["mode_used"], "hybrid")
+        self.assertTrue(outcome["results"])
+        self.assertTrue(all(r["corpus"].lower() == "fieldops" for r in outcome["results"]))
+        self.assertEqual(outcome["results"][0]["path"], "FieldOps/EMP/guidelines.pdf")
+        with self.assertRaises(ValueError):
+            docsindex.search_ex("chlorine", index_path=self.index, mode="bogus")
+
+    def test_stats_reports_vector_coverage(self):
+        self.update()
+        stats = docsindex.stats(self.index)
+        self.assertFalse(stats["vectors"]["present"])
+        self.assertIn("not built", stats["vectors"]["reason"])
+        self._write_subset_sidecar([("Docs/orchard.md", self._vec(0))])
+        stats = docsindex.stats(self.index)
+        info = stats["vectors"]
+        self.assertTrue(info["present"])
+        self.assertTrue(info["valid"])
+        self.assertEqual(info["count"], 1)
+        self.assertEqual(info["chunks"], stats["chunks"])
+        self.assertEqual(info["dtype"], "float16")
+        self.assertEqual(info["coverage_pct"], round(100.0 / stats["chunks"], 1))
+        self.assertEqual(info["model_sha256"], self.SHA)
+        vpath = self.index.with_name(vectors.SIDECAR_NAME)
+        vpath.write_bytes(b"garbage" * 20)
+        stats = docsindex.stats(self.index)
+        self.assertTrue(stats["vectors"]["present"])
+        self.assertFalse(stats["vectors"]["valid"])
+
 
 class TestReadDocAndPaths(BaseIndexCase):
     def test_read_doc_indexed_and_windowed(self):
@@ -1341,6 +1639,46 @@ class TestMcpServerTools(BaseIndexCase):
             index_path=self.index, drive_root=self.root)
         payload = response["result"]["content"][0]["text"]
         self.assertIn("Kiwix/indexed.zim", payload)
+
+    def test_search_docs_mode_and_fallback_note(self):
+        self.update()
+        tools = {tool["name"]: tool for tool in self.mod.TOOLS}
+        properties = tools["search_docs"]["inputSchema"]["properties"]
+        self.assertIn("mode", properties)
+        self.assertEqual(properties["mode"]["enum"], ["hybrid", "lexical", "vector"])
+        text, is_error = self.mod.call_tool(
+            "search_docs", {"query": "chlorine dose", "mode": "hybrid"},
+            index_path=self.index, drive_root=self.root)
+        self.assertFalse(is_error)
+        self.assertIn("Docs/Water.html", text)
+        self.assertIn("fell back to keyword results", text)
+        text, is_error = self.mod.call_tool(
+            "search_docs", {"query": "chlorine dose", "mode": "lexical"},
+            index_path=self.index, drive_root=self.root)
+        self.assertFalse(is_error)
+        self.assertIn("Docs/Water.html", text)
+        self.assertNotIn("fell back", text)
+
+    def test_stats_format_includes_vector_line(self):
+        self.update()
+        formatted = self.mod.format_sources_list(docsindex.stats(self.index))
+        self.assertIn("Vectors: none", formatted)
+        line = self.mod.format_vectors_line({
+            "present": True, "valid": True, "count": 5, "chunks": 10,
+            "coverage_pct": 50.0, "dtype": "float16", "bytes": 1048576,
+            "model_sha256": "f0b2fef9" + "0" * 56})
+        self.assertIn("5 / 10 chunks", line)
+        self.assertIn("50.0 %", line)
+        self.assertIn("1.0 MB", line)
+        self.assertIn("f0b2fef9", line)
+
+    def test_cli_stats_prints_vectors_line(self):
+        self.update()
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = self.mod.main(["--stats", "--index", str(self.index)])
+        self.assertEqual(code, 0)
+        self.assertIn("Vectors:", buf.getvalue())
 
 
 if __name__ == "__main__":
