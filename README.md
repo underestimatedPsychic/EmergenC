@@ -1,8 +1,27 @@
-# Survival on a Stick:
+# Survival on a Stick
 
 > **Declaration:** This repository is the product of **agentic engineering / vibe coding** — an AI coding agent planned, wrote, and tested these files under little human direction and less review. Review the scripts yourself before running anything that touches a disk.
 
-**Survival on a Stick** is the emergency offline drive project: a Windows-first, bootable **Ventoy + exFAT** USB drive with a small **VeraCrypt** file container for personal documents, offline AI, encyclopedia/reference content, readers, a portable development platform, offline 3D printing tools, operational field packs for comms, bench repair, power, mobility and field operations, and a network utilities/VPN pack, plus an ESP32 side kit.
+**Survival on a Stick** turns a USB drive into a portable offline data hub: a bootable, Windows-first **Ventoy + exFAT** volume that arrives already carrying the reference library, software, tooling and field guides you would otherwise go online to find. Boot from it, or simply open the volume in File Explorer — the encyclopedia, the applications, the AI model, the compilers and the maps are all there, and every one of them works without a network connection.
+
+It is built for the day the network is not there — a power cut, a storm, a cell tower down, an air-gapped site, a week off the grid — and for machines that never had the internet in the first place. Personal documents travel separately in a small **VeraCrypt** file container that stays locked until you open it.
+
+## What's on the drive
+
+| Area | What it gives you |
+|---|---|
+| **Reference library** | Wikipedia (21.6 M articles), iFixit repair guides, medicine, outdoors and water/food ZIM archives, RFCs, an ebook collection, first-aid cards, planning aids and a phrasebook |
+| **Portable software** | 27 apps: LibreOffice, Calibre, Thorium, SumatraPDF, VLC, 7-Zip, KeePassXC, PuTTY, WinSCP, Sysinternals, Wireshark, TestDisk, Rufus, Everything and more |
+| **AI** | `llama.cpp` with GGUF models — a small CPU model that runs on almost any machine, and a larger GPU model for a PC with a graphics card |
+| **Coding** | VS Code, PowerShell, Python, Node.js, .NET, C/C++ (w64devkit + CMake), Git, Zeal docsets, an offline VSIX bundle and a local docs-search MCP server |
+| **3D printing** | OpenSCAD + BOSL2, FreeCAD, OrcaSlicer, MeshLab, Blender, parametric OpenSCAD models and a printing field guide |
+| **Microcontrollers** | ESP32 kit: `esptool`, MicroPython, Meshtastic firmware and a hardware BoM |
+| **Radio** | Baofeng/CHIRP programming guide, ready-made channel lists, radio reference material and Meshtastic |
+| **Maps** | Offline vector maps (MapLibre + PMTiles) served from the drive to any local browser |
+| **Field packs** | Comms, electronics bench, power/solar, vehicle & bike, water treatment, EMP & solar-storm protection |
+| **Networking** | WireGuard, OpenVPN, Tor, Nmap/Zenmap, Angry IP Scanner, WinMTR, iperf3, dnscrypt-proxy, Caddy, LocalSend |
+| **Phones** | 11 Android APKs (Kiwix, Organic Maps, KOReader, KeePassDX, Meshtastic, LocalSend, PocketPal AI, …) and an iPhone/iPad guide |
+| **Recovery** | Linux Mint and SystemRescue ISOs, a Windows repair/install ISO you supply yourself, VeraCrypt, and continuity runbooks |
 
 The GitHub repository is `survival-on-a-stick` (GitHub repository names and Windows folder names cannot contain spaces or a colon). The local working copy may still sit at `C:\projects\EmergenC`: the repository was renamed from `EmergenC` to **Survival on a Stick** on 2026-12-31, and the old local folder name is only a checkout path.
 
