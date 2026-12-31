@@ -11,6 +11,7 @@ License column notes:
 | Component | Version / pin | Source | License | Redistributable in repo? | Notes |
 |---|---|---|---|---|---|
 | Ventoy | 1.1.19 | github.com/ventoy/ventoy/releases | GPL-3.0 (API) | No — payload only | Include upstream license; keep `sha256.txt` with payload |
+| Ventoy VHD boot plugin (`ventoy_vhdboot.zip` / `ventoy_vhdboot.img`) | 3.0 | github.com/ventoy/vhdiso/releases | GPL-3.0 (repo); the image bundles Microsoft Windows `BOOTMGR`/`BCD` | No — payload only; **never commit the image** | Boots `.vhd`/`.vhdx` files with Windows 7+ from the Ventoy menu (`/ventoy/ventoy_vhdboot.img`); release-notes sha256 matched |
 | VeraCrypt | 1.26.31 | github.com/veracrypt/VeraCrypt/releases | verify (GitHub: NOASSERTION) | No — payload only | Include upstream license; use published `*-sha256sum.txt` |
 | Linux Mint XFCE ISO | 22.3 "Zena" amd64 | linuxmint.com | verify (mostly GPL components) | No — payload only | Verify sha256sum + GPG; include ISO license files |
 | SystemRescue ISO | latest at download | systemrescue.com | verify | No — payload only | Verify sha256 from official site |

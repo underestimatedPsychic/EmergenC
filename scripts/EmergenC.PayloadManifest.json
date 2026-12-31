@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "description": "Approved offline payload manifest for the EmergenC drive. status: pinned = url + sha256 known; pinned-no-checksum = url known, publisher checksum not yet recorded; pending-pin = source not resolved yet; pending-selection = model/content choice pending; operator-supplied = never downloaded; repo = repo-authored content staged from sourcePath; local = pre-generated local asset in payload/staging.",
   "items": [
     {
@@ -19,6 +19,38 @@
         "assetPattern": "^ventoy-[\\d.]+-windows\\.zip$",
         "versionStrip": "^v"
       }
+    },
+    {
+      "id": "ventoy-vhdboot",
+      "folder": "Recovery/Ventoy",
+      "fileName": "ventoy_vhdboot.zip",
+      "version": "3.0",
+      "url": "https://github.com/ventoy/vhdiso/releases/download/v3.0/ventoy_vhdboot.zip",
+      "sha256": "6af371a1ee457c75fcbe864e08b5f5d4583f0ef838713fec2920d3d62176b686",
+      "sizeMb": 1.93,
+      "license": "GPL-3.0 (image bundles Microsoft Windows boot files)",
+      "status": "pinned",
+      "checksumSource": "publisher",
+      "updateCheck": {
+        "type": "github",
+        "repo": "ventoy/vhdiso",
+        "assetPattern": "^ventoy_vhdboot\\.zip$",
+        "versionStrip": "^v"
+      },
+      "notes": "Ventoy Windows VHD boot plugin. The zip holds Win10Based and Win7Based ventoy_vhdboot.img; the active plugin is the local item ventoy-vhdboot-img at <drive>\\ventoy\\ventoy_vhdboot.img (extract Win10Based, or Win7Based if bootmgr compatibility differs). Never commit the image: it bundles Microsoft BOOTMGR/BCD."
+    },
+    {
+      "id": "ventoy-vhdboot-img",
+      "folder": "ventoy",
+      "fileName": "ventoy_vhdboot.img",
+      "version": "3.0 (Win10Based)",
+      "url": null,
+      "sha256": "6161d63520eb72bd1d5cb99aa9a771cc8b93ad9718de637b7d2195911dd224ef",
+      "sizeMb": 2.0,
+      "license": "GPL-3.0 (image bundles Microsoft Windows boot files)",
+      "status": "local",
+      "source": "ventoy_vhdboot/Win10Based/ventoy_vhdboot.img extracted from Recovery/Ventoy/ventoy_vhdboot.zip (v3.0)",
+      "notes": "Ventoy plugin folder at the data-volume root (not the 32 MB VTOYEFI partition). With <drive>\\ventoy\\ventoy_vhdboot.img in place the Ventoy menu lists .vhd/.vhdx files with Windows 7+ in them (Windows 10 v1809+ VHDs may live on exFAT; older ones need NTFS). Build it in staging: expand Win10Based/ventoy_vhdboot.img from the staged zip to payload/staging/ventoy/ventoy_vhdboot.img."
     },
     {
       "id": "veracrypt-portable",
@@ -3327,7 +3359,7 @@
       "version": "1.0",
       "url": null,
       "sourcePath": "content/Recovery/Restore-Runbook.md",
-      "sha256": "91d0d7910580335d225c272e0e5c4ce20843dc706a5221d2c17985d89cb2ee84",
+      "sha256": "b20c633826f2d328429d8c41d1777f057f08ecae8cd0860d997b10fb08a43eaf",
       "sizeMb": 0.01,
       "license": "CC0-1.0",
       "status": "repo"

@@ -11,6 +11,7 @@ Status: **complete for all decisions that can be made before media exists**; exa
   - **Linux Mint 22.3 "Zena" XFCE (amd64)** — local rescue/desktop ISO (verify sha256 + GPG from linuxmint.com).
   - **SystemRescue** (latest at download; verify sha256 from systemrescue.com).
   - **Windows repair/install ISO** — **operator-supplied, never committed or redistributed**; documented in the register as proprietary.
+- **Bootable Windows VHD/VHDX (optional):** Ventoy's Windows VHD boot plugin — `ventoy_vhdboot.img` in the `ventoy` folder at the data-volume root (`/ventoy/ventoy_vhdboot.img`, **not** inside `VTOYEFI`). Windows 7+ VHD/VHDX, fixed or dynamic; UEFI needs 64-bit Windows; the VHD may sit on exFAT for Windows 10 v1809+ (older Windows needs NTFS). The plugin image bundles Microsoft `BOOTMGR`/`BCD`, so it is payload-only and never committed. Linux vdisks need the separate `vtoyboot` plugin (not shipped).
 - **Ventoy failure contingencies** (from the master plan): Secure Boot violation → enroll/disable; legacy black screen/GRUB shell → MBR + CSM/Legacy USB entry; ISO boot loop → checksum + alternate modes (GRUB2/WIMBOOT/memdisk) and `vtdebug on`; drive twice in boot menu → pick correct UEFI/Legacy entry; VTOYEFI damaged → reinstall same pinned Ventoy and verify manifest; exFAT corruption → safe eject + `chkdsk`; Windows 11 TPM/Secure Boot checks → document firmware settings.
 
 ## 2. Space Layout (1 TB ≈ 931 GiB)
@@ -27,7 +28,8 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 
 | Folder | Contents |
 |---|---|
-| `/ISO` | Bootable ISOs (plus any approved vendor EFI tools) |
+| `/ISO` | Bootable ISOs (plus any approved vendor EFI tools) and optional Windows `.vhd`/`.vhdx` images |
+| `/ventoy` | Ventoy plugin folder at the volume root: `ventoy_vhdboot.img` (Windows VHD/VHDX boot plugin; source zip at `/Recovery/Ventoy/ventoy_vhdboot.zip`) |
 | `/AI` | Unsloth Studio installer, models (GGUF/safetensors), `llama.cpp` builds |
 | `/Kiwix` | Kiwix Desktop + ZIM files |
 | `/Apps` | 27 portable utilities, readers, diagnostics and recovery tools (see [portable-apps.md](portable-apps.md)) |

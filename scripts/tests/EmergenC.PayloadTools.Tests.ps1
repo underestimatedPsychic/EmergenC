@@ -37,11 +37,25 @@ Describe 'EmergenC.PayloadManifest.json' {
     }
 
     It 'targets only approved top-level folders' {
-        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing', 'Comms', 'Bench', 'Power', 'Mobility', 'FieldOps', 'Torrents', 'Net', 'Mobile', 'Vault')
+        $allowedTop = @('ISO', 'AI', 'Kiwix', 'Apps', 'Recovery', 'ESP32', 'Docs', 'Maps', 'Radio', 'Dev', 'Printing', 'Comms', 'Bench', 'Power', 'Mobility', 'FieldOps', 'Torrents', 'Net', 'Mobile', 'Vault', 'ventoy')
         foreach ($item in $script:Manifest.items) {
             $top = ($item.folder -split '/')[0]
             $allowedTop | Should -Contain $top
         }
+    }
+
+    It 'stages the Ventoy VHD boot plugin in the drive-root ventoy folder' {
+        $zipItem = @($script:Manifest.items | Where-Object { $_.id -eq 'ventoy-vhdboot' })
+        $imgItem = @($script:Manifest.items | Where-Object { $_.id -eq 'ventoy-vhdboot-img' })
+        $zipItem.Count | Should -Be 1
+        $imgItem.Count | Should -Be 1
+        $zipItem[0].status | Should -Be 'pinned'
+        $zipItem[0].sha256 | Should -Match '^[0-9a-f]{64}$'
+        $imgItem[0].status | Should -Be 'local'
+        $imgItem[0].folder | Should -Be 'ventoy'
+        $imgItem[0].fileName | Should -Be 'ventoy_vhdboot.img'
+        $imgItem[0].url | Should -BeNullOrEmpty
+        $imgItem[0].sha256 | Should -Match '^[0-9a-f]{64}$'
     }
 
     It 'repo items define a sourcePath that exists and matches the manifest hash' {
