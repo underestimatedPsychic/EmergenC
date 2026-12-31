@@ -41,12 +41,20 @@ A bootable Ventoy USB drive with an exFAT data volume:
 
 ## 3. Booting from the drive
 
-- **UEFI**: plug in, press the boot-menu key (F12/F8/Esc/F10 depending on the machine), choose the USB entry.
-  Ventoy shows a menu of ISOs in `/ISO` (and `/Recovery`).
-- **Legacy BIOS**: enable USB boot/CSM; choose the USB device; if Secure Boot complains, use the
-  Secure Boot support that Ventoy installs (MokManager) or disable Secure Boot temporarily.
+- **UEFI**: plug in, press the boot-menu key (F12/F8/Esc/F10 depending on the machine), choose the
+  **`UEFI:`** USB entry (a plain entry with no `UEFI:` prefix is the legacy/CSM path). Ventoy shows a
+  menu of ISOs in `/ISO` (and `/Recovery`).
+- **First boot on a Secure Boot machine**: `Verification failed: (0x1A) Security violation` is
+  expected &mdash; the Ventoy signing key is enrolled per machine. Press `Enter` on the error, press a
+  key inside the 8-second countdown, then **Enroll key from disk** &rarr; **`VTOYEFI`** &rarr;
+  **`ENROLL_THIS_KEY_IN_MOKMANAGER.cer`** &rarr; **[Enroll MOK]** &rarr; **Continue** &rarr; **Yes**
+  &rarr; **Reboot**. Later boots need no extra step. If the MOK menu never appears, disable Secure Boot
+  in firmware for this boot or use the legacy BIOS entry below.
+- **Legacy BIOS**: enable USB boot/CSM; choose the USB device. The drive is MBR, so legacy boot needs no
+  Secure Boot enrolment.
 - **Ventoy menu**: pick an ISO and boot. `F1`/`F2` toggles the Ventoy mode; files in `/ISO` appear automatically.
 - **Boot a rescue ISO** (SystemRescue/Linux Mint) to repair a system disk, then reboot to the installed OS.
+  SystemRescue 13.04 needs Secure Boot **off**; Linux Mint boots with it on.
 - The data volume itself is readable from any Windows PC without booting.
 
 ## 4. Unlocking the vault (`/Vault`)
