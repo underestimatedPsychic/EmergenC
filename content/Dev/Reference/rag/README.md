@@ -113,8 +113,8 @@ strict and accepted-alternate columns side by side). With
 gains two PR 2 rows: `vector_only` and `hybrid_rrf`. On the full 189,353-chunk index
 with the pinned 768-d `bge-base-en-v1.5` model, `hybrid_rrf` scores 12/14 hit@1 and
 0.905 MRR@5 on the lexical set and 4/10 strict / 9/10 accepted at hit@5 on the
-paraphrase set (the lexical builders get 0/10 strict / 3/10 accepted; details in
-`docs/offline-rag.md` §7.8).
+paraphrase set (the lexical builders get 0/10 strict / 3/10 accepted); those are the
+accepted PR 2 baseline numbers (details in `docs/offline-rag.md` §7.8 and §7.10).
 
 ## Asking the local model — `ask_docs.py`
 

@@ -763,24 +763,25 @@ paraphrase strict hit@5 at 4/10; the equal-weight `k = 60` settings that reach 4
 acc@5 9/10 also hold the lexical set at 12/14 hit@1, 14/14 hit@5, 0.905 MRR@5 (weighting
 the vector side up to 1.5× raises accMRR to 0.617 but drops lexical hit@1 to 11/14).
 
-**Gate outcome with bge-base (no gate was edited).**
+**Gate outcome with bge-base (no gate was edited; operator accepted the two misses on
+2026-12-30 — see §7.10).**
 
 | Gate | Target | Measured | Result |
 | --- | --- | --- | --- |
 | Zero failed chunks | 0 | 0 (189,353/189,353; 1,092 chunks split into 2,305 windows) | met |
 | Lexical set regression | ≥ 12/14 hit@1, ≥ 13/14 hit@5, ≥ 0.893 MRR@5 | 12/14, 14/14, 0.905 | met |
 | Paraphrase accepted@5 | ≥ 7/10 | 9/10 (lexical 3/10) | met |
-| Paraphrase strict hit@5 | ≥ 5/10 | **4/10** | **missed by 1** |
-| Cold latency | ≤ 6.0 s | ≈ 8.3 s | **missed** |
+| Paraphrase strict hit@5 | ≥ 5/10 | **4/10** | **missed by 1 — accepted as the baseline** |
+| Cold latency | ≤ 6.0 s | ≈ 8.3 s | **missed — accepted as the baseline** |
 | Warm latency | ≤ 0.5 s | 0.39–0.50 s | met at the edge |
 
 So the larger model lifts strict hit@5 from 2/10 to 4/10 (one short of the gate) and
 accepted@5 from 8/10 to 9/10, holding the lexical set, but it doubles the sidecar and
-breaks the cold-latency gate. Two options were left for the operator rather than chosen
-here: (a) quantize the sidecar to int8 (per-row scale: about 786 bytes/row ≈ 149 MB,
-~3.6 s cold read) and re-measure the strict/acc numbers; or (b) keep 768-d float16 and
-add a cross-encoder reranker over the fused top-50/100 (new scope) to lift the strict
-targets currently at ranks 15–22 into the top 5.
+breaks the cold-latency gate. Two options were offered and not taken (§7.10 records
+their numbers for a future session): (a) quantize the sidecar to int8 (per-row scale:
+about 786 bytes/row ≈ 149 MB, ~3.6 s cold read) and re-measure the strict/acc numbers;
+or (b) keep 768-d float16 and add a cross-encoder reranker over the fused top-50/100
+(new scope) to lift the strict targets currently at ranks 15–22 into the top 5.
 
 **Tests:** 88 unit tests pass on host Python 3.14 and the drive's portable Python
 3.15.3 (the two new document-level RRF tests included); Pester 81 passed.
@@ -845,6 +846,71 @@ tool messages, 2 sources, passing citation check), the `--max-turns` stop plus t
 forced no-tools answer request, HTTP 400 inside the loop keeping sources, and
 `main --tools` printing the answer, `Sources` and the citation line with no active
 child process.
+
+### 7.10 PR 2 close-out — accepted baseline (2026-12-30)
+
+The operator reviewed the two open gates (§7.8) and the explanations of the two fix
+options (int8 sidecar for the cold read; cross-encoder reranker for the strict hit)
+and **accepted the measured numbers as the PR 2 baseline**. PR 2 is complete; no
+gate stays open.
+
+**Accepted baseline (drive, 9,602 documents / 189,353 chunks, `bge-base-en-v1.5-f16`,
+768-d float16 sidecar 293,875,980 bytes):**
+
+| Measure | Value |
+| --- | --- |
+| Lexical-set regression (14 exact/lexical queries), hybrid | 12/14 hit@1, 14/14 hit@5, 0.905 MRR@5 (PR 1 keyword builder: 12/14, 13/14, 0.893) |
+| Paraphrase set (10 queries), hybrid, accepted@5 (target or pre-declared alternate) | 9/10 (keyword only: 3/10) |
+| Paraphrase set, hybrid, strict hit@5 (the authored target only) | 4/10 (keyword only: 0/10) |
+| Failed chunks from >512-token overflow | 0 (1,092 chunks split into 2,305 windows) |
+| Warm hybrid query (same process, 3 runs) | 0.386 / 0.400 / 0.500 s |
+| Cold first hybrid query (fresh process: sidecar load + CPU embed-server start + scan + lexical) | ≈ 8.3 s (sidecar USB read 6.81 s at 41.2 MiB/s, load 7.08 s, embed server 0.74 s, scan 0.37 s, lexical 0.08 s) |
+
+The latency figures are the worst case: the sidecar was read with
+`FILE_FLAG_NO_BUFFERING`, i.e. with the Windows cache bypassed. The operative figure
+for field use is accepted@5 9/10 — in 9 of 10 paraphrase questions a valid source
+was in the top 5 excerpts handed to the model.
+
+**Options recorded for a future session (not taken):**
+
+- **int8 sidecar dtype** — 1 byte per dimension plus a per-row float16 scale:
+  786 bytes/row, ≈ 142 MiB instead of 280.3 MiB, cold read ≈ 3.4 s → first query
+  ≈ 4.8 s (would meet the 6.0 s gate). Measured risk from Task 0: int8 vs float16
+  top-50 overlap 0.9867 (float16 vs float16 0.9992), so the benchmark would have to
+  be re-run, not assumed. Needs a `dtype = 1` value in the existing header plus
+  quantize/dequantize and tests.
+- **Cross-encoder reranker** — a second ~600 MB model (e.g. `bge-reranker-v2-m3` or
+  `Qwen3-Reranker-0.6B`) scoring the fused top-50/100 on the CPU. The four strict
+  misses sit at fused ranks 15, 17, 17 and 22, so this is the plausible route to
+  strict ≥ 5/10, at the cost of 1–3 s per query on the CPU build (which would break
+  the ≤ 0.5 s warm gate) and another pinned model on the drive.
+
+**Qwen3-Embedding-0.6B evaluated and rejected (same day).** Spiked offline against
+the same 189,353-chunk index (`Qwen/Qwen3-Embedding-0.6B-GGUF` Q8_0, 639,150,592 B,
+Apache-2.0, 1024-d, 32 K context, `--pooling last`, `-b 8192 -ub 8192`; full CUDA
+embed 2,026 s, no overflow because the chunk cap is 1,300 chars). The documented
+instruction prefix (`Instruct: Given a web search query, …\nQuery:{q}`) performed
+badly through llama.cpp (paraphrase strict hit@5 1/10, lexical vector hit@1 3/14);
+plain query text was much better: at 1024 dims hybrid reached **12/14 lexical hit@1,
+14/14 hit@5, 0.907 MRR@5, paraphrase strict 6/10, accepted 7/10 — it did clear the
+retrieval gates**. Truncating to 768 or 512 dims lost them. It was rejected for cost:
+sidecar 390,824,716 B (372.7 MiB, cold USB read 9.05 s), 1024-d vector scan
+0.73–0.82 s per query (warm hybrid ≈ 0.9 s), and a CPU embedding-server start of
+4.63 s from OS cache (~15 s with the model cold from the drive) → cold first query
+≈ 15–25 s versus the 6.0 s gate. `bge-small-en-v1.5` (384-d) scored paraphrase
+strict 2/10, accepted 8/10, cold 4.53 s, warm 0.21 s (§7.7).
+
+**Offline verification (loopback only).** Every network call in the RAG scripts is
+`http://127.0.0.1:<port>`: `vectors.py` (`/health`, `/v1/embeddings`, `/tokenize`),
+`ask_docs.py` (`/health`, `/v1/models`, `/v1/chat/completions`, twice — deterministic
+and `--tools`). `socket` is used only to bind loopback ports (`_free_port`,
+`port_is_free`, `find_free_port`). No host name, DNS lookup or external URL exists in
+the retrieval, embedding or answer paths, so a network-disabled adapter cannot change
+their behaviour; an operator run with the adapter disabled remains the physical
+confirmation.
+
+**Issue #1** ("Offline docs index: optional hybrid (embedding) search") is closed with
+these numbers.
 
 ## 8. Verification
 
