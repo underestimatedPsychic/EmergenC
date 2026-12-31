@@ -268,6 +268,8 @@ $zip.Dispose()
 
 Ventoy's constraints: Windows 7+ VHD/VHDX (fixed or dynamic), UEFI 64-bit only; an exFAT volume can hold the VHD for Windows 10 v1809+, older Windows needs NTFS; swap in the `Win7Based` image if `bootmgr` compatibility differs. The image bundles Microsoft `BOOTMGR`/`BCD`, so it is a payload-only asset — never commit it. Booting a VHD has not been rehearsed yet (test-plan B9).
 
+Installed to the drive on 2026-12-30: repo items re-staged first (5 stale copies refreshed), then `Install-EmergenCPayload.ps1 -DriveLetter D -Apply` → **257 copied, 0 failures**; `D:\ventoy\ventoy_vhdboot.img`, `D:\Recovery\Ventoy\ventoy_vhdboot.zip` and the updated `D:\Recovery\Restore-Runbook.md` all match their manifest SHA-256, and `Test-EmergenCWriteVerification.ps1 -DriveLetter D -SkipHash` → **Pass (27 checks, 0 failed)**. The static-scope `MANIFEST.sha256` regeneration and full-hash verification remain the Stage 8/9 sign-off step (test-plan G6).
+
 ## Stage Gate
 
 Operator approves content list, licenses, and total size before downloading the large items and before Stage 8 writes.
