@@ -1333,3 +1333,37 @@ Describe 'Mobile pack (Mobile)' {
         $apple | Should -Match '(?i)Files'
     }
 }
+
+Describe 'New-EmergenCPagesSite.ps1' {
+    BeforeAll {
+        $script:PagesScript = Join-Path $script:ScriptsDir 'New-EmergenCPagesSite.ps1'
+        $script:PagesContentDir = Join-Path (Split-Path -Parent $script:ScriptsDir) 'content'
+        $script:PagesSiteDir = Join-Path $TestDrive 'pages-site'
+    }
+
+    It 'copies content and links every HTML page from the generated index' {
+        & $script:PagesScript -OutputPath $script:PagesSiteDir
+        $index = Get-Content -LiteralPath (Join-Path $script:PagesSiteDir 'index.html') -Raw
+        $index | Should -Match 'href="Bench/README\.html"'
+        Test-Path -LiteralPath (Join-Path $script:PagesSiteDir 'Bench\README.html') | Should -BeTrue
+        $pages = Get-ChildItem -LiteralPath $script:PagesContentDir -Recurse -File -Filter '*.html' |
+            Where-Object { $_.Name -ne 'index.html' }
+        foreach ($page in $pages) {
+            $relative = $page.FullName.Substring($script:PagesContentDir.Length).TrimStart('\', '/').Replace('\', '/')
+            $encoded = (($relative -split '/') | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
+            $index | Should -Match ([regex]::Escape("href=""$encoded"""))
+        }
+    }
+
+    It 'replaces stale files in an existing output folder' {
+        New-Item -ItemType Directory -Path $script:PagesSiteDir -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $script:PagesSiteDir 'stale.html') -Value 'old'
+        & $script:PagesScript -OutputPath $script:PagesSiteDir
+        Test-Path -LiteralPath (Join-Path $script:PagesSiteDir 'stale.html') | Should -BeFalse
+    }
+
+    It 'refuses to write inside content/' {
+        { & $script:PagesScript -OutputPath (Join-Path $script:PagesContentDir 'siteprobe') } | Should -Throw
+        Test-Path -LiteralPath (Join-Path $script:PagesContentDir 'siteprobe') | Should -BeFalse
+    }
+}

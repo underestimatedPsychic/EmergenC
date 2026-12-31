@@ -1,6 +1,7 @@
 # Local build and download artifacts
 /payload/
 /downloads/
+/_site/
 /staging/
 /inventory/
 /logs/

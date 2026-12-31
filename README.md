@@ -21,7 +21,7 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 | 8 — Final target write | **blocked** — destructive gate, requires Stage 7 + explicit approval |
 | 9–10 — Post-install and handover | **in progress (2026-12-30)** — `/Vault/EmergenC-Vault.hc` created (10 GiB, AES/SHA-512/NTFS, unmounted) with both volume headers backed up off the container; `/Recovery/Mount-Vault.cmd` + `Dismount-Vault.cmd` unlock it in one click and open it in File Explorer, and `/Recovery/Volume-Header-Restore.md` is the header-restore procedure (the extracted VeraCrypt app now ships at `/Recovery/VeraCrypt/app/`); documents and the off-drive header copy are the operator's next steps; the final `MANIFEST.sha256` pass is kept **last** |
 
-Repository is **public** at <https://github.com/underestimatedPsychic/EmergenC>. Original repository content is released under **CC0 1.0 Universal**; third-party software and content keep their own licenses.
+Repository is **public** at <https://github.com/underestimatedPsychic/EmergenC>. The authored HTML guides under `content/` are also published as rendered web pages at <https://underestimatedpsychic.github.io/EmergenC/> (GitHub Pages; the drive still gets the same `README.html` files). Original repository content is released under **CC0 1.0 Universal**; third-party software and content keep their own licenses.
 
 No drive is written by this repository's planning or scaffolding. Every destructive step is gated and requires separate explicit approval.
 
@@ -52,6 +52,7 @@ Key rules:
 | `scripts/Install-EmergenCPayload.ps1` | Target drive only with `-Apply` | Copy staged payload to a validated Ventoy exFAT USB target |
 | `scripts/Update-EmergenCPortableTools.ps1` | Cache + `/Apps`, `/Dev`, `/Printing`, `/Torrents` or `/Net` only with `-Apply` | Pin, SHA-256 verify, install portable tools (`-Folder Apps` default; `-Folder Dev` / `-Folder Printing` / `-Folder Torrents` / `-Folder Net` for the development, 3D printing, torrent and network slices; install types copy/zip/paf/7z/nested7z/calibre-portable/tar/tgz, optional launch wrappers, `preserve`, `sharedTarget`, `include`/`stripComponents`); writes `tools-manifest.json` |
 | `scripts/New-EmergenCManifest.ps1` | Manifest + scope note only | Generate `MANIFEST.sha256` for a drive or folder (static payload by default; `-Full` for the whole drive) and the `MANIFEST.scope.txt` record |
+| `scripts/New-EmergenCPagesSite.ps1` | Output folder only | Build the GitHub Pages browser view of `content/` (copies `content/` and generates an index; used by the `pages` workflow) |
 | `scripts/Copy-EmergenCDocuments.ps1` | Vault only with `-Apply` | Copy personal documents into a mounted vault and verify |
 | `scripts/New-EmergenCVault.ps1` | Container + header backup only | Create the VeraCrypt vault container (size asked at the prompt; `-DryRun` plans) and back up its two 64 KB volume headers |
 | `scripts/Test-EmergenCVault.ps1` | No (unlocks and re-locks) | Unlock the vault, list its contents, verify `DOCUMENTS-MANIFEST.sha256`, lock it again; `-MountedRoot` checks a folder you mounted yourself |
