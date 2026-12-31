@@ -4,7 +4,9 @@
 
 **Survival on a Stick** turns a USB drive into a portable offline data hub: a bootable **Ventoy + exFAT** volume you can open from Windows, Linux, macOS or Android, or boot into a live Windows or Linux environment on a machine that has no working system of its own. It arrives already carrying the reference library, software, tooling and field guides you would otherwise go online to find — the encyclopedia, the applications, the AI model, the compilers and the maps are all there, and every one of them works without a network connection.
 
-It is built for the day the network is not there — a power cut, a storm, a cell tower down, an air-gapped site, a week off the grid — and for machines that never had the internet in the first place. Personal documents travel separately in a small **VeraCrypt** file container that stays locked until you open it.
+Third-party software and content keep their own licences and are not re-hosted here: the scripts fetch each licensed item from its publisher as a separate, version-pinned, checksum-verified download, wherever redistribution is allowed. Anything the scripts cannot fetch — a Windows install ISO, the ebook collections, App Store apps — is listed in [docs/operator-supplied.md](docs/operator-supplied.md) with a suggested source and the steps to add it.
+
+It is built for the day the network is not there — a power cut, a storm, a cell tower down, an air-gapped site, a week off the grid — and for machines that never had the internet in the first place. The drive also carries a **VeraCrypt** vault to secure personal and sensitive documents: encrypted, unmounted by default, and opened only with your passphrase.
 
 ## What's on the drive
 
