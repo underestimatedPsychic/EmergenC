@@ -23,6 +23,8 @@ The repository name is `EmergenC` because GitHub repository names and Windows fo
 
 Repository is **public** at <https://github.com/underestimatedPsychic/EmergenC>. The authored HTML guides under `content/` are also published as rendered web pages at <https://underestimatedpsychic.github.io/EmergenC/> (GitHub Pages; the drive still gets the same `README.html` files). Original repository content is released under **CC0 1.0 Universal**; third-party software and content keep their own licenses.
 
+Building your own drive from this repository? The scripts download, extract and prepare everything that can be redistributed; what cannot be redistributed (the Windows ISO, the personal-documents vault, the ebook collections) is listed with suggested content and actions in [docs/operator-supplied.md](docs/operator-supplied.md) — or run `.\scripts\Get-EmergenCMissingContent.ps1`.
+
 No drive is written by this repository's planning or scaffolding. Every destructive step is gated and requires separate explicit approval.
 
 ## Safety
@@ -49,6 +51,8 @@ Key rules:
 | `scripts/Get-EmergenCPayload.ps1` | Staging only (`-Download`) | Download pinned payload items, stage repo content, verify local assets, and verify SHA-256 |
 | `scripts/Update-EmergenCAll.ps1` | Cache + staging + manifest only (`-Select`) | Check upstream versions, let the operator select updates, then download/verify/re-pin/stage selected items (dry-run check by default) |
 | `scripts/New-EmergenCMap.ps1` | Staging only (`-Apply`) | Extract a regional/world `.pmtiles` basemap from a Protomaps daily build using `pmtiles` |
+| `scripts/New-EmergenCLocalAsset.ps1` | Staging only (`-Apply`) | Build the `local` manifest assets from staged downloads: extract `ventoy\ventoy_vhdboot.img` from the staged `ventoy_vhdboot.zip` and build `Maps\world_z5.pmtiles`, verifying SHA-256 |
+| `scripts/Get-EmergenCMissingContent.ps1` | No | List what the scripts cannot fetch or redistribute (operator-supplied items, local assets, downloads without a checksum, suggested optional content) with suggested content and actions |
 | `scripts/Install-EmergenCPayload.ps1` | Target drive only with `-Apply` | Copy staged payload to a validated Ventoy exFAT USB target |
 | `scripts/Update-EmergenCPortableTools.ps1` | Cache + `/Apps`, `/Dev`, `/Printing`, `/Torrents` or `/Net` only with `-Apply` | Pin, SHA-256 verify, install portable tools (`-Folder Apps` default; `-Folder Dev` / `-Folder Printing` / `-Folder Torrents` / `-Folder Net` for the development, 3D printing, torrent and network slices; install types copy/zip/paf/7z/nested7z/calibre-portable/tar/tgz, optional launch wrappers, `preserve`, `sharedTarget`, `include`/`stripComponents`); writes `tools-manifest.json` |
 | `scripts/New-EmergenCManifest.ps1` | Manifest + scope note only | Generate `MANIFEST.sha256` for a drive or folder (static payload by default; `-Full` for the whole drive) and the `MANIFEST.scope.txt` record |
@@ -67,6 +71,7 @@ Tests: `Invoke-Pester -Path .\scripts\tests` (88 passing). Privacy guard runs vi
 - [docs/scope.md](docs/scope.md) — confirmed decisions, scope, and deferred confirmations.
 - [docs/safety.md](docs/safety.md) — non-negotiable safety contract.
 - [docs/licensing.md](docs/licensing.md) — CC0 policy and third-party license rules.
+- [docs/operator-supplied.md](docs/operator-supplied.md) — what is NOT in the repository (cannot be redistributed), what the scripts prepare for you, and the suggested content and actions for everything you supply yourself.
 - [docs/inventory-summary.md](docs/inventory-summary.md) — redacted Stage 2 inventory.
 - [docs/media.md](docs/media.md) — Stage 3 media register and labeling procedure.
 - [docs/architecture.md](docs/architecture.md) — Stage 4 boot, layout, AI, content, ESP32 spec.

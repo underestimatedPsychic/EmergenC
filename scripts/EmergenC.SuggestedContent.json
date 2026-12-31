@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "description": "Content the EmergenC repository cannot redistribute (supplied by whoever builds the drive) plus optional suggested additions, with the suggested content and action for each. Read by scripts/Get-EmergenCMissingContent.ps1; explained in docs/operator-supplied.md.",
+  "supplied": [
+    {
+      "id": "windows-repair-iso",
+      "manifestIds": ["windows-repair-iso"],
+      "title": "Windows repair/install ISO",
+      "drivePath": "ISO/windows-repair.iso",
+      "why": "Windows is proprietary under Microsoft's licence, so a Windows ISO cannot be redistributed from this repository.",
+      "suggested": [
+        "Your own licensed Windows 11 or Windows 10 ISO (Microsoft download page or the Media Creation Tool).",
+        "Optional: a Windows .vhd/.vhdx for the Ventoy VHD boot plugin (VHD boot needs an NTFS volume on this drive, not the exFAT data volume - see docs/rehearsal-report.md Finding 24)."
+      ],
+      "actions": [
+        "Download the ISO with your own licence (https://www.microsoft.com/software-download/windows11) or use your own copy.",
+        "Copy it to <drive>:\\ISO\\windows-repair.iso (any simple file name works).",
+        "Optional: record your file's sha256/sizeMb in the windows-repair-iso manifest item, then regenerate MANIFEST.sha256 (New-EmergenCManifest.ps1 -Root <drive>:\\).",
+        "The drive still boots and repairs without it: the Linux Mint and SystemRescue ISOs are pinned and downloaded by Get-EmergenCPayload.ps1."
+      ]
+    },
+    {
+      "id": "vault-container",
+      "manifestIds": ["vault-container"],
+      "title": "Personal documents vault (VeraCrypt container)",
+      "drivePath": "Vault/EmergenC-Vault.hc",
+      "why": "The container holds your personal documents. It is yours to create and fill and must never be committed to a public repository.",
+      "suggested": [
+        "Your own documents - the checklist in content/Recovery/Continuity-Plan.md has the suggested categories: identity, property, insurance, medical, finance, estate, vehicle, photos/scans and digital-continuity records (password database, 2FA recovery codes)."
+      ],
+      "actions": [
+        "Create the container: .\\scripts\\New-EmergenCVault.ps1 -DriveLetter <X> (asks for the size and the passphrase).",
+        "Copy the volume-header-backup folder off the drive and keep the passphrase separate from the drive.",
+        "Mount the container (/Recovery/Mount-Vault.cmd on the drive) and copy documents in: .\\scripts\\Copy-EmergenCDocuments.ps1 -Source <folder> -Destination <mounted vault> -Apply.",
+        "Verify: .\\scripts\\Test-EmergenCVault.ps1 -DriveLetter <X>."
+      ]
+    },
+    {
+      "id": "ebook-collections",
+      "manifestIds": [],
+      "title": "Ebook collections (/Docs/Books)",
+      "drivePath": "Docs/Books",
+      "why": "The operator's ebook collections are commercial/personal copies, not redistributable. They have no manifest item of their own; only the Books.html index page is a repo item, and the drive's MANIFEST.sha256 is the record of the files.",
+      "suggested": [
+        "Your own EPUB/MOBI/PDF library, and/or free public-domain sources: Project Gutenberg (https://www.gutenberg.org), Standard Ebooks (https://standardebooks.org), Internet Archive (https://archive.org), OpenStax (https://openstax.org), LibriVox audio (https://librivox.org).",
+        "The Kiwix Gutenberg ZIM (gutenberg_en_all_*.zim, https://download.kiwix.org/zim/gutenberg/) is a ready-made offline public-domain library.",
+        "content/Torrents/legal-torrents.csv lists legal torrents, including public-domain media and Gutenberg."
+      ],
+      "actions": [
+        "Copy your .epub/.mobi/.pdf files into <drive>:\\Docs\\Books\\<collection>\\.",
+        "Read them with Calibre Portable, Thorium or SumatraPDF from /Apps.",
+        "Optional: update content/Docs/Books.html to describe your collections, then re-stage it (Get-EmergenCPayload.ps1 -ItemId docs-books -Download).",
+        "Regenerate the drive manifest so the new files are covered: .\\scripts\\New-EmergenCManifest.ps1 -Root <drive>:\\."
+      ]
+    }
+  ],
+  "optional": [
+    {
+      "id": "extra-kiwix-zims",
+      "title": "Extra Kiwix ZIMs (optional, not pinned in the manifest)",
+      "suggested": [
+        "Wiktionary, Wikivoyage, Wikibooks, other Stack Exchange sites, Gutenberg, WikiMed, and the ~4 GB Electronics Q&A ZIM noted in /Bench/README.html.",
+        "Fallback Wikipedia tiers: wikipedia_en_all_nopic (~49 GB) and wikipedia_en_all_mini (~13 GB) if the 119 GB maxi ZIM is too large."
+      ],
+      "actions": [
+        "Browse https://library.kiwix.org/ and download the .zim plus its .sha256 sidecar from https://download.kiwix.org/zim/<dir>/.",
+        "Add a manifest item (status pinned, url, sha256, license, version = the ZIM date, updateCheck urlRegex), then run Get-EmergenCPayload.ps1 -ItemId <id> -Download and Install-EmergenCPayload.ps1 -DriveLetter <X> -Apply.",
+        "Or drop the .zim straight into <drive>:\\Kiwix (or the domain folder) and regenerate MANIFEST.sha256. Keep attribution/share-alike notices."
+      ]
+    },
+    {
+      "id": "regional-maps",
+      "title": "Regional map extracts (street detail)",
+      "suggested": [
+        "Protomaps Basemap daily builds (OpenStreetMap data, ODbL): https://maps.protomaps.com/builds/. World z5 is pinned; a region at zoom 10-12 is tens to hundreds of MB."
+      ],
+      "actions": [
+        "Run .\\scripts\\New-EmergenCMap.ps1 -Name home_region -BBox 'minLon,minLat,maxLon,maxLat' -MaxZoom 12 -Apply (prints a manifest item snippet).",
+        "Copy the .pmtiles into <drive>:\\Maps and point /Maps/index.html at it (or replace world_z5.pmtiles), then regenerate MANIFEST.sha256."
+      ]
+    },
+    {
+      "id": "extra-ai-models",
+      "title": "Additional GGUF language models",
+      "suggested": [
+        "Any GGUF model that fits your hardware (llama.cpp CPU, Vulkan or CUDA) from https://huggingface.co/models - check each model card licence before use."
+      ],
+      "actions": [
+        "Download the .gguf file, record its SHA-256 and size, add a manifest item (status pinned, folder AI/models, license, url), then stage and install it like the pinned models.",
+        "Do not commit restricted model weights; keep models that are not licensed for redistribution on your own drive only."
+      ]
+    },
+    {
+      "id": "legal-torrents",
+      "title": "Legal torrent catalogue (ZIMs, ISOs, public-domain media)",
+      "suggested": [
+        "36 legal magnets in content/Torrents/legal-torrents.csv: Kiwix ZIMs, Linux Mint/Ubuntu/Debian/Fedora/Kali/Arch ISOs, OpenStreetMap planet, Wikipedia dumps via Academic Torrents, Internet Archive public-domain items."
+      ],
+      "actions": [
+        "Use qBittorrent Portable or aria2 from <drive>:\\Torrents (Start-Torrents.cmd / Get-Torrent.cmd) while online; verify each download with the publisher checksum.",
+        "Add a manifest item or regenerate MANIFEST.sha256 once you copy the content onto the drive."
+      ]
+    },
+    {
+      "id": "ios-apps",
+      "title": "iPhone / iPad App Store apps",
+      "suggested": [
+        "Free apps listed in content/Mobile/iPhone-iPad.html: Kiwix, Organic Maps, Apple Books / Files, VLC for Mobile, LocalSend, Meshtastic, KeePassium, PocketPal AI."
+      ],
+      "actions": [
+        "Install them from the App Store on the device while online; download Organic Maps regions in-app before an emergency.",
+        "Copy any ZIM/PDF/EPUB/GGUF you need to the device (see the guide's Files-app steps). App Store binaries cannot be redistributed on the drive."
+      ]
+    }
+  ]
+}

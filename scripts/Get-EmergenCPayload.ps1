@@ -12,7 +12,8 @@
     Repo-authored content (status 'repo', field sourcePath) is copied from the
     repository content/ tree into staging. Pre-generated local assets (status
     'local', for example a PMTiles map extract) are verified in place when present
-    and reported as missing when absent; they are never downloaded.
+    and reported as missing when absent; they are never downloaded - build them
+    with New-EmergenCLocalAsset.ps1.
 
     Items with the manifest field encoding = 'gzip' (VS Code Marketplace VSIX
     downloads) are decompressed after download and before SHA-256 verification.
@@ -111,7 +112,7 @@ foreach ($item in $items) {
     $expectedHash = if ($item.sha256) { ([string]$item.sha256).ToLowerInvariant() } else { '' }
 
     if ($status -eq 'operator-supplied') {
-        $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'OperatorSupplied'; Action = 'skip'; Path = $targetPath; Detail = 'Operator must supply this file; never downloaded.' })
+        $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'OperatorSupplied'; Action = 'skip'; Path = $targetPath; Detail = 'Operator must supply this file; never downloaded. See docs/operator-supplied.md or run Get-EmergenCMissingContent.ps1.' })
         continue
     }
 
@@ -148,7 +149,7 @@ foreach ($item in $items) {
 
     if ($status -eq 'local') {
         if (-not $fileExists) {
-            $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'MissingLocal'; Action = 'skip'; Path = $targetPath; Detail = 'Pre-generated local asset not in staging; create it before copying to the drive.' })
+            $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'MissingLocal'; Action = 'skip'; Path = $targetPath; Detail = 'Pre-generated local asset not in staging; build it with scripts/New-EmergenCLocalAsset.ps1 -Apply.' })
             continue
         }
         if ($expectedHash) {

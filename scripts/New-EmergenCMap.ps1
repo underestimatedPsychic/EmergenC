@@ -10,11 +10,15 @@
     Use a bounding box for a region (pick one at https://bboxfinder.com) or a max
     zoom for an overview. Each extra zoom level roughly doubles the file size.
 
-    Requires pmtiles.exe. If -PmtilesExe is not given, the script looks for it beside
-    the cached go-pmtiles zip in payload/cache, on PATH, or extracts the cached zip.
+    Requires pmtiles.exe. If -PmtilesExe is not given, the script looks on PATH, in
+    payload/cache or payload/staging/Maps/tools, and extracts the go-pmtiles zip
+    from payload/cache or the staged payload/staging/Maps/tools zip.
 
 .PARAMETER PmtilesExe
-    Path to pmtiles.exe. Optional if the cached go-pmtiles zip or PATH has it.
+    Path to pmtiles.exe. Optional if the cached/staged go-pmtiles zip or PATH has it.
+
+.PARAMETER RepoPath
+    Repository root (default: the parent of scripts/). Mainly for tests.
 
 .PARAMETER SourceUrl
     Remote PMTiles archive (Protomaps Basemap build). Default is the pinned build
@@ -51,6 +55,9 @@ param(
     [string]$PmtilesExe,
 
     [Parameter()]
+    [string]$RepoPath,
+
+    [Parameter()]
     [string]$SourceUrl = 'https://build.protomaps.com/20261223.pmtiles',
 
     [Parameter()]
@@ -76,6 +83,9 @@ $ErrorActionPreference = 'Stop'
 $scriptRoot = $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $repoRoot = Split-Path -Parent $scriptRoot
+if (-not [string]::IsNullOrWhiteSpace($RepoPath)) {
+    $repoRoot = [System.IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($RepoPath)).TrimEnd('\', '/')
+}
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $repoRoot 'payload\staging\Maps' }
 $resolvedOutputDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $outputFile = Join-Path $resolvedOutputDir ($Name + '.pmtiles')
@@ -90,18 +100,24 @@ function Resolve-EmergenCPmtilesExe {
     if ($command) { return $command.Source }
     $candidates = @(
         (Join-Path $RepoRoot 'payload\cache\pmtiles.exe'),
+        (Join-Path $RepoRoot 'payload\cache\pmtiles-extracted\pmtiles.exe'),
         (Join-Path $RepoRoot 'payload\staging\Maps\tools\pmtiles.exe')
     )
     foreach ($candidate in $candidates) {
         if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) { return $candidate }
     }
-    $zip = Join-Path $RepoRoot 'payload\cache\go-pmtiles_1.31.2_Windows_x86_64.zip'
-    if (Test-Path -LiteralPath $zip -PathType Leaf) {
-        $extractDir = Join-Path $RepoRoot 'payload\cache\pmtiles-extracted'
-        $extracted = Join-Path $extractDir 'pmtiles.exe'
+    $zipDirectories = @(
+        (Join-Path $RepoRoot 'payload\cache'),
+        (Join-Path $RepoRoot 'payload\staging\Maps\tools')
+    )
+    $extractDir = Join-Path $RepoRoot 'payload\cache\pmtiles-extracted'
+    $extracted = Join-Path $extractDir 'pmtiles.exe'
+    foreach ($zipDirectory in $zipDirectories) {
+        $zip = Get-ChildItem -LiteralPath $zipDirectory -Filter 'go-pmtiles*.zip' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $zip) { continue }
         if (-not (Test-Path -LiteralPath $extracted -PathType Leaf)) {
             if (-not (Test-Path -LiteralPath $extractDir)) { New-Item -ItemType Directory -Path $extractDir -Force | Out-Null }
-            Expand-Archive -LiteralPath $zip -DestinationPath $extractDir -Force
+            Expand-Archive -LiteralPath $zip.FullName -DestinationPath $extractDir -Force
         }
         if (Test-Path -LiteralPath $extracted -PathType Leaf) { return $extracted }
     }

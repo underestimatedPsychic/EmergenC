@@ -46,6 +46,8 @@ Use `THIRD_PARTY.md` and the payload manifest for this register before Stage 8.
 
 Personal-use-only content may still be placed on the operator's drive, but it must not be committed to the public repository; document where the operator obtained it and its license terms.
 
+Anyone building their own drive from this repository: the items that fall under this rule — and the suggested content and actions for each — are listed in [operator-supplied.md](operator-supplied.md) (or run `scripts/Get-EmergenCMissingContent.ps1`).
+
 ## Public-Release Gate
 
 **Status: satisfied — repository is public at <https://github.com/underestimatedPsychic/EmergenC>.**
