@@ -10,7 +10,7 @@
       "why": "Windows is proprietary under Microsoft's licence, so a Windows ISO cannot be redistributed from this repository.",
       "suggested": [
         "Your own licensed Windows 11 or Windows 10 ISO (Microsoft download page or the Media Creation Tool).",
-        "Optional: a Windows .vhd/.vhdx for the Ventoy VHD boot plugin (VHD boot needs an NTFS volume on this drive, not the exFAT data volume - see docs/rehearsal-report.md Finding 24)."
+        "Optional: a Windows .vhd/.vhdx for the Ventoy VHD boot plugin - put it on the NTFS 'VHD' partition at the end of the drive (60 GiB, partition 3), not the exFAT data volume (VHD boot fails from exFAT - see docs/rehearsal-report.md Finding 24); boot it from the Ventoy F6 ExMenu (Boot Windows 10 (W10Portable.vhd))."
       ],
       "actions": [
         "Download the ISO with your own licence (https://www.microsoft.com/software-download/windows11) or use your own copy.",

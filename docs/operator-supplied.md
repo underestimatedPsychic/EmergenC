@@ -22,7 +22,7 @@ The scripts never download `operator-supplied` items and never commit personal c
 ### Windows repair/install ISO — `ISO/windows-repair.iso`
 
 - **Why not in the repo:** Windows is proprietary under Microsoft's licence; a Windows ISO cannot be redistributed from here.
-- **Suggested content:** your own licensed Windows 11 or Windows 10 ISO (Microsoft's download page or the Media Creation Tool). Optional: a Windows `.vhd`/`.vhdx` for the Ventoy VHD boot plugin — VHD boot needs an NTFS volume on this drive, not the exFAT data volume (rehearsal Finding 24).
+- **Suggested content:** your own licensed Windows 11 or Windows 10 ISO (Microsoft's download page or the Media Creation Tool). Optional: a Windows `.vhd`/`.vhdx` for the Ventoy VHD boot plugin — put it on the **NTFS `VHD` partition** at the end of the drive (60 GiB, partition 3), not on the exFAT data volume (VHD boot fails from exFAT, rehearsal Finding 24); boot it from the Ventoy **F6** ExMenu (*Boot Windows 10 (W10Portable.vhd)*).
 - **Actions:**
   1. Download the ISO with your own licence (or use a copy you already have).
   2. Copy it to `<drive>:\ISO\windows-repair.iso` (any simple file name works).

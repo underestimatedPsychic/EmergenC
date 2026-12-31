@@ -11,7 +11,7 @@ Status: **complete for all decisions that can be made before media exists**; exa
   - **Linux Mint 22.3 "Zena" XFCE (amd64)** — local rescue/desktop ISO (verify sha256 + GPG from linuxmint.com).
   - **SystemRescue** (latest at download; verify sha256 from systemrescue.com).
   - **Windows repair/install ISO** — **operator-supplied, never committed or redistributed**; documented in the register as proprietary.
-- **Bootable Windows VHD/VHDX (optional):** Ventoy's Windows VHD boot plugin — `ventoy_vhdboot.img` in the `ventoy` folder at the data-volume root (`/ventoy/ventoy_vhdboot.img`, **not** inside `VTOYEFI`). Windows 7+ VHD/VHDX, fixed or dynamic; UEFI needs 64-bit Windows; the VHD may sit on exFAT for Windows 10 v1809+ (older Windows needs NTFS). The plugin image bundles Microsoft `BOOTMGR`/`BCD`, so it is payload-only and never committed. Linux vdisks need the separate `vtoyboot` plugin (not shipped). **In practice the parent volume must be NTFS on this drive:** a Windows 10 1903 VHD on the exFAT volume BSODs `VHD_BOOT_INITIALIZATION_FAILED` (reproduced in the VM, not USB; file not fragmented), and the same VHD boots to the login screen from an NTFS volume — see rehearsal Finding 24 / test-plan B9.
+- **Bootable Windows VHD/VHDX (optional):** Ventoy's Windows VHD boot plugin — `ventoy_vhdboot.img` in the `ventoy` folder at the data-volume root (`/ventoy/ventoy_vhdboot.img`, **not** inside `VTOYEFI`). Windows 7+ VHD/VHDX, fixed or dynamic; UEFI needs 64-bit Windows; the VHD may sit on exFAT for Windows 10 v1809+ (older Windows needs NTFS). The plugin image bundles Microsoft `BOOTMGR`/`BCD`, so it is payload-only and never committed. Linux vdisks need the separate `vtoyboot` plugin (not shipped). **In practice the parent volume must be NTFS on this drive:** a Windows 10 1903 VHD on the exFAT volume BSODs `VHD_BOOT_INITIALIZATION_FAILED` (reproduced in the VM, not USB; file not fragmented), and the same VHD boots to the login screen from an NTFS volume — see rehearsal Finding 24 / test-plan B9. Since 2026-12-31 the drive has a dedicated 60 GiB NTFS `VHD` partition (partition 3) holding `W10Portable.vhd`; boot it from the Ventoy **F6** ExMenu (`/ventoy/ventoy_grub.cfg`) — rehearsal Finding 25.
 - **Ventoy failure contingencies** (from the master plan): Secure Boot violation → enroll/disable; legacy black screen/GRUB shell → MBR + CSM/Legacy USB entry; ISO boot loop → checksum + alternate modes (GRUB2/WIMBOOT/memdisk) and `vtdebug on`; drive twice in boot menu → pick correct UEFI/Legacy entry; VTOYEFI damaged → reinstall same pinned Ventoy and verify manifest; exFAT corruption → safe eject + `chkdsk`; Windows 11 TPM/Secure Boot checks → document firmware settings.
 
 ## 2. Space Layout (1 TB ≈ 931 GiB)
@@ -20,7 +20,8 @@ Status: **complete for all decisions that can be made before media exists**; exa
 |---|---:|---|
 | Ventoy `VTOYEFI` boot partition | ~32 MB | Created by Ventoy; FAT; label `VTOYEFI` |
 | Single exFAT data/boot volume | remainder after headroom | Native Windows/macOS/Linux access |
-| Unallocated / free headroom | 15–20% (~140–186 GiB) | SSD over-provisioning + updates + temp/indexing. Single pool; do not fill exFAT past ~80–85% |
+| **NTFS `VHD` partition** (partition 3, added 2026-12-31) | 60 GiB | Label `VHD`; holds `W10Portable.vhd` (fixed 50 GiB, Windows 10 1903). VHD boot fails from exFAT (`VHD_BOOT_INITIALIZATION_FAILED`) and needs an NTFS parent ([Finding 24](rehearsal-report.md)); boot via Ventoy's **F6** ExMenu (`/ventoy/ventoy_grub.cfg`) |
+| Unallocated / free headroom | 15–20% (~140–186 GiB) target | SSD over-provisioning + updates + temp/indexing. Single pool; do not fill exFAT past ~80–85%. Since 2026-12-31 the tail is 60 GiB NTFS `VHD` + 90 GiB unallocated (9.4%) — below target, accepted deviation |
 
 When installing Ventoy, reserve the headroom either with Ventoy's partition configuration option (reserve space at end of disk) or, if unavailable on the pinned version, leave 15–20% free inside the exFAT volume and never fill it. Validate the chosen method in the Stage 7 VM before Stage 8.
 
@@ -28,8 +29,8 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 
 | Folder | Contents |
 |---|---|
-| `/ISO` | Bootable ISOs (plus any approved vendor EFI tools) and optional Windows `.vhd`/`.vhdx` images |
-| `/ventoy` | Ventoy plugin folder at the volume root: `ventoy_vhdboot.img` (Windows VHD/VHDX boot plugin; source zip at `/Recovery/Ventoy/ventoy_vhdboot.zip`) |
+| `/ISO` | Bootable ISOs (plus any approved vendor EFI tools) |
+| `/ventoy` | Ventoy plugin folder at the volume root: `ventoy_vhdboot.img` (Windows VHD/VHDX boot plugin; source zip at `/Recovery/Ventoy/ventoy_vhdboot.zip`) and `ventoy_grub.cfg` (F6 ExMenu entry "Boot Windows 10 (W10Portable.vhd)" → the NTFS `VHD` partition) |
 | `/AI` | Unsloth Studio installer, models (GGUF/safetensors), `llama.cpp` builds |
 | `/Kiwix` | Kiwix Desktop + ZIM files |
 | `/Apps` | 27 portable utilities, readers, diagnostics and recovery tools (see [portable-apps.md](portable-apps.md)) |

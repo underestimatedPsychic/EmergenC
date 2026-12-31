@@ -55,9 +55,10 @@ A bootable Ventoy USB drive with an exFAT data volume:
 - **Ventoy menu**: pick an ISO and boot. `F1`/`F2` toggles the Ventoy mode; files in `/ISO` appear automatically.
 - **Boot a rescue ISO** (SystemRescue/Linux Mint) to repair a system disk, then reboot to the installed OS.
   SystemRescue 13.04 needs Secure Boot **off**; Linux Mint boots with it on.
-- **Boot a Windows VHD/VHDX**: save it under `/ISO`; the `/ventoy/ventoy_vhdboot.img` plugin puts it in the
-  Ventoy menu (Windows 7+, 64-bit for UEFI). The zip with the Win7/Win10 variants is
-  `/Recovery/Ventoy/ventoy_vhdboot.zip`.
+- **Boot the Windows VHD**: the VHD lives on the **NTFS `VHD` partition** at the end of the drive (not on the
+  exFAT volume — VHD boot fails from exFAT). In the Ventoy menu press `F6` and choose
+  **Boot Windows 10 (W10Portable.vhd)**. The plugin is `/ventoy/ventoy_vhdboot.img`; the zip with the
+  Win7/Win10 variants is `/Recovery/Ventoy/ventoy_vhdboot.zip`.
 - The data volume itself is readable from any Windows PC without booting.
 
 ## 4. Unlocking the vault (`/Vault`)
