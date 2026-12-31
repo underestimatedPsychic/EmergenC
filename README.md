@@ -2,11 +2,11 @@
 
 > **Declaration:** This repository is the product of **agentic engineering / vibe coding** — an AI coding agent planned, wrote, and tested these files under little human direction and less review. Review the scripts yourself before running anything that touches a disk.
 
-**Survival on a Stick** turns a USB drive into a portable offline data hub: open from Windows, Linux, macOS or Android, or live boot a Windows or Linux environment on a machine that has no working system of its own. Scripted so you don't have to spend your time finding, downloading, configuring.  Just run the scripts and your drive will loaded with the reference library, software, tooling and maps, and field guides, plus a VeraCrypt vault to secure personal and sensitive documents. All accessible from any computer, no network connection required. 
+**Survival on a Stick** turns a USB drive into a portable offline data hub. Open the drive on Windows, Linux, macOS or Android, or boot from it into a live Windows or Linux environment on a machine that has no working system of its own. Everything is scripted, so you don't have to spend your time finding, downloading or configuring: run the scripts, and the drive is loaded with the reference library, software, tooling, maps and field guides, plus an encrypted **VeraCrypt** vault to secure personal and sensitive documents. The vault is unmounted by default and opens only with your passphrase. All of it works from any computer, with no network connection required.
 
 Third-party software and content keep their own licences and are not re-hosted here: the scripts fetch each licensed item from its publisher as a separate, version-pinned, checksum-verified download, wherever redistribution is allowed. Anything the scripts cannot fetch — a Windows install ISO, the ebook collections, App Store apps — is listed in [docs/operator-supplied.md](docs/operator-supplied.md) with a suggested source and the steps to add it.
 
-It is built for the day the network is not there and for machines that never had the internet in the first place. The drive also carries a **VeraCrypt** vault to secure personal and sensitive documents: encrypted, unmounted by default, and opened only with your passphrase.
+It is built for the day the network is not there, and for machines that never had the internet in the first place.
 
 ## What's on the drive
 
