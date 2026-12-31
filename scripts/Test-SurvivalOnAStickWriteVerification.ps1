@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    EmergenC post-write verification (Stage 5 guardrail, run after Stage 8).
+    Survival on a Stick post-write verification (Stage 5 guardrail, run after Stage 8).
 
 .DESCRIPTION
-    Read-only verification of a written EmergenC drive:
+    Read-only verification of a written Survival on a Stick drive:
     - drive letter resolves to an exFAT volume,
     - the disk is USB and not the boot/system disk,
     - a Ventoy EFI partition (label VTOYEFI) exists on the disk,
@@ -31,7 +31,7 @@
     Returns the verdict object to the pipeline.
 
 .EXAMPLE
-    .\Test-EmergenCWriteVerification.ps1 -DriveLetter E
+    .\Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter E
 
 .NOTES
     Safety contract: docs/safety.md. Read-only.
@@ -55,7 +55,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot 'EmergenC.Guardrail.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'SurvivalOnAStick.Guardrail.psm1') -Force
 
 $checks = [System.Collections.Generic.List[object]]::new()
 function Add-Check {
@@ -66,7 +66,7 @@ function Add-Check {
 $letter = $DriveLetter.Trim().TrimEnd(':').ToUpperInvariant()
 $root = "${letter}:\"
 
-foreach ($layoutCheck in (Get-EmergenCDriveLayoutCheck -DriveLetter $DriveLetter)) {
+foreach ($layoutCheck in (Get-SurvivalOnAStickDriveLayoutCheck -DriveLetter $DriveLetter)) {
     $checks.Add($layoutCheck)
 }
 

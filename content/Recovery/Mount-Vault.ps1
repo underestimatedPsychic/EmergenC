@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    EmergenC - mount the vault container and open it in File Explorer.
+    Survival on a Stick - mount the vault container and open it in File Explorer.
 
 .DESCRIPTION
-    Unlocks <drive>:\Vault\EmergenC-Vault.hc with the passphrase you type, mounts it on a
+    Unlocks <drive>:\Vault\SurvivalOnAStick-Vault.hc with the passphrase you type, mounts it on a
     free drive letter and opens that drive in File Explorer, so files can be dragged in
     or opened straight from there.
 
@@ -19,7 +19,7 @@
     VeraCrypt tray icon). The passphrase is not stored anywhere.
 
 .PARAMETER ContainerPath
-    The container file. Default: <drive>:\Vault\EmergenC-Vault.hc (the drive this script
+    The container file. Default: <drive>:\Vault\SurvivalOnAStick-Vault.hc (the drive this script
     sits on).
 
 .PARAMETER Letter
@@ -98,7 +98,7 @@ function Get-VaultContainer {
     }
 
     $vaultDir = Join-Path $driveRoot 'Vault'
-    $default = Join-Path $vaultDir 'EmergenC-Vault.hc'
+    $default = Join-Path $vaultDir 'SurvivalOnAStick-Vault.hc'
     if (Test-Path -LiteralPath $default -PathType Leaf) { return $default }
 
     if (Test-Path -LiteralPath $vaultDir -PathType Container) {
@@ -108,7 +108,7 @@ function Get-VaultContainer {
             throw ("Several containers in {0} - pass -ContainerPath with one of: {1}" -f $vaultDir, (($others | ForEach-Object { $_.Name }) -join ', '))
         }
     }
-    throw ("No vault container at {0}. Create it first (scripts\New-EmergenCVault.ps1 in the EmergenC repository)." -f $default)
+    throw ("No vault container at {0}. Create it first (scripts\New-SurvivalOnAStickVault.ps1 in the Survival on a Stick repository)." -f $default)
 }
 
 function Get-VeraCryptBinary {
@@ -168,7 +168,7 @@ $recoveryDir = $scriptDir
 $vcBinary = Get-VeraCryptBinary -Preferred $VeraCryptExe -RecoveryDir $recoveryDir
 $mountLetter = Get-VaultMountLetter -Preferred $Letter
 
-Write-Output 'EmergenC - mount the vault'
+Write-Output 'Survival on a Stick - mount the vault'
 Write-Output ("  Container : {0}  ({1:n2} GiB)" -f $container, ((Get-Item -LiteralPath $container).Length / 1GB))
 Write-Output ("  Drive     : {0}:" -f $mountLetter)
 Write-Output ("  VeraCrypt : {0}" -f $(if ($vcBinary) { $vcBinary } else { '(not found)' }))
@@ -248,7 +248,7 @@ if ($usedBackupHeader) {
     Write-Output 'off-drive backup pair: see Volume-Header-Restore.md in this folder.'
 }
 
-$stateDir = Join-Path $env:LOCALAPPDATA 'EmergenC'
+$stateDir = Join-Path $env:LOCALAPPDATA 'SurvivalOnAStick'
 if (-not (Test-Path -LiteralPath $stateDir)) { New-Item -ItemType Directory -Path $stateDir -Force | Out-Null }
 Set-Content -LiteralPath (Join-Path $stateDir 'vault-mount.txt') -Value $mountLetter -Encoding ASCII
 

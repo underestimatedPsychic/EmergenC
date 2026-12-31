@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""EmergenC offline documentation index (schema v3).
+"""Survival on a Stick offline documentation index (schema v3).
 
 Shared core for the MCP docs server and the ask_docs wrapper. Everything is
 stdlib-only except two optional vendored wheels (libzim for ZIM archives, pypdf
-for PDF text). Those live in ``EMERGENC_VENDOR_DIR`` (default: ``vendor`` next
+for PDF text). Those live in ``SURVIVALONASTICK_VENDOR_DIR`` (default: ``vendor`` next
 to this file) and are added to ``sys.path`` at import time.
 
 What is indexed: markdown / reStructuredText / plain text / HTML, EPUB, MOBI
@@ -33,7 +33,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SERVER_NAME = "emergenc-docs"
+SERVER_NAME = "survival-on-a-stick-docs"
 SCHEMA_VERSION = "3"
 EXTRACTOR_VERSION = "3.1"
 
@@ -89,7 +89,7 @@ log = logging.getLogger("docsindex")
 
 
 def vendor_dir() -> Path:
-    override = os.environ.get("EMERGENC_VENDOR_DIR")
+    override = os.environ.get("SURVIVALONASTICK_VENDOR_DIR")
     if override:
         return Path(override)
     return RAG_DIR / "vendor"
@@ -157,7 +157,7 @@ def embedding_backend():
 def resolve_drive_root(drive_root=None) -> Path:
     if drive_root:
         return Path(drive_root).resolve()
-    env = os.environ.get("EMERGENC_DRIVE")
+    env = os.environ.get("SURVIVALONASTICK_DRIVE")
     if env:
         return Path(env).resolve()
     return DRIVE_ROOT
@@ -577,7 +577,7 @@ def extract_mobi(path: Path) -> ExtractResult:
 def extract_pdf_stream(stream) -> ExtractResult:
     pypdf = load_pypdf()
     if pypdf is None:
-        raise RuntimeError("pypdf is not available in the vendor folder (see EMERGENC_VENDOR_DIR)")
+        raise RuntimeError("pypdf is not available in the vendor folder (see SURVIVALONASTICK_VENDOR_DIR)")
     reader = pypdf.PdfReader(stream)
     title = None
     try:

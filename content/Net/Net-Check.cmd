@@ -8,13 +8,13 @@ for /f "usebackq delims=" %%a in (`powershell -NoProfile -Command "Get-Date -For
 if not defined STAMP set "STAMP=check"
 set "OUT=%LOGDIR%\Net-Check-%STAMP%.txt"
 
-echo EmergenC Net-Check
+echo Survival on a Stick Net-Check
 echo Saving network diagnostics to:
 echo   %OUT%
 echo This takes about a minute; the window stays open until it finishes.
 echo.
 
-call :log "=== EmergenC Net-Check ==="
+call :log "=== Survival on a Stick Net-Check ==="
 call :log "Date: %date% %time%"
 call :log "Host: %COMPUTERNAME%   User: %USERNAME%"
 call :log ""
@@ -48,7 +48,7 @@ echo Done. Saved to:
 echo   %OUT%
 echo Open it in Notepad, or attach it when asking for help.
 echo.
-if not defined EMERGENC_NO_PAUSE pause
+if not defined SURVIVALONASTICK_NO_PAUSE pause
 exit /b 0
 
 :log

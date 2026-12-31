@@ -39,17 +39,17 @@ Totals: ~677 MB of Android APK downloads (stored as-is on the drive; largest is 
 
 ### Verification performed at pin
 
-- Every APK downloaded to `payload/staging/Mobile/` and verified with `Get-EmergenCPayload.ps1` (`SHA-256 matches manifest`).
+- Every APK downloaded to `payload/staging/Mobile/` and verified with `Get-SurvivalOnAStickPayload.ps1` (`SHA-256 matches manifest`).
 - Every APK is a valid ZIP (`zipfile.testzip()` clean) and its `AndroidManifest.xml` package id / `versionName` was parsed and recorded in `mobile-apps.csv` (e.g. Kiwix standalone `org.kiwix.kiwixmobile.standalone` 4.1.0; Organic Maps `app.organicmaps.web` 2026.12.26-2-Web; KOReader `org.koreader.launcher` v2026.07.1; mpv `is.xyz.mpv` 2026-09-17-release).
-- VLC for Android was rejected at pin because `get.videolan.org` returns an HTML redirect page to non-browser clients (`Invoke-WebRequest`), which would break `Get-EmergenCPayload.ps1`; mpv-android (GitHub-hosted) replaced it.
+- VLC for Android was rejected at pin because `get.videolan.org` returns an HTML redirect page to non-browser clients (`Invoke-WebRequest`), which would break `Get-SurvivalOnAStickPayload.ps1`; mpv-android (GitHub-hosted) replaced it.
 
 ## Installation and use
 
 ```powershell
-.\scripts\Get-EmergenCPayload.ps1 -Download        # or -ItemId the mobile-* ids plus organic-maps-android
-.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
-.\scripts\New-EmergenCManifest.ps1 -Root E:\
-.\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E   # now expects Mobile too
+.\scripts\Get-SurvivalOnAStickPayload.ps1 -Download        # or -ItemId the mobile-* ids plus organic-maps-android
+.\scripts\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E -Apply
+.\scripts\New-SurvivalOnAStickManifest.ps1 -Root E:\
+.\scripts\Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter E   # now expects Mobile too
 ```
 
 On the drive, `/Mobile` holds the APKs plus `README.html`, `iPhone-iPad.html` and `mobile-apps.csv`. Plug the drive into an Android phone/tablet with a USB-OTG adapter, open it in Files or Material Files, allow "install unknown apps" for that app, and tap the APK. Apps that cannot see USB storage on Android 11+ can be fed files copied into the phone's Downloads folder (Material Files does the copy).
@@ -86,5 +86,5 @@ On the drive, `/Mobile` holds the APKs plus `README.html`, `iPhone-iPad.html` an
 ## Remaining work
 
 1. Rehearse on a real Android phone/tablet via USB-OTG: install from `/Mobile`, open a ZIM in Kiwix, a PDF in PdfViewer/KOReader, download a map region in Organic Maps, pair a Meshtastic radio, and confirm LocalSend/PocketPal where hardware is available.
-2. Copy `/Mobile` to the Stage 7 drive, regenerate `MANIFEST.sha256`, and confirm `Test-EmergenCWriteVerification.ps1` passes with the new expected folder; remove the stale `Maps\Android` folder.
+2. Copy `/Mobile` to the Stage 7 drive, regenerate `MANIFEST.sha256`, and confirm `Test-SurvivalOnAStickWriteVerification.ps1` passes with the new expected folder; remove the stale `Maps\Android` folder.
 3. Decide whether to add 32-bit builds of mpv-android/LocalSend or an additional media/ebook app after the phone rehearsal.

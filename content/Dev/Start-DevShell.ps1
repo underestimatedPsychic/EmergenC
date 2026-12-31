@@ -40,10 +40,10 @@ foreach ($dir in $pathAdds) {
     if (Test-Path -LiteralPath $dir -PathType Container) { $env:PATH = $dir + ';' + $env:PATH }
 }
 
-$env:EMERGENC_DEV = $devRoot
+$env:SURVIVALONASTICK_DEV = $devRoot
 $pythonExe = Join-Path $devRoot 'Python\python.exe'
 if (Test-Path -LiteralPath $pythonExe) {
-    $env:EMERGENC_PYTHON = $pythonExe
+    $env:SURVIVALONASTICK_PYTHON = $pythonExe
     $env:PYTHONDONTWRITEBYTECODE = '1'
     $env:PIP_CACHE_DIR = Join-Path $homeDir 'pip-cache'
     $env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
@@ -66,10 +66,10 @@ $env:HOME = $homeDir
 if (Get-Command -Name 'Set-PSReadLineOption' -ErrorAction SilentlyContinue) {
     try { Set-PSReadLineOption -HistorySavePath (Join-Path $homeDir 'pwsh_history.txt') } catch { }
 }
-try { $Host.UI.RawUI.WindowTitle = 'EmergenC dev shell' } catch { }
+try { $Host.UI.RawUI.WindowTitle = 'Survival on a Stick dev shell' } catch { }
 
 Write-Host ''
-Write-Host ('EmergenC offline dev shell  -  ' + $devRoot)
+Write-Host ('Survival on a Stick offline dev shell  -  ' + $devRoot)
 Write-Host ''
 
 $tools = @(

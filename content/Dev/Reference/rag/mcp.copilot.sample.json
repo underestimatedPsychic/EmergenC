@@ -1,10 +1,10 @@
 {
   "mcpServers": {
-    "emergencDocs": {
+    "survivalOnAStickDocs": {
       "type": "stdio",
-      "command": "${EMERGENC_PYTHON}",
+      "command": "${SURVIVALONASTICK_PYTHON}",
       "args": [
-        "${EMERGENC_DEV}\\Reference\\rag\\mcp-docs-server.py"
+        "${SURVIVALONASTICK_DEV}\\Reference\\rag\\mcp-docs-server.py"
       ],
       "tools": [
         "*"

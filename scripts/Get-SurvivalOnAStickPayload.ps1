@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    EmergenC payload downloader and verifier (Stage 6 helper).
+    Survival on a Stick payload downloader and verifier (Stage 6 helper).
 
 .DESCRIPTION
-    Reads the approved payload manifest (scripts/EmergenC.PayloadManifest.json) and
+    Reads the approved payload manifest (scripts/SurvivalOnAStick.PayloadManifest.json) and
     reports which items are pinned, present, or pending. With -Download it fetches
     pinned items into the local gitignored staging folder (payload/staging),
     verifying SHA-256 when the manifest provides one and discarding any download
@@ -13,7 +13,7 @@
     repository content/ tree into staging. Pre-generated local assets (status
     'local', for example a PMTiles map extract) are verified in place when present
     and reported as missing when absent; they are never downloaded - build them
-    with New-EmergenCLocalAsset.ps1.
+    with New-SurvivalOnAStickLocalAsset.ps1.
 
     Items with the manifest field encoding = 'gzip' (VS Code Marketplace VSIX
     downloads) are decompressed after download and before SHA-256 verification.
@@ -22,7 +22,7 @@
     removable drive.
 
 .PARAMETER ManifestPath
-    Payload manifest JSON. Defaults to scripts/EmergenC.PayloadManifest.json.
+    Payload manifest JSON. Defaults to scripts/SurvivalOnAStick.PayloadManifest.json.
 
 .PARAMETER Destination
     Local staging folder. Defaults to <repo>/payload/staging (gitignored).
@@ -40,10 +40,10 @@
     Return the result objects to the pipeline.
 
 .EXAMPLE
-    .\Get-EmergenCPayload.ps1
+    .\Get-SurvivalOnAStickPayload.ps1
 
 .EXAMPLE
-    .\Get-EmergenCPayload.ps1 -ItemId ventoy-windows,veracrypt-portable -Download
+    .\Get-SurvivalOnAStickPayload.ps1 -ItemId ventoy-windows,veracrypt-portable -Download
 
 .NOTES
     Network only; never touches disks.
@@ -73,15 +73,15 @@ $ErrorActionPreference = 'Stop'
 $scriptRoot = $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $repoRoot = Split-Path -Parent $scriptRoot
-if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'EmergenC.PayloadManifest.json' }
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'SurvivalOnAStick.PayloadManifest.json' }
 if ([string]::IsNullOrWhiteSpace($Destination)) { $Destination = Join-Path $repoRoot 'payload\staging' }
 
-function Get-EmergenCFileSha256 {
+function Get-SurvivalOnAStickFileSha256 {
     param([Parameter(Mandatory)][string]$Path)
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
-function Expand-EmergenCGzipFile {
+function Expand-SurvivalOnAStickGzipFile {
     param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination)
     $input = [System.IO.File]::OpenRead($Source)
     try {
@@ -112,7 +112,7 @@ foreach ($item in $items) {
     $expectedHash = if ($item.sha256) { ([string]$item.sha256).ToLowerInvariant() } else { '' }
 
     if ($status -eq 'operator-supplied') {
-        $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'OperatorSupplied'; Action = 'skip'; Path = $targetPath; Detail = 'Operator must supply this file; never downloaded. See docs/operator-supplied.md or run Get-EmergenCMissingContent.ps1.' })
+        $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'OperatorSupplied'; Action = 'skip'; Path = $targetPath; Detail = 'Operator must supply this file; never downloaded. See docs/operator-supplied.md or run Get-SurvivalOnAStickMissingContent.ps1.' })
         continue
     }
 
@@ -123,7 +123,7 @@ foreach ($item in $items) {
             $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'RepoSourceMissing'; Action = 'failed'; Path = $targetPath; Detail = ("Repo source not found: " + $repoRelative) })
             continue
         }
-        $sourceHash = Get-EmergenCFileSha256 -Path $sourcePath
+        $sourceHash = Get-SurvivalOnAStickFileSha256 -Path $sourcePath
         if ($expectedHash -and $sourceHash -ne $expectedHash) {
             $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'RepoHashMismatch'; Action = 'failed'; Path = $targetPath; Detail = ("repo source hash $sourceHash does not match manifest $expectedHash") })
             continue
@@ -135,7 +135,7 @@ foreach ($item in $items) {
         try {
             if (-not (Test-Path -LiteralPath $targetDir)) { New-Item -ItemType Directory -Path $targetDir -Force | Out-Null }
             Copy-Item -LiteralPath $sourcePath -Destination $targetPath -Force
-            $stagedHash = Get-EmergenCFileSha256 -Path $targetPath
+            $stagedHash = Get-SurvivalOnAStickFileSha256 -Path $targetPath
             if ($expectedHash -and $stagedHash -ne $expectedHash) {
                 $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'RepoCopyHashMismatch'; Action = 'failed'; Path = $targetPath; Detail = ("staged hash $stagedHash does not match manifest $expectedHash") })
             } else {
@@ -149,11 +149,11 @@ foreach ($item in $items) {
 
     if ($status -eq 'local') {
         if (-not $fileExists) {
-            $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'MissingLocal'; Action = 'skip'; Path = $targetPath; Detail = 'Pre-generated local asset not in staging; build it with scripts/New-EmergenCLocalAsset.ps1 -Apply.' })
+            $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'MissingLocal'; Action = 'skip'; Path = $targetPath; Detail = 'Pre-generated local asset not in staging; build it with scripts/New-SurvivalOnAStickLocalAsset.ps1 -Apply.' })
             continue
         }
         if ($expectedHash) {
-            $actualHash = Get-EmergenCFileSha256 -Path $targetPath
+            $actualHash = Get-SurvivalOnAStickFileSha256 -Path $targetPath
             if ($actualHash -eq $expectedHash) {
                 $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'Verified'; Action = 'skip'; Path = $targetPath; Detail = 'SHA-256 matches manifest.' })
             } else {
@@ -172,7 +172,7 @@ foreach ($item in $items) {
 
     if ($fileExists -and -not $Force.IsPresent) {
         if ($expectedHash) {
-            $actualHash = Get-EmergenCFileSha256 -Path $targetPath
+            $actualHash = Get-SurvivalOnAStickFileSha256 -Path $targetPath
             if ($actualHash -eq $expectedHash) {
                 $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'Verified'; Action = 'skip'; Path = $targetPath; Detail = 'SHA-256 matches manifest.' })
                 continue
@@ -203,12 +203,12 @@ foreach ($item in $items) {
         Invoke-WebRequest -Uri ([string]$item.url) -OutFile $partPath -UseBasicParsing -TimeoutSec 7200
         if ([string]$item.encoding -eq 'gzip') {
             $unpackedPath = "$partPath.unpacked"
-            Expand-EmergenCGzipFile -Source $partPath -Destination $unpackedPath
+            Expand-SurvivalOnAStickGzipFile -Source $partPath -Destination $unpackedPath
             Remove-Item -LiteralPath $partPath -Force
             Move-Item -LiteralPath $unpackedPath -Destination $partPath -Force
         }
         if ($expectedHash) {
-            $actualHash = Get-EmergenCFileSha256 -Path $partPath
+            $actualHash = Get-SurvivalOnAStickFileSha256 -Path $partPath
             if ($actualHash -ne $expectedHash) {
                 Remove-Item -LiteralPath $partPath -Force -ErrorAction SilentlyContinue
                 $results.Add([PSCustomObject]@{ Id = $item.id; Status = 'DownloadHashMismatch'; Action = 'failed'; Path = $targetPath; Detail = ("expected $expectedHash but got $actualHash") })

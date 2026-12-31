@@ -1,16 +1,16 @@
 <#
 .SYNOPSIS
-    Lists the EmergenC content the scripts cannot fetch or redistribute.
+    Lists the Survival on a Stick content the scripts cannot fetch or redistribute.
 
 .DESCRIPTION
     Read-only report for anyone building their own drive from this repository.
-    Combines the payload manifest with scripts/EmergenC.SuggestedContent.json and
+    Combines the payload manifest with scripts/SurvivalOnAStick.SuggestedContent.json and
     prints, per section:
 
       - Supplied by you    : manifest items with status 'operator-supplied' plus
                              content with no manifest item (ebooks) - why it is not
                              in the repository, suggested content and actions;
-      - Built locally      : manifest items with status 'local' (New-EmergenCLocalAsset.ps1);
+      - Built locally      : manifest items with status 'local' (New-SurvivalOnAStickLocalAsset.ps1);
       - Download could need a browser : items with status 'pinned-no-checksum' or pending;
       - Suggested additions: optional content and actions.
 
@@ -18,16 +18,16 @@
     information with links and the rebuild sequence.
 
 .PARAMETER ManifestPath
-    Payload manifest JSON. Defaults to scripts/EmergenC.PayloadManifest.json.
+    Payload manifest JSON. Defaults to scripts/SurvivalOnAStick.PayloadManifest.json.
 
 .PARAMETER SuggestedContentPath
-    Suggested content JSON. Defaults to scripts/EmergenC.SuggestedContent.json.
+    Suggested content JSON. Defaults to scripts/SurvivalOnAStick.SuggestedContent.json.
 
 .PARAMETER PassThru
     Return the report entries to the pipeline instead of text.
 
 .EXAMPLE
-    .\Get-EmergenCMissingContent.ps1
+    .\Get-SurvivalOnAStickMissingContent.ps1
 
 .NOTES
     Read-only. Writes nothing and touches no drive.
@@ -48,8 +48,8 @@ $ErrorActionPreference = 'Stop'
 
 $scriptRoot = $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
-if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'EmergenC.PayloadManifest.json' }
-if ([string]::IsNullOrWhiteSpace($SuggestedContentPath)) { $SuggestedContentPath = Join-Path $scriptRoot 'EmergenC.SuggestedContent.json' }
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'SurvivalOnAStick.PayloadManifest.json' }
+if ([string]::IsNullOrWhiteSpace($SuggestedContentPath)) { $SuggestedContentPath = Join-Path $scriptRoot 'SurvivalOnAStick.SuggestedContent.json' }
 
 $resolvedManifest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ManifestPath)
 $resolvedSuggested = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($SuggestedContentPath)
@@ -94,7 +94,7 @@ foreach ($item in $operatorItems) {
         Path      = (([string]$item.folder) + '/' + ([string]$item.fileName))
         Why       = [string]$item.notes
         Suggested = @()
-        Actions   = @('Add an entry for this item to scripts/EmergenC.SuggestedContent.json and docs/operator-supplied.md.')
+        Actions   = @('Add an entry for this item to scripts/SurvivalOnAStick.SuggestedContent.json and docs/operator-supplied.md.')
     })
 }
 
@@ -106,7 +106,7 @@ foreach ($item in $localItems) {
         Path      = (([string]$item.folder) + '/' + ([string]$item.fileName))
         Why       = 'Status local - not downloaded as-is and never committed; built from the staged downloads.'
         Suggested = @()
-        Actions   = @('.\scripts\New-EmergenCLocalAsset.ps1 -ItemId ' + [string]$item.id + ' -Apply')
+        Actions   = @('.\scripts\New-SurvivalOnAStickLocalAsset.ps1 -ItemId ' + [string]$item.id + ' -Apply')
     })
 }
 
@@ -137,7 +137,7 @@ foreach ($entry in @($suggested.optional)) {
     })
 }
 
-function Write-EmergenCReportSection {
+function Write-SurvivalOnAStickReportSection {
     param(
         [Parameter(Mandatory)][string]$Heading,
         [Parameter(Mandatory)][string]$Kind
@@ -162,12 +162,12 @@ function Write-EmergenCReportSection {
 }
 
 if (-not $PassThru.IsPresent) {
-    Write-Output 'EmergenC - content the scripts cannot fetch or redistribute'
+    Write-Output 'Survival on a Stick - content the scripts cannot fetch or redistribute'
     Write-Output ''
-    Write-EmergenCReportSection -Heading 'Supplied by you (cannot be redistributed)' -Kind 'Supplied'
-    Write-EmergenCReportSection -Heading 'Built locally by the scripts (status: local)' -Kind 'Local'
-    Write-EmergenCReportSection -Heading 'Download with no recorded checksum (a browser may be needed)' -Kind 'ManualDownload'
-    Write-EmergenCReportSection -Heading 'Suggested optional content and actions' -Kind 'Optional'
+    Write-SurvivalOnAStickReportSection -Heading 'Supplied by you (cannot be redistributed)' -Kind 'Supplied'
+    Write-SurvivalOnAStickReportSection -Heading 'Built locally by the scripts (status: local)' -Kind 'Local'
+    Write-SurvivalOnAStickReportSection -Heading 'Download with no recorded checksum (a browser may be needed)' -Kind 'ManualDownload'
+    Write-SurvivalOnAStickReportSection -Heading 'Suggested optional content and actions' -Kind 'Optional'
     Write-Output 'See docs/operator-supplied.md for links, context and the rebuild sequence.'
 }
 

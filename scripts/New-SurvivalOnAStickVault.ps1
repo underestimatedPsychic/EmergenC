@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    EmergenC Stage 9 helper - create the VeraCrypt vault container and back up its volume headers.
+    Survival on a Stick Stage 9 helper - create the VeraCrypt vault container and back up its volume headers.
 
 .DESCRIPTION
-    Creates <drive>:\Vault\EmergenC-Vault.hc with VeraCrypt Format, then copies the two
+    Creates <drive>:\Vault\SurvivalOnAStick-Vault.hc with VeraCrypt Format, then copies the two
     64 KB header areas (primary at offset 0, embedded backup at the end of the container)
     into a dated folder with a README recording the geometry.
 
@@ -20,13 +20,13 @@
     'VeraCrypt Format-x64.exe'.
 
 .PARAMETER DriveLetter
-    Drive letter of the mounted EmergenC exFAT volume, for example 'D' or 'D:'.
+    Drive letter of the mounted Survival on a Stick exFAT volume, for example 'D' or 'D:'.
 
 .PARAMETER ContainerPath
     Full path to the container, overriding -DriveLetter + -FileName.
 
 .PARAMETER FileName
-    Container file name inside <drive>:\Vault. Default EmergenC-Vault.hc.
+    Container file name inside <drive>:\Vault. Default SurvivalOnAStick-Vault.hc.
 
 .PARAMETER Size
     Container size: 15, 15G, 15000M or 25000000000B (a bare number is GB). Omitted ->
@@ -50,10 +50,10 @@
     Return a result object to the pipeline.
 
 .EXAMPLE
-    pwsh -File .\scripts\New-EmergenCVault.ps1 -DriveLetter D -DryRun
+    pwsh -File .\scripts\New-SurvivalOnAStickVault.ps1 -DriveLetter D -DryRun
 
 .EXAMPLE
-    pwsh -File .\scripts\New-EmergenCVault.ps1 -DriveLetter D -FormatExe C:\veracrypt\VeraCrypt\VeraCrypt Format-x64.exe
+    pwsh -File .\scripts\New-SurvivalOnAStickVault.ps1 -DriveLetter D -FormatExe C:\veracrypt\VeraCrypt\VeraCrypt Format-x64.exe
 
 .NOTES
     Writes the container and the header-backup folder only. Safety contract: docs/safety.md.
@@ -67,7 +67,7 @@ param(
     [string]$ContainerPath,
 
     [Parameter()]
-    [string]$FileName = 'EmergenC-Vault.hc',
+    [string]$FileName = 'SurvivalOnAStick-Vault.hc',
 
     [Parameter()]
     [string]$Size,
@@ -91,7 +91,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if (-not $ContainerPath) {
-    if (-not $DriveLetter) { throw 'Give -DriveLetter (the mounted EmergenC volume) or -ContainerPath.' }
+    if (-not $DriveLetter) { throw 'Give -DriveLetter (the mounted Survival on a Stick volume) or -ContainerPath.' }
     $letter = $DriveLetter.Trim().TrimEnd(':').ToUpperInvariant()
     if ($letter -notmatch '^[A-Z]$') { throw "Drive letter must be one letter (got '$DriveLetter')." }
     $ContainerPath = "${letter}:\Vault\$FileName"
@@ -232,8 +232,8 @@ $stopwatch = [Diagnostics.Stopwatch]::StartNew()
 # split into extra arguments, VeraCrypt raises a dialog, and when that dialog is
 # dismissed it exits 0 having created nothing.
 $argString = ('/create "{0}" /size {1} /password "{2}" /hash sha512 /encryption AES /filesystem NTFS /silent /force' -f $containerFull, $sizeLabel, $secret)
-$fmtOut = Join-Path $env:TEMP 'emergenc-vault-format-out.txt'
-$fmtErr = Join-Path $env:TEMP 'emergenc-vault-format-err.txt'
+$fmtOut = Join-Path $env:TEMP 'survival-on-a-stick-vault-format-out.txt'
+$fmtErr = Join-Path $env:TEMP 'survival-on-a-stick-vault-format-err.txt'
 Remove-Item -LiteralPath $fmtOut, $fmtErr -ErrorAction SilentlyContinue
 $format = Start-Process -FilePath $FormatExe -ArgumentList $argString -PassThru -Wait -NoNewWindow -RedirectStandardOutput $fmtOut -RedirectStandardError $fmtErr
 $stopwatch.Stop()
@@ -256,7 +256,7 @@ if ($item.Length -lt ($sizeBytes * 0.9)) {
 Write-Output ''
 Write-Output 'Backing up the two 64 KB header areas...'
 $stamp = Get-Date -Format 'yyyy-MM-dd-HHmm'
-$backupDir = Join-Path $HeaderBackupFolder ("EmergenC-Vault-header-$stamp")
+$backupDir = Join-Path $HeaderBackupFolder ("SurvivalOnAStick-Vault-header-$stamp")
 New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
 $headerBytes = 65536
 $stream = [IO.File]::OpenRead($containerFull)
@@ -267,12 +267,12 @@ try {
     $tailBytes = New-Object byte[] $headerBytes
     [void]$stream.Read($tailBytes, 0, $headerBytes)
 } finally { $stream.Close() }
-$primaryPath = Join-Path $backupDir 'EmergenC-Vault-primary-header.bin'
-$tailPath = Join-Path $backupDir 'EmergenC-Vault-tail-header.bin'
+$primaryPath = Join-Path $backupDir 'SurvivalOnAStick-Vault-primary-header.bin'
+$tailPath = Join-Path $backupDir 'SurvivalOnAStick-Vault-tail-header.bin'
 [IO.File]::WriteAllBytes($primaryPath, $primaryBytes)
 [IO.File]::WriteAllBytes($tailPath, $tailBytes)
 Set-Content -LiteralPath (Join-Path $backupDir 'README.txt') -Value @(
-    'EmergenC VeraCrypt volume header backup'
+    'Survival on a Stick VeraCrypt volume header backup'
     "Container : $containerFull  ($($item.Length) bytes)"
     "Created   : $(Get-Date -Format o)"
     "Size      : $sizeLabel  ($sizeGb GB, $sizeBytes bytes) - the geometry these headers describe"
@@ -282,7 +282,7 @@ Set-Content -LiteralPath (Join-Path $backupDir 'README.txt') -Value @(
     ''
     'These files are NOT secret by themselves - they are useless without the passphrase -'
     'but they are the only way to recover the vault if the header is overwritten.'
-    'Copy them to a DIFFERENT physical device than the EmergenC drive (small USB stick,'
+    'Copy them to a DIFFERENT physical device than the Survival on a Stick drive (small USB stick,'
     'encrypted cloud folder). Paper printing is not practical: 64 KB of binary.'
     ''
     'Restore (only on a damaged container, never to edit a healthy one):'
@@ -303,11 +303,11 @@ Write-Output ("  {0}  ({1} bytes, sha256 {2})" -f $tailPath, $headerBytes, $tail
 
 Write-Output ''
 Write-Output 'Next:'
-Write-Output ("  1. Copy {0} to a DIFFERENT device than the EmergenC drive." -f $backupDir)
+Write-Output ("  1. Copy {0} to a DIFFERENT device than the Survival on a Stick drive." -f $backupDir)
 Write-Output '     (paper cannot carry 64 KB of binary; paper is for the passphrase only)'
 Write-Output '  2. Write the passphrase down somewhere safe, off the drive.'
-Write-Output '  3. Mount it elevated, copy documents with Copy-EmergenCDocuments.ps1 -Apply, then'
-Write-Output '     unmount it again; check it with Test-EmergenCVault.ps1.'
+Write-Output '  3. Mount it elevated, copy documents with Copy-SurvivalOnAStickDocuments.ps1 -Apply, then'
+Write-Output '     unmount it again; check it with Test-SurvivalOnAStickVault.ps1.'
 Write-Output '  4. The container is left unmounted - the default state.'
 
 if ($PassThru.IsPresent) {

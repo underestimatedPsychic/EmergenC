@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EmergenC Books — your own ebook collections</title>
+  <title>Survival on a Stick Books — your own ebook collections</title>
   <style>
     :root { color-scheme: light; }
     body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
@@ -45,8 +45,8 @@
   <h2>Adding or removing books</h2>
   <ol>
     <li>Drop or delete files under <code>/Docs/Books/&lt;collection&gt;/</code>.</li>
-    <li>Regenerate the integrity manifest so the drive still verifies: <code>scripts\New-EmergenCManifest.ps1 -Root &lt;drive&gt;:\</code>, then <code>scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter &lt;drive&gt;</code>.</li>
-    <li>These files are not listed one by one in <code>scripts\EmergenCPayloadManifest.json</code> &mdash; they are operator-supplied, and <code>MANIFEST.sha256</code> at the drive root is the record of them.</li>
+    <li>Regenerate the integrity manifest so the drive still verifies: <code>scripts\New-SurvivalOnAStickManifest.ps1 -Root &lt;drive&gt;:\</code>, then <code>scripts\Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter &lt;drive&gt;</code>.</li>
+    <li>These files are not listed one by one in <code>scripts\SurvivalOnAStickPayloadManifest.json</code> &mdash; they are operator-supplied, and <code>MANIFEST.sha256</code> at the drive root is the record of them.</li>
   </ol>
 
   <h2>Other reading on this drive</h2>

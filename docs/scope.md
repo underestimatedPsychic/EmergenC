@@ -1,4 +1,4 @@
-# EmergenC Scope
+# Survival on a Stick Scope
 
 ## Purpose
 
@@ -15,8 +15,8 @@ Build a bootable, offline emergency drive that works on both a well-specified Wi
 
 | Decision | Choice |
 |---|---|
-| Repository | `EmergenC` at `C:\projects\EmergenC`, GitHub `underestimatedPsychic/EmergenC` |
-| Visibility | **Public** — `underestimatedPsychic/EmergenC` |
+| Repository | `survival-on-a-stick` on disk at `C:\projects\EmergenC`, GitHub `underestimatedPsychic/survival-on-a-stick` (renamed from `EmergenC` on 2026-12-31) |
+| Visibility | **Public** — `underestimatedPsychic/survival-on-a-stick` |
 | Original repo license | CC0 1.0 Universal — no attribution or usage requirement |
 | Final media | 1 TB USB 3.2 external SSD (≈931 GiB usable) |
 | Headroom | One 15–20% unallocated/free pool |

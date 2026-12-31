@@ -6,15 +6,15 @@
     Runs entirely inside the Pester TestDrive; never touches real drives.
 
     Run with:
-        Invoke-Pester -Path .\scripts\tests\EmergenC.PayloadTools.Tests.ps1
+        Invoke-Pester -Path .\scripts\tests\SurvivalOnAStick.PayloadTools.Tests.ps1
 #>
 
 BeforeAll {
     $script:ScriptsDir = Split-Path -Parent $PSScriptRoot
-    $script:ManifestPath = Join-Path $script:ScriptsDir 'EmergenC.PayloadManifest.json'
+    $script:ManifestPath = Join-Path $script:ScriptsDir 'SurvivalOnAStick.PayloadManifest.json'
 }
 
-Describe 'EmergenC.PayloadManifest.json' {
+Describe 'SurvivalOnAStick.PayloadManifest.json' {
     BeforeAll {
         $script:Manifest = Get-Content -LiteralPath $script:ManifestPath -Raw | ConvertFrom-Json
     }
@@ -134,14 +134,14 @@ Describe 'EmergenC.PayloadManifest.json' {
     }
 }
 
-Describe 'New-EmergenCManifest.ps1' {
+Describe 'New-SurvivalOnAStickManifest.ps1' {
     It 'hashes all files under the root and writes MANIFEST.sha256' {
         $root = Join-Path $TestDrive 'manifest-root'
         New-Item -ItemType Directory -Path (Join-Path $root 'sub') -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $root 'a.txt') -Value 'alpha' -Encoding UTF8
         Set-Content -LiteralPath (Join-Path $root 'sub\b.txt') -Value 'beta' -Encoding UTF8
 
-        & (Join-Path $script:ScriptsDir 'New-EmergenCManifest.ps1') -Root $root | Out-Null
+        & (Join-Path $script:ScriptsDir 'New-SurvivalOnAStickManifest.ps1') -Root $root | Out-Null
 
         $manifestFile = Join-Path $root 'MANIFEST.sha256'
         Test-Path -LiteralPath $manifestFile | Should -BeTrue
@@ -161,7 +161,7 @@ Describe 'New-EmergenCManifest.ps1' {
             New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
         }
         Set-Content -LiteralPath (Join-Path $root 'Kiwix\keep.txt') -Value 'payload' -Encoding UTF8
-        Set-Content -LiteralPath (Join-Path $root 'Vault\EmergenC-Vault.hc') -Value 'container' -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $root 'Vault\SurvivalOnAStick-Vault.hc') -Value 'container' -Encoding UTF8
         Set-Content -LiteralPath (Join-Path $root 'Dev\Reference\rag\ask_docs.py') -Value 'code' -Encoding UTF8
         Set-Content -LiteralPath (Join-Path $root 'Dev\Reference\rag\docs-index.sqlite') -Value 'index' -Encoding UTF8
         Set-Content -LiteralPath (Join-Path $root 'Dev\Reference\rag\docs-index.lock') -Value '' -Encoding UTF8
@@ -171,7 +171,7 @@ Describe 'New-EmergenCManifest.ps1' {
         Set-Content -LiteralPath (Join-Path $root 'Apps\sumatrapdfcache\page.png') -Value 'png' -Encoding UTF8
         Set-Content -LiteralPath (Join-Path $root 'Apps\SumatraPDF-settings.txt') -Value 'settings' -Encoding UTF8
 
-        & (Join-Path $script:ScriptsDir 'New-EmergenCManifest.ps1') -Root $root | Out-Null
+        & (Join-Path $script:ScriptsDir 'New-SurvivalOnAStickManifest.ps1') -Root $root | Out-Null
 
         $manifestFile = Join-Path $root 'MANIFEST.sha256'
         $lines = @(Get-Content -LiteralPath $manifestFile | Where-Object { $_.Trim() -ne '' })
@@ -184,7 +184,7 @@ Describe 'New-EmergenCManifest.ps1' {
         $scope | Should -Match 'docs-index\.\*'
         $scope | Should -Match '8 files skipped by the exclude patterns'
 
-        & (Join-Path $script:ScriptsDir 'New-EmergenCManifest.ps1') -Root $root -Full | Out-Null
+        & (Join-Path $script:ScriptsDir 'New-SurvivalOnAStickManifest.ps1') -Root $root -Full | Out-Null
 
         $fullLines = @(Get-Content -LiteralPath $manifestFile | Where-Object { $_.Trim() -ne '' })
         $fullLines.Count | Should -Be 10
@@ -195,7 +195,7 @@ Describe 'New-EmergenCManifest.ps1' {
     }
 }
 
-Describe 'Copy-EmergenCDocuments.ps1' {
+Describe 'Copy-SurvivalOnAStickDocuments.ps1' {
     It 'does not copy on dry run and copies with -Apply' {
         $sourceFolder = Join-Path $TestDrive 'Docs'
         $destination = Join-Path $TestDrive 'dest'
@@ -204,11 +204,11 @@ Describe 'Copy-EmergenCDocuments.ps1' {
         Set-Content -LiteralPath (Join-Path $sourceFolder 'IDs\id.txt') -Value 'id-doc' -Encoding UTF8
         Set-Content -LiteralPath (Join-Path $sourceFolder 'note.txt') -Value 'note' -Encoding UTF8
 
-        $dryRunOutput = & (Join-Path $script:ScriptsDir 'Copy-EmergenCDocuments.ps1') -Source $sourceFolder -Destination $destination
+        $dryRunOutput = & (Join-Path $script:ScriptsDir 'Copy-SurvivalOnAStickDocuments.ps1') -Source $sourceFolder -Destination $destination
         ($dryRunOutput -join "`n") | Should -Match 'Planned files: 2'
         Test-Path -LiteralPath (Join-Path $destination 'Docs') | Should -BeFalse
 
-        & (Join-Path $script:ScriptsDir 'Copy-EmergenCDocuments.ps1') -Source $sourceFolder -Destination $destination -Apply | Out-Null
+        & (Join-Path $script:ScriptsDir 'Copy-SurvivalOnAStickDocuments.ps1') -Source $sourceFolder -Destination $destination -Apply | Out-Null
 
         Test-Path -LiteralPath (Join-Path $destination 'Docs\IDs\id.txt') | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $destination 'Docs\note.txt') | Should -BeTrue
@@ -218,16 +218,16 @@ Describe 'Copy-EmergenCDocuments.ps1' {
     }
 }
 
-Describe 'New-EmergenCVault.ps1' {
+Describe 'New-SurvivalOnAStickVault.ps1' {
     BeforeAll {
-        $script:VaultScript = Join-Path $script:ScriptsDir 'New-EmergenCVault.ps1'
+        $script:VaultScript = Join-Path $script:ScriptsDir 'New-SurvivalOnAStickVault.ps1'
         $script:FormatStub = Join-Path $TestDrive 'VeraCrypt Format-x64.exe'
         if (-not (Test-Path -LiteralPath $script:FormatStub)) {
             Set-Content -LiteralPath $script:FormatStub -Value 'stub' -Encoding ASCII
         }
         $script:VaultPlanRoot = Join-Path $TestDrive 'vault-plan'
         New-Item -ItemType Directory -Path (Join-Path $script:VaultPlanRoot 'Vault') -Force | Out-Null
-        $script:VaultPlanPath = Join-Path $script:VaultPlanRoot 'Vault\EmergenC-Vault.hc'
+        $script:VaultPlanPath = Join-Path $script:VaultPlanRoot 'Vault\SurvivalOnAStick-Vault.hc'
         $script:VaultHeaderFolder = Join-Path $TestDrive 'vault-headers'
     }
 
@@ -264,9 +264,9 @@ Describe 'New-EmergenCVault.ps1' {
     }
 }
 
-Describe 'Test-EmergenCVault.ps1' {
+Describe 'Test-SurvivalOnAStickVault.ps1' {
     BeforeAll {
-        $script:VaultCheckScript = Join-Path $script:ScriptsDir 'Test-EmergenCVault.ps1'
+        $script:VaultCheckScript = Join-Path $script:ScriptsDir 'Test-SurvivalOnAStickVault.ps1'
     }
 
     It 'throws when the container does not exist' {
@@ -288,7 +288,7 @@ Describe 'Test-EmergenCVault.ps1' {
         New-Item -ItemType Directory -Path (Join-Path $docs 'IDs') -Force | Out-Null
         New-Item -ItemType Directory -Path $mounted -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $docs 'IDs\id.txt') -Value 'id-document' -Encoding UTF8
-        & (Join-Path $script:ScriptsDir 'Copy-EmergenCDocuments.ps1') -Source $docs -Destination $mounted -Apply | Out-Null
+        & (Join-Path $script:ScriptsDir 'Copy-SurvivalOnAStickDocuments.ps1') -Source $docs -Destination $mounted -Apply | Out-Null
 
         $output = & $script:VaultCheckScript -MountedRoot $mounted
         ($output -join "`n") | Should -Match 'Vault check: Pass'
@@ -319,7 +319,7 @@ Describe 'Recovery vault launchers (content/Recovery)' {
     It 'plans a mount with -DryRun without touching VeraCrypt' {
         $vaultDir = Join-Path $TestDrive 'vault-dryrun'
         New-Item -ItemType Directory -Path $vaultDir -Force | Out-Null
-        $container = Join-Path $vaultDir 'EmergenC-Vault.hc'
+        $container = Join-Path $vaultDir 'SurvivalOnAStick-Vault.hc'
         Set-Content -LiteralPath $container -Value 'container' -Encoding ASCII
         $stub = Join-Path $TestDrive 'VeraCrypt-x64.exe'
         Set-Content -LiteralPath $stub -Value 'stub' -Encoding ASCII
@@ -336,7 +336,7 @@ Describe 'Recovery vault launchers (content/Recovery)' {
         { & $script:MountScript -ContainerPath $missing -DryRun } | Should -Throw '*Vault container not found*'
 
         $vaultDir = Join-Path $TestDrive 'vault-dryrun'
-        $container = Join-Path $vaultDir 'EmergenC-Vault.hc'
+        $container = Join-Path $vaultDir 'SurvivalOnAStick-Vault.hc'
         { & $script:MountScript -ContainerPath $container -VeraCryptExe (Join-Path $TestDrive 'nope.exe') -DryRun } | Should -Throw '*VeraCrypt not found at -VeraCryptExe*'
     }
 
@@ -348,17 +348,17 @@ Describe 'Recovery vault launchers (content/Recovery)' {
 
     It 'documents how to restore the volume header' {
         $doc = Get-Content -LiteralPath (Join-Path $script:RecoveryDir 'Volume-Header-Restore.md') -Raw
-        $doc | Should -Match 'EmergenC-Vault-primary-header\.bin'
-        $doc | Should -Match 'EmergenC-Vault-tail-header\.bin'
+        $doc | Should -Match 'SurvivalOnAStick-Vault-primary-header\.bin'
+        $doc | Should -Match 'SurvivalOnAStick-Vault-tail-header\.bin'
         $doc | Should -Match '/m bk'
         $doc | Should -Match 'Seek\(-'
     }
 }
 
-Describe 'Get-EmergenCPayload.ps1 (plan mode)' {
+Describe 'Get-SurvivalOnAStickPayload.ps1 (plan mode)' {
     It 'reports a plan without downloading or creating the staging folder' {
         $staging = Join-Path $TestDrive 'staging'
-        $output = & (Join-Path $script:ScriptsDir 'Get-EmergenCPayload.ps1') -Destination $staging
+        $output = & (Join-Path $script:ScriptsDir 'Get-SurvivalOnAStickPayload.ps1') -Destination $staging
         ($output -join "`n") | Should -Match 'WouldDownload'
         ($output -join "`n") | Should -Match 'WouldStageRepo'
         ($output -join "`n") | Should -Match 'MissingLocal'
@@ -367,7 +367,7 @@ Describe 'Get-EmergenCPayload.ps1 (plan mode)' {
 
     It 'stages repo content into the destination without network access' {
         $staging = Join-Path $TestDrive 'staging-repo'
-        & (Join-Path $script:ScriptsDir 'Get-EmergenCPayload.ps1') -Destination $staging -ItemId docs-first-aid-cards -Download | Out-Null
+        & (Join-Path $script:ScriptsDir 'Get-SurvivalOnAStickPayload.ps1') -Destination $staging -ItemId docs-first-aid-cards -Download | Out-Null
         $stagedFile = Join-Path $staging 'Docs\FirstAidCards.html'
         Test-Path -LiteralPath $stagedFile | Should -BeTrue
         $sourceHash = (Get-FileHash -LiteralPath (Join-Path (Split-Path -Parent $script:ScriptsDir) 'content\Docs\FirstAidCards.html') -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -375,18 +375,18 @@ Describe 'Get-EmergenCPayload.ps1 (plan mode)' {
     }
 }
 
-Describe 'New-EmergenCMap.ps1 (plan mode)' {
+Describe 'New-SurvivalOnAStickMap.ps1 (plan mode)' {
     It 'prints a plan and creates no map file without -Apply' {
         $exe = Join-Path $TestDrive 'pmtiles.exe'
         Set-Content -LiteralPath $exe -Value 'stub' -Encoding UTF8
         $outDir = Join-Path $TestDrive 'maps-out'
-        $output = & (Join-Path $script:ScriptsDir 'New-EmergenCMap.ps1') -PmtilesExe $exe -OutputDirectory $outDir -Name demo -MaxZoom 6
+        $output = & (Join-Path $script:ScriptsDir 'New-SurvivalOnAStickMap.ps1') -PmtilesExe $exe -OutputDirectory $outDir -Name demo -MaxZoom 6
         ($output -join "`n") | Should -Match 'Dry run only'
         Test-Path -LiteralPath (Join-Path $outDir 'demo.pmtiles') | Should -BeFalse
     }
 }
 
-Describe 'Update-EmergenCAll.ps1' {
+Describe 'Update-SurvivalOnAStickAll.ps1' {
     BeforeEach {
         $script:updManifest = Join-Path $TestDrive 'update-manifest.json'
         $script:updCache = Join-Path $TestDrive 'update-cache'
@@ -429,7 +429,7 @@ Describe 'Update-EmergenCAll.ps1' {
             }
             return [PSCustomObject]@{ Content = 'latest demo 2.0.0'; StatusCode = 200 }
         }
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:updManifest -CacheDirectory $script:updCache -StagingDirectory $script:updStaging -CheckOnly
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickAll.ps1') -ManifestPath $script:updManifest -CacheDirectory $script:updCache -StagingDirectory $script:updStaging -CheckOnly
         $text = $output -join "`n"
         $text | Should -Match 'demo-app\s+1\.0\.0 -> 2\.0\.0'
         $text | Should -Match 'Up to date: 1'
@@ -449,7 +449,7 @@ Describe 'Update-EmergenCAll.ps1' {
             }
             return [PSCustomObject]@{ Content = 'latest demo 2.0.0'; StatusCode = 200 }
         }
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:updManifest -CacheDirectory $script:updCache -StagingDirectory $script:updStaging -Select 'demo-app'
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickAll.ps1') -ManifestPath $script:updManifest -CacheDirectory $script:updCache -StagingDirectory $script:updStaging -Select 'demo-app'
         ($output -join "`n") | Should -Match 'demo-app\s+Updated'
         $updated = Get-Content -LiteralPath $script:updManifest -Raw | ConvertFrom-Json
         $item = $updated.items | Where-Object { $_.id -eq 'demo-app' }
@@ -473,18 +473,18 @@ Describe 'Update-EmergenCAll.ps1' {
             }
             return [PSCustomObject]@{ Content = 'latest demo 2.0.0'; StatusCode = 200 }
         }
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:updManifest -CacheDirectory $script:updCache -StagingDirectory $script:updStaging -Select 'not-a-real-id'
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickAll.ps1') -ManifestPath $script:updManifest -CacheDirectory $script:updCache -StagingDirectory $script:updStaging -Select 'not-a-real-id'
         $LASTEXITCODE | Should -Be 2
         ($output -join "`n") | Should -Match 'Selection error'
         Test-Path -LiteralPath $script:updStaging | Should -BeFalse
     }
 }
 
-Describe 'Update-EmergenCPortableTools.ps1' {
+Describe 'Update-SurvivalOnAStickPortableTools.ps1' {
     It 'reports pinned /Apps items in plan mode without writing' {
         $cache = Join-Path $TestDrive 'tools-cache'
         $destination = Join-Path $TestDrive 'apps-dest'
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -CacheDirectory $cache -Destination $destination
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickPortableTools.ps1') -CacheDirectory $cache -Destination $destination
         ($output -join "`n") | Should -Match 'keepassxc-windows\s+WouldDownload'
         Test-Path -LiteralPath $cache | Should -BeFalse
         Test-Path -LiteralPath $destination | Should -BeFalse
@@ -501,7 +501,7 @@ Describe 'Update-EmergenCPortableTools.ps1' {
             )
         } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination
         ($output -join "`n") | Should -Match 'pending-app\s+PendingPin'
         Test-Path -LiteralPath $cache | Should -BeFalse
         Test-Path -LiteralPath $destination | Should -BeFalse
@@ -531,7 +531,7 @@ Describe 'Update-EmergenCPortableTools.ps1' {
             )
         } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
         ($output -join "`n") | Should -Match 'demo-zip\s+Extracted'
         Test-Path -LiteralPath (Join-Path $destination 'Demo\app\hello.txt') | Should -BeTrue
         $toolsManifest = Get-Content -LiteralPath (Join-Path $destination 'tools-manifest.json') -Raw | ConvertFrom-Json
@@ -560,7 +560,7 @@ Describe 'Update-EmergenCPortableTools.ps1' {
             )
         } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
         ($output -join "`n") | Should -Match 'demo-copy\s+Extracted'
         $copiedPath = Join-Path $destination 'DemoTool\demo-tool.exe'
         Test-Path -LiteralPath $copiedPath | Should -BeTrue
@@ -592,7 +592,7 @@ Describe 'Update-EmergenCPortableTools.ps1' {
             )
         } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
         ($output -join "`n") | Should -Match 'demo-wrapper\s+Extracted'
         $wrapperPath = Join-Path $destination 'WrapperDemo\WrapperDemo.cmd'
         Test-Path -LiteralPath $wrapperPath | Should -BeTrue
@@ -623,14 +623,14 @@ Describe 'Update-EmergenCPortableTools.ps1' {
             )
         } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Apply
         ($output -join "`n") | Should -Match 'demo-bad\s+NoSource'
         Test-Path -LiteralPath (Join-Path $destination 'Bad') | Should -BeFalse
     }
 }
 
 
-Describe 'Get-EmergenCPayload.ps1 gzip-encoded items' {
+Describe 'Get-SurvivalOnAStickPayload.ps1 gzip-encoded items' {
     It 'decompresses before verifying SHA-256 and saves the decoded file' {
         $staging = Join-Path $TestDrive 'gzip-staging'
         $manifestPath = Join-Path $TestDrive 'gzip-manifest.json'
@@ -668,7 +668,7 @@ Describe 'Get-EmergenCPayload.ps1 gzip-encoded items' {
             }
         }
 
-        $output = & (Join-Path $script:ScriptsDir 'Get-EmergenCPayload.ps1') -ManifestPath $manifestPath -Destination $staging -ItemId 'demo-gzip' -Download
+        $output = & (Join-Path $script:ScriptsDir 'Get-SurvivalOnAStickPayload.ps1') -ManifestPath $manifestPath -Destination $staging -ItemId 'demo-gzip' -Download
         ($output -join "`n") | Should -Match 'demo-gzip\s+Downloaded'
         $staged = Join-Path $staging 'Dev\Extensions\demo.vsix'
         Test-Path -LiteralPath $staged | Should -BeTrue
@@ -676,11 +676,11 @@ Describe 'Get-EmergenCPayload.ps1 gzip-encoded items' {
     }
 }
 
-Describe 'Update-EmergenCPortableTools.ps1 -Folder Dev' {
+Describe 'Update-SurvivalOnAStickPortableTools.ps1 -Folder Dev' {
     It 'reports Dev tool items in plan mode and leaves /Apps out' {
         $cache = Join-Path $TestDrive 'dev-plan-cache'
         $destination = Join-Path $TestDrive 'dev-plan-dest'
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -CacheDirectory $cache -Destination $destination -Folder Dev
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickPortableTools.ps1') -CacheDirectory $cache -Destination $destination -Folder Dev
         $text = $output -join "`n"
         $text | Should -Match 'dev-vscode\s+WouldDownload'
         $text | Should -Match 'dev-ref-tldr\s+WouldDownload'
@@ -718,7 +718,7 @@ Describe 'Update-EmergenCPortableTools.ps1 -Folder Dev' {
             )
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Folder Dev -Apply
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Folder Dev -Apply
         ($output -join "`n") | Should -Match 'dev-ref-doc\s+Extracted'
         Test-Path -LiteralPath (Join-Path $destination 'Reference\Python-Doc\library\os.rst') | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $destination 'Reference\Python-Doc\library\logo.png') | Should -BeFalse
@@ -755,7 +755,7 @@ Describe 'Update-EmergenCPortableTools.ps1 -Folder Dev' {
             )
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Folder Dev -Apply
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Folder Dev -Apply
         ($output -join "`n") | Should -Match 'dev-vscode-demo\s+Extracted'
         Test-Path -LiteralPath (Join-Path $destination 'VSCode\Code.exe') | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $destination 'VSCode\abc12345\resources\app\out\cli.js') | Should -BeTrue
@@ -786,14 +786,14 @@ Describe 'Update-EmergenCPortableTools.ps1 -Folder Dev' {
         $manifestPath = Join-Path $TestDrive 'docset-manifest.json'
         [PSCustomObject]@{ schemaVersion = 1; items = $items } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Folder Dev -Apply
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickPortableTools.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -Destination $destination -Folder Dev -Apply
         ($output -join "`n") | Should -Match 'dev-docset-alpha\s+Extracted'
         Test-Path -LiteralPath (Join-Path $destination 'Zeal\docsets\Alpha.docset\Contents\Info.plist') | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $destination 'Zeal\docsets\Beta.docset\Contents\Info.plist') | Should -BeTrue
     }
 }
 
-Describe 'Update-EmergenCAll.ps1 dev update sources' {
+Describe 'Update-SurvivalOnAStickAll.ps1 dev update sources' {
     BeforeEach {
         $script:devUpdManifest = Join-Path $TestDrive 'dev-update-manifest.json'
         $script:devUpdCache = Join-Path $TestDrive 'dev-update-cache'
@@ -847,7 +847,7 @@ Describe 'Update-EmergenCAll.ps1 dev update sources' {
             }
             throw "unexpected REST call: $Uri"
         }
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:devUpdManifest -CacheDirectory $script:devUpdCache -StagingDirectory $script:devUpdStaging -CheckOnly
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickAll.ps1') -ManifestPath $script:devUpdManifest -CacheDirectory $script:devUpdCache -StagingDirectory $script:devUpdStaging -CheckOnly
         $text = $output -join "`n"
         $text | Should -Match 'demo-vsix\s+1\.0\.0 -> 2\.0\.0'
         $text | Should -Match 'Marketplace pub\.demo'
@@ -887,7 +887,7 @@ Describe 'Update-EmergenCAll.ps1 dev update sources' {
             [System.IO.File]::WriteAllBytes($OutFile, $stream.ToArray())
             $stream.Dispose()
         }
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:devUpdManifest -CacheDirectory $script:devUpdCache -StagingDirectory $script:devUpdStaging -Select 'demo-vsix'
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickAll.ps1') -ManifestPath $script:devUpdManifest -CacheDirectory $script:devUpdCache -StagingDirectory $script:devUpdStaging -Select 'demo-vsix'
         ($output -join "`n") | Should -Match 'demo-vsix\s+Updated'
         $updated = Get-Content -LiteralPath $script:devUpdManifest -Raw | ConvertFrom-Json
         $item = $updated.items | Where-Object { $_.id -eq 'demo-vsix' }
@@ -916,7 +916,7 @@ Describe 'Update-EmergenCAll.ps1 dev update sources' {
             if (-not $OutFile) { throw "unexpected body request: $Uri" }
             [System.IO.File]::WriteAllBytes($OutFile, [System.Text.Encoding]::UTF8.GetBytes('docs tarball 2026-12-20'))
         }
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $script:devUpdManifest -CacheDirectory $script:devUpdCache -StagingDirectory $script:devUpdStaging -Select 'demo-docs'
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickAll.ps1') -ManifestPath $script:devUpdManifest -CacheDirectory $script:devUpdCache -StagingDirectory $script:devUpdStaging -Select 'demo-docs'
         ($output -join "`n") | Should -Match 'demo-docs\s+Updated'
         $updated = Get-Content -LiteralPath $script:devUpdManifest -Raw | ConvertFrom-Json
         $item = $updated.items | Where-Object { $_.id -eq 'demo-docs' }
@@ -966,7 +966,7 @@ Describe 'Printing slice manifest rules' {
     }
 }
 
-Describe 'Update-EmergenCAll.ps1 tag-archive update source' {
+Describe 'Update-SurvivalOnAStickAll.ps1 tag-archive update source' {
     It 'checks a GitHub release tag that has no release assets' {
         $manifestPath = Join-Path $TestDrive 'tagarchive-manifest.json'
         $cache = Join-Path $TestDrive 'tagarchive-cache'
@@ -991,7 +991,7 @@ Describe 'Update-EmergenCAll.ps1 tag-archive update source' {
             [PSCustomObject]@{ tag_name = 'v1.1.0'; assets = @() }
         }
 
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -StagingDirectory $staging -CheckOnly
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickAll.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -StagingDirectory $staging -CheckOnly
         $text = $output -join "`n"
         $text | Should -Match 'demo-lib\s+1\.0\.0 -> 1\.1\.0'
         $text | Should -Match 'GitHub org/lib tag v1\.1\.0 \(source archive\)'
@@ -1029,7 +1029,7 @@ Describe 'Update-EmergenCAll.ps1 tag-archive update source' {
             [System.IO.File]::WriteAllBytes($OutFile, [System.Text.Encoding]::UTF8.GetBytes('apk payload 1.1.0'))
         }
 
-        $output = & (Join-Path $script:ScriptsDir 'Update-EmergenCAll.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -StagingDirectory $staging -Select 'demo-apk'
+        $output = & (Join-Path $script:ScriptsDir 'Update-SurvivalOnAStickAll.ps1') -ManifestPath $manifestPath -CacheDirectory $cache -StagingDirectory $staging -Select 'demo-apk'
         ($output -join "`n") | Should -Match 'demo-apk\s+Updated'
         $updated = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
         $item = $updated.items | Where-Object { $_.id -eq 'demo-apk' }
@@ -1334,9 +1334,9 @@ Describe 'Mobile pack (Mobile)' {
     }
 }
 
-Describe 'New-EmergenCPagesSite.ps1' {
+Describe 'New-SurvivalOnAStickPagesSite.ps1' {
     BeforeAll {
-        $script:PagesScript = Join-Path $script:ScriptsDir 'New-EmergenCPagesSite.ps1'
+        $script:PagesScript = Join-Path $script:ScriptsDir 'New-SurvivalOnAStickPagesSite.ps1'
         $script:PagesContentDir = Join-Path (Split-Path -Parent $script:ScriptsDir) 'content'
         $script:PagesSiteDir = Join-Path $TestDrive 'pages-site'
     }

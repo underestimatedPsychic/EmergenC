@@ -1,7 +1,7 @@
-# EmergenC Vault Header Backup and Restore (non-sensitive)
+# Survival on a Stick Vault Header Backup and Restore (non-sensitive)
 
 What the two 64 KB volume-header files are for, and how to use them if the vault
-(`/Vault/EmergenC-Vault.hc`) stops opening.
+(`/Vault/SurvivalOnAStick-Vault.hc`) stops opening.
 **No passphrase, key or personal detail is in this file** &mdash; the passphrase lives in your
 off-drive notes.
 
@@ -24,12 +24,12 @@ back exactly as it was.
 
 ## 2. Backup files to keep off the drive
 
-Created 2026-12-30 for `D:\Vault\EmergenC-Vault.hc` (10 GiB):
+Created 2026-12-30 for `D:\Vault\SurvivalOnAStick-Vault.hc` (10 GiB):
 
 | File | Contents |
 |---|---|
-| `EmergenC-Vault-primary-header.bin` | 65,536 bytes &mdash; the primary volume header |
-| `EmergenC-Vault-tail-header.bin` | 65,536 bytes &mdash; the embedded backup header |
+| `SurvivalOnAStick-Vault-primary-header.bin` | 65,536 bytes &mdash; the primary volume header |
+| `SurvivalOnAStick-Vault-tail-header.bin` | 65,536 bytes &mdash; the embedded backup header |
 | `README.txt` | container path, creation time and the container size the headers describe |
 
 - Copy the whole folder to a **different** physical device than this drive (a small USB stick, an
@@ -52,7 +52,7 @@ is right (check CAPS LOCK, keyboard layout). Work down these steps in order.
 (elevated PowerShell; the drive letter example is `D:`):
 
 ```powershell
-D:\Recovery\VeraCrypt\app\VeraCrypt-x64.exe /v "D:\Vault\EmergenC-Vault.hc" /l V /p "<passphrase>" /hash sha512 /m bk /q /silent
+D:\Recovery\VeraCrypt\app\VeraCrypt-x64.exe /v "D:\Vault\SurvivalOnAStick-Vault.hc" /l V /p "<passphrase>" /hash sha512 /m bk /q /silent
 ```
 
 `/m bk` is VeraCrypt's *mount using the embedded backup header* option. In the VeraCrypt window the
@@ -67,7 +67,7 @@ same setting is the checkbox **"Use backup header embedded in volume if availabl
 ### Step 2 &mdash; check the backup pair belongs to this container
 
 ```powershell
-(Get-Item D:\Vault\EmergenC-Vault.hc).Length
+(Get-Item D:\Vault\SurvivalOnAStick-Vault.hc).Length
 ```
 
 Compare with the size recorded in the backup's `README.txt` (and in the item's note in the repo
@@ -77,21 +77,21 @@ not be restored &mdash; restore only a pair matching the current size.
 ### Step 3 &mdash; restore the header bytes from the backup pair
 
 Elevated PowerShell. **The container must be dismounted.** `E:` below is wherever the off-drive
-backup folder is (`E:\EmergenC-Vault-header-2026-12-30-1441\` in this example).
+backup folder is (`E:\SurvivalOnAStick-Vault-header-2026-12-30-1441\` in this example).
 
 ```powershell
-$container = 'D:\Vault\EmergenC-Vault.hc'
-$backupDir = 'E:\EmergenC-Vault-header-2026-12-30-1441'
+$container = 'D:\Vault\SurvivalOnAStick-Vault.hc'
+$backupDir = 'E:\SurvivalOnAStick-Vault-header-2026-12-30-1441'
 $hdr = 65536
 
 Copy-Item $container "$container.before-restore" -Force    # keep the damaged file, in case
 
 $fs = [IO.File]::Open($container, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite)
 try {
-    $primary = [IO.File]::ReadAllBytes((Join-Path $backupDir 'EmergenC-Vault-primary-header.bin'))
+    $primary = [IO.File]::ReadAllBytes((Join-Path $backupDir 'SurvivalOnAStick-Vault-primary-header.bin'))
     $fs.Write($primary, 0, $hdr)                                  # bytes 0..65535
     $fs.Seek(-$hdr, [IO.SeekOrigin]::End) | Out-Null
-    $tail = [IO.File]::ReadAllBytes((Join-Path $backupDir 'EmergenC-Vault-tail-header.bin'))
+    $tail = [IO.File]::ReadAllBytes((Join-Path $backupDir 'SurvivalOnAStick-Vault-tail-header.bin'))
     $fs.Write($tail, 0, $hdr)                                     # last 65536 bytes
 } finally { $fs.Close() }
 ```
@@ -123,7 +123,7 @@ foreach ($line in Get-Content 'V:\DOCUMENTS-MANIFEST.sha256') {
 "bad files: $bad"
 ```
 
-On the build machine `scripts/Test-EmergenCVault.ps1 -DriveLetter <X>` does this whole check
+On the build machine `scripts/Test-SurvivalOnAStickVault.ps1 -DriveLetter <X>` does this whole check
 (mount, list, hashes, lock) in one step.
 
 ## 5. Do not
@@ -135,4 +135,4 @@ On the build machine `scripts/Test-EmergenCVault.ps1 -DriveLetter <X>` does this
   anywhere on it.
 - Do not delete `*.before-restore` until the vault has been opened and checked.
 
-*Original EmergenC content, CC0-1.0. Non-sensitive: no keys, passwords or personal data in this file.*
+*Original Survival on a Stick content, CC0-1.0. Non-sensitive: no keys, passwords or personal data in this file.*

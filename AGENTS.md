@@ -1,4 +1,4 @@
-# EmergenC — agent instructions
+# Survival on a Stick — agent instructions
 
 Read [.github/copilot-instructions.md](.github/copilot-instructions.md) before
 changing anything in this repository. It holds the full guidance; the short
@@ -13,12 +13,12 @@ version:
 - **Anything that cannot be redistributed** (`operator-supplied` manifest items
   such as the Windows ISO and the `/Vault` container, the ebook collections,
   App Store apps) must be kept in sync in **both**
-  `scripts/EmergenC.SuggestedContent.json` and `docs/operator-supplied.md`
+  `scripts/SurvivalOnAStick.SuggestedContent.json` and `docs/operator-supplied.md`
   (why / suggested content / actions). A Pester test fails if an
   `operator-supplied` item is missing from the list.
 - **A change to a repo item under `content/`** requires refreshing its
-  `sha256`/`sizeMb` in `scripts/EmergenC.PayloadManifest.json`.
+  `sha256`/`sizeMb` in `scripts/SurvivalOnAStick.PayloadManifest.json`.
 - Never commit `payload/`, `downloads/`, `inventory/`, `logs/`, vault material,
-  `*.hc`, `*.kdbx` or disk serials (`scripts/Test-EmergenCRepoPrivacy.ps1`).
+  `*.hc`, `*.kdbx` or disk serials (`scripts/Test-SurvivalOnAStickRepoPrivacy.ps1`).
 - Scripts are dry-run by default; drive writes need `-Apply` and `docs/safety.md`.
 - Run `Invoke-Pester -Path .\scripts\tests` before committing.

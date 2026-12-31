@@ -1,4 +1,4 @@
-// EmergenC parametric funnel
+// Survival on a Stick parametric funnel
 // CC0-1.0 - dimensions are in millimetres. Print spout-down or mouth-down
 // with supports only if your printer needs them; a 1.2 mm wall prints fine
 // with 0.4 mm nozzle and 3 perimeters.

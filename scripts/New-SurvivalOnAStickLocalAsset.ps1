@@ -1,16 +1,16 @@
 <#
 .SYNOPSIS
-    Builds the EmergenC 'local' payload assets from staged downloads (plan by default).
+    Builds the Survival on a Stick 'local' payload assets from staged downloads (plan by default).
 
 .DESCRIPTION
     The payload manifest marks some assets 'local': they are not downloaded as-is
     and not committed to the repository, they are prepared locally from what
-    Get-EmergenCPayload.ps1 staged:
+    Get-SurvivalOnAStickPayload.ps1 staged:
 
       - ventoy-vhdboot-img (ventoy/ventoy_vhdboot.img): the Win10Based image extracted
         from the staged Recovery/Ventoy/ventoy_vhdboot.zip (manifest item ventoy-vhdboot);
       - any local item with a protomaps updateCheck (map-world-z5, Maps/world_z5.pmtiles):
-        built with New-EmergenCMap.ps1 from the Protomaps Basemap daily build
+        built with New-SurvivalOnAStickMap.ps1 from the Protomaps Basemap daily build
         (needs network access and pmtiles.exe).
 
     Without -Apply the script prints the plan and writes nothing. With -Apply it
@@ -19,10 +19,10 @@
     reports the status per item. Only the staging folder is written.
 
 .PARAMETER ManifestPath
-    Payload manifest JSON. Defaults to scripts/EmergenC.PayloadManifest.json.
+    Payload manifest JSON. Defaults to scripts/SurvivalOnAStick.PayloadManifest.json.
 
 .PARAMETER StagingPath
-    Staging folder created by Get-EmergenCPayload.ps1. Defaults to <repo>/payload/staging.
+    Staging folder created by Get-SurvivalOnAStickPayload.ps1. Defaults to <repo>/payload/staging.
 
 .PARAMETER ItemId
     Optional manifest item ids (local items only) to build. Default: all local items.
@@ -34,10 +34,10 @@
     Return result objects to the pipeline.
 
 .EXAMPLE
-    .\New-EmergenCLocalAsset.ps1
+    .\New-SurvivalOnAStickLocalAsset.ps1
 
 .EXAMPLE
-    .\New-EmergenCLocalAsset.ps1 -ItemId ventoy-vhdboot-img -Apply
+    .\New-SurvivalOnAStickLocalAsset.ps1 -ItemId ventoy-vhdboot-img -Apply
 
 .NOTES
     Writes only under -StagingPath. No network access except the map build.
@@ -65,7 +65,7 @@ $ErrorActionPreference = 'Stop'
 $scriptRoot = $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $repoRoot = Split-Path -Parent $scriptRoot
-if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'EmergenC.PayloadManifest.json' }
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'SurvivalOnAStick.PayloadManifest.json' }
 if ([string]::IsNullOrWhiteSpace($StagingPath)) { $StagingPath = Join-Path $repoRoot 'payload\staging' }
 
 $resolvedManifest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ManifestPath)
@@ -73,7 +73,7 @@ if (-not (Test-Path -LiteralPath $resolvedManifest -PathType Leaf)) { throw "Man
 $manifest = Get-Content -LiteralPath $resolvedManifest -Raw | ConvertFrom-Json
 $stagingRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($StagingPath)
 
-function Get-EmergenCLocalSha256 {
+function Get-SurvivalOnAStickLocalSha256 {
     param([Parameter(Mandatory)][string]$Path)
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
@@ -95,7 +95,7 @@ foreach ($item in $localItems) {
 
     if ($fileExists) {
         if ($expectedHash) {
-            $actualHash = Get-EmergenCLocalSha256 -Path $targetPath
+            $actualHash = Get-SurvivalOnAStickLocalSha256 -Path $targetPath
             if ($actualHash -eq $expectedHash) {
                 $results.Add([PSCustomObject]@{ Id = $id; Status = 'Verified'; Action = 'skip'; Path = $targetPath; Detail = 'SHA-256 matches manifest.' })
                 continue
@@ -129,7 +129,7 @@ foreach ($item in $localItems) {
             $zipPath = Join-Path (Join-Path $stagingRoot (([string]$sourceItem.folder) -replace '/', '\')) ([string]$sourceItem.fileName)
         }
         if (-not $zipPath -or -not (Test-Path -LiteralPath $zipPath -PathType Leaf)) {
-            $results.Add([PSCustomObject]@{ Id = $id; Status = 'SourceNotStaged'; Action = 'skip'; Path = $targetPath; Detail = 'Stage the zip first: .\scripts\Get-EmergenCPayload.ps1 -ItemId ventoy-vhdboot -Download' })
+            $results.Add([PSCustomObject]@{ Id = $id; Status = 'SourceNotStaged'; Action = 'skip'; Path = $targetPath; Detail = 'Stage the zip first: .\scripts\Get-SurvivalOnAStickPayload.ps1 -ItemId ventoy-vhdboot -Download' })
             continue
         }
         if (-not $Apply.IsPresent) {
@@ -149,7 +149,7 @@ foreach ($item in $localItems) {
             } finally {
                 $zip.Dispose()
             }
-            $actualHash = Get-EmergenCLocalSha256 -Path $targetPath
+            $actualHash = Get-SurvivalOnAStickLocalSha256 -Path $targetPath
             if ($expectedHash -and $actualHash -ne $expectedHash) {
                 $results.Add([PSCustomObject]@{ Id = $id; Status = 'HashMismatch'; Action = 'failed'; Path = $targetPath; Detail = ("built sha256 $actualHash does not match manifest $expectedHash") })
             } else {
@@ -168,14 +168,14 @@ foreach ($item in $localItems) {
         $sourceUrl = 'https://build.protomaps.com/20261223.pmtiles'
         if ([string]$item.version -match '^\d{8}$') { $sourceUrl = 'https://build.protomaps.com/' + [string]$item.version + '.pmtiles' }
         if (-not $Apply.IsPresent) {
-            $results.Add([PSCustomObject]@{ Id = $id; Status = 'WouldBuild'; Action = 'plan'; Path = $targetPath; Detail = ("build $mapName maxzoom=$maxZoom from $sourceUrl with New-EmergenCMap.ps1 (needs network + pmtiles.exe)") })
+            $results.Add([PSCustomObject]@{ Id = $id; Status = 'WouldBuild'; Action = 'plan'; Path = $targetPath; Detail = ("build $mapName maxzoom=$maxZoom from $sourceUrl with New-SurvivalOnAStickMap.ps1 (needs network + pmtiles.exe)") })
             continue
         }
         try {
-            $mapScript = Join-Path $scriptRoot 'New-EmergenCMap.ps1'
+            $mapScript = Join-Path $scriptRoot 'New-SurvivalOnAStickMap.ps1'
             & $mapScript -SourceUrl $sourceUrl -OutputDirectory $targetDir -Name $mapName -MaxZoom $maxZoom -Apply -PassThru | Out-Null
-            if (-not (Test-Path -LiteralPath $targetPath -PathType Leaf)) { throw 'New-EmergenCMap.ps1 did not create the map file.' }
-            $actualHash = Get-EmergenCLocalSha256 -Path $targetPath
+            if (-not (Test-Path -LiteralPath $targetPath -PathType Leaf)) { throw 'New-SurvivalOnAStickMap.ps1 did not create the map file.' }
+            $actualHash = Get-SurvivalOnAStickLocalSha256 -Path $targetPath
             if ($expectedHash -and $actualHash -ne $expectedHash) {
                 $results.Add([PSCustomObject]@{ Id = $id; Status = 'HashMismatch'; Action = 'failed'; Path = $targetPath; Detail = ("built sha256 $actualHash differs from manifest $expectedHash - a newer Protomaps build or pmtiles version changes the bytes; update the manifest sha256/sizeMb if you accept the new file") })
             } else {

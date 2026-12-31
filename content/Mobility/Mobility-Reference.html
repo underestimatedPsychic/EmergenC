@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EmergenC Mobility Reference — Torque, Fluids, Service, Roadside, OBD-II, Routes</title>
+  <title>Survival on a Stick Mobility Reference — Torque, Fluids, Service, Roadside, OBD-II, Routes</title>
   <style>
     :root { color-scheme: light; }
     body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
@@ -219,12 +219,12 @@
   <h2 id="routes">7. Route files (GPX / MBTiles)</h2>
   <ul>
     <li><strong>GPX</strong> is a simple XML track/waypoint format understood by almost every mapping app (Organic Maps on Android, Garmin, phone GPS apps). A GPX file is plain text and small &mdash; keep your own routes in a folder and back them up.</li>
-    <li><strong>Offline maps on the drive:</strong> the <code>/Maps</code> viewer uses PMTiles (MapLibre); Organic Maps reads its own downloaded regions and can import GPX tracks. <code>New-EmergenCMap.ps1</code> in the repo makes regional PMTiles extracts from Protomaps builds while online.</li>
+    <li><strong>Offline maps on the drive:</strong> the <code>/Maps</code> viewer uses PMTiles (MapLibre); Organic Maps reads its own downloaded regions and can import GPX tracks. <code>New-SurvivalOnAStickMap.ps1</code> in the repo makes regional PMTiles extracts from Protomaps builds while online.</li>
     <li><strong>MBTiles</strong> is another offline tile archive format (raster/vector) used by some apps; it is not read directly by the /Maps viewer. Convert or use an app that supports it.</li>
     <li><strong>Before a trip:</strong> export your route as GPX, test that the map app opens it offline (airplane mode), and carry a paper map/notes for the critical sections. Don't rely on a single device battery &mdash; recharge from the drive's power tools.</li>
     <li>Store trail notes and coordinates as text in your route folder too (a GPX may fail to open on a device you don't expect).</li>
   </ul>
 
-  <p class="small">Offline reference, original EmergenC content (CC0-1.0). Torque/fluid/interval figures are typical industry ranges compiled from common service references and are not vehicle-specific; verify against the manufacturer's manual. Source for OBD-II: SAE J1979 / ISO 15031 generic code definitions.</p>
+  <p class="small">Offline reference, original Survival on a Stick content (CC0-1.0). Torque/fluid/interval figures are typical industry ranges compiled from common service references and are not vehicle-specific; verify against the manufacturer's manual. Source for OBD-II: SAE J1979 / ISO 15031 generic code definitions.</p>
 </body>
 </html>

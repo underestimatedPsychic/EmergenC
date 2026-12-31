@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Serves the EmergenC Offline Map folder on localhost and opens the viewer.
+    Serves the Survival on a Stick Offline Map folder on localhost and opens the viewer.
 
 .DESCRIPTION
     A tiny local static HTTP server with Range support for PMTiles archives.
@@ -19,7 +19,7 @@
     .\Start-Maps.ps1 -Port 8766 -NoBrowser
 
 .NOTES
-    Original EmergenC content is CC0-1.0. Map data: OpenStreetMap contributors (ODbL);
+    Original Survival on a Stick content is CC0-1.0. Map data: OpenStreetMap contributors (ODbL);
     tiles: Protomaps Basemap; viewer: MapLibre GL JS (BSD-3-Clause).
 #>
 [CmdletBinding()]
@@ -93,7 +93,7 @@ function Send-HttpResponse {
 $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port)
 $listener.Start()
 $url = "http://localhost:$Port/"
-Write-Host "EmergenC Offline Map server listening on $url"
+Write-Host "Survival on a Stick Offline Map server listening on $url"
 Write-Host "Files: $root"
 Write-Host 'Close this window or press Ctrl+C to stop.'
 if (-not $NoBrowser.IsPresent) {

@@ -4,8 +4,8 @@ set "HERE=%~dp0"
 set "CADDY=%HERE%Caddy\caddy.exe"
 if not exist "%CADDY%" (
   echo Caddy was not found at "%CADDY%".
-  echo Install the Net pack tools from the EmergenC repository with:
-  echo   .\scripts\Update-EmergenCPortableTools.ps1 -Destination ^<drive^>:\Net -Folder Net -Apply
+  echo Install the Net pack tools from the Survival on a Stick repository with:
+  echo   .\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination ^<drive^>:\Net -Folder Net -Apply
   pause
   exit /b 1
 )

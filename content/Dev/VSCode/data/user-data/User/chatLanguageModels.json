@@ -2,12 +2,12 @@
   {
     "name": "Local llama.cpp",
     "vendor": "customendpoint",
-    "apiKey": "emergenc-local",
+    "apiKey": "survival-on-a-stick-local",
     "apiType": "chat-completions",
     "models": [
       {
         "id": "local-model",
-        "name": "Local llama.cpp (EmergenC)",
+        "name": "Local llama.cpp (Survival on a Stick)",
         "url": "http://127.0.0.1:8080/v1/chat/completions",
         "toolCalling": true,
         "vision": false,

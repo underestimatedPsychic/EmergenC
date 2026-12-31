@@ -1,9 +1,9 @@
-// EmergenC clearance / tolerance gauge
+// Survival on a Stick clearance / tolerance gauge
 // CC0-1.0 - dimensions are in millimetres.
 //
 // Print the gauge and try the pin in each hole. The first hole the pin slides
 // into with light drag shows the clearance your printer+filament needs.
-// Use that number when editing the other EmergenC models (for example a shaft
+// Use that number when editing the other Survival on a Stick models (for example a shaft
 // bore = shaft diameter + clearance).
 //
 // Holes run left to right, smallest to largest: base_diameter + i * step.

@@ -1,12 +1,12 @@
-# Updating EmergenC Payload
+# Updating Survival on a Stick Payload
 
-Status: **update orchestrator available (`scripts/Update-EmergenCAll.ps1`) — checks upstream versions, lets the operator select updates, then updates pins/cache/staging.**
+Status: **update orchestrator available (`scripts/Update-SurvivalOnAStickAll.ps1`) — checks upstream versions, lets the operator select updates, then updates pins/cache/staging.**
 
-Related: [payload.md](payload.md) · [offline-content.md](offline-content.md) · [../scripts/EmergenC.PayloadManifest.json](../scripts/EmergenC.PayloadManifest.json)
+Related: [payload.md](payload.md) · [offline-content.md](offline-content.md) · [../scripts/SurvivalOnAStick.PayloadManifest.json](../scripts/SurvivalOnAStick.PayloadManifest.json)
 
 ## How it works
 
-`Update-EmergenCAll.ps1` reads the payload manifest and uses each item's `updateCheck` recipe to find newer versions:
+`Update-SurvivalOnAStickAll.ps1` reads the payload manifest and uses each item's `updateCheck` recipe to find newer versions:
 
 1. **Check** — queries the latest upstream version for every item that has an `updateCheck`:
    - `github` — latest GitHub release (or first release in the list with a matching asset, for example llama.cpp), picking the asset that matches `assetPattern` (optional `fileNameTemplate`, e.g. to give a generic upstream asset such as `app-release.apk` a descriptive drive name); with `tagArchive: true`, releases that ship no assets use the tag's source tarball instead (optional `urlTemplate`/`fileNameTemplate`);
@@ -21,7 +21,7 @@ Related: [payload.md](payload.md) · [offline-content.md](offline-content.md) ·
    - updates the manifest pin (`version`, `url`, `fileName`, `sha256`, `sizeMb`, `status`, `checksumSource`; updates `launch` if it matched the old file name);
    - stages the verified file into `payload/staging/<folder>/`;
    - for vendored repo files (`npm` / GitHub `zipEntry`) refreshes `content/` and the manifest hash;
-   - for the Protomaps map re-extracts the `.pmtiles` with `New-EmergenCMap.ps1`.
+   - for the Protomaps map re-extracts the `.pmtiles` with `New-SurvivalOnAStickMap.ps1`.
 
 It never writes to a removable drive and never changes unselected items.
 
@@ -29,19 +29,19 @@ It never writes to a removable drive and never changes unselected items.
 
 ```powershell
 # Check only (no prompt, no writes)
-.\scripts\Update-EmergenCAll.ps1 -CheckOnly
+.\scripts\Update-SurvivalOnAStickAll.ps1 -CheckOnly
 
 # Check and list items that have no automatic check recipe
-.\scripts\Update-EmergenCAll.ps1 -CheckOnly -IncludeManual
+.\scripts\Update-SurvivalOnAStickAll.ps1 -CheckOnly -IncludeManual
 
 # Check, prompt for selection, then apply
-.\scripts\Update-EmergenCAll.ps1
+.\scripts\Update-SurvivalOnAStickAll.ps1
 
 # Non-interactive selection by id, number, range, or "all"
-.\scripts\Update-EmergenCAll.ps1 -Select rufus,bluescreenview
-.\scripts\Update-EmergenCAll.ps1 -Select 1,3-5
-.\scripts\Update-EmergenCAll.ps1 -Select all
-.\scripts\Update-EmergenCAll.ps1 -Select none
+.\scripts\Update-SurvivalOnAStickAll.ps1 -Select rufus,bluescreenview
+.\scripts\Update-SurvivalOnAStickAll.ps1 -Select 1,3-5
+.\scripts\Update-SurvivalOnAStickAll.ps1 -Select all
+.\scripts\Update-SurvivalOnAStickAll.ps1 -Select none
 ```
 
 Selection prompt accepts numbers (`1,3`), ranges (`2-4`), `a`/`all`, or Enter to cancel.
@@ -52,25 +52,25 @@ The orchestrator updates the manifest and staging only. Deploy to the drive with
 
 ```powershell
 # /Apps folders (extract/reinstall portable apps from cache)
-.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Apps -Apply
+.\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Apps -Apply
 
 # /Dev, /Printing, /Torrents and /Net tool platforms (extract/reinstall from cache; data dirs and launchers are preserved)
-.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
-.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Printing -Folder Printing -Apply
-.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Torrents -Folder Torrents -Apply
-.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Net -Folder Net -Apply
+.\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
+.\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Printing -Folder Printing -Apply
+.\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Torrents -Folder Torrents -Apply
+.\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Net -Folder Net -Apply
 
 # Other payload folders (ISO, AI, Kiwix, Recovery, ESP32, Maps, Radio, Docs, Torrents and Net content)
-.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
+.\scripts\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E -Apply
 
 # Refresh checksums and verify
-.\scripts\New-EmergenCManifest.ps1 -Root E:\
-.\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E
+.\scripts\New-SurvivalOnAStickManifest.ps1 -Root E:\
+.\scripts\Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter E
 ```
 
-`New-EmergenCManifest.ps1` hashes the **static payload only** and writes `MANIFEST.scope.txt` beside the manifest; paths the drive rewrites (`__pycache__`, the RAG index, logs, `Torrents/Downloads`, SumatraPDF settings/cache) are skipped so a later verification is not broken by normal use. `-Full` hashes the whole drive for an archive snapshot. Because a full pass reads all ~237 GiB (~1.8 h hash + ~1.8 h verify), regenerate at Stage 8/9 sign-off and after large content changes, not after every edit — `Test-EmergenCWriteVerification.ps1 -SkipHash` is the quick presence check in between. See [payload.md](payload.md#drive-manifest-scope).
+`New-SurvivalOnAStickManifest.ps1` hashes the **static payload only** and writes `MANIFEST.scope.txt` beside the manifest; paths the drive rewrites (`__pycache__`, the RAG index, logs, `Torrents/Downloads`, SumatraPDF settings/cache) are skipped so a later verification is not broken by normal use. `-Full` hashes the whole drive for an archive snapshot. Because a full pass reads all ~237 GiB (~1.8 h hash + ~1.8 h verify), regenerate at Stage 8/9 sign-off and after large content changes, not after every edit — `Test-SurvivalOnAStickWriteVerification.ps1 -SkipHash` is the quick presence check in between. See [payload.md](payload.md#drive-manifest-scope).
 
-Review `git diff scripts/EmergenC.PayloadManifest.json` before committing manifest changes; new downloads are gitignored.
+Review `git diff scripts/SurvivalOnAStick.PayloadManifest.json` before committing manifest changes; new downloads are gitignored.
 
 ## GitHub API rate limits
 
@@ -114,7 +114,7 @@ Add an `updateCheck` object to a manifest item:
 "updateCheck": { "type": "protomaps", "maxZoom": 5 }
 ```
 
-Optional `urlRegex` fields: `versionFilter` (regex to reject unwanted branches, e.g. betas), `versionTransform` (`underscoreToDot`), and `{v_us}` in `urlTemplate` (version dots replaced with underscores). `github` supports `releaseList` (scan recent releases for a matching asset, needed for llama.cpp's build tags), `fileNameTemplate` (rename the matched asset in the manifest and staging using `{v}`; used for Android APKs whose upstream asset names are generic), `zipEntry` (extract a single file from the release zip into a `repo` content file) and `tagArchive` (source tarball for tags without release assets). Items decoded after download (Marketplace VSIX) carry `"encoding": "gzip"` on the manifest item, which `Get-EmergenCPayload.ps1` and the orchestrator both honour.
+Optional `urlRegex` fields: `versionFilter` (regex to reject unwanted branches, e.g. betas), `versionTransform` (`underscoreToDot`), and `{v_us}` in `urlTemplate` (version dots replaced with underscores). `github` supports `releaseList` (scan recent releases for a matching asset, needed for llama.cpp's build tags), `fileNameTemplate` (rename the matched asset in the manifest and staging using `{v}`; used for Android APKs whose upstream asset names are generic), `zipEntry` (extract a single file from the release zip into a `repo` content file) and `tagArchive` (source tarball for tags without release assets). Items decoded after download (Marketplace VSIX) carry `"encoding": "gzip"` on the manifest item, which `Get-SurvivalOnAStickPayload.ps1` and the orchestrator both honour.
 
 ## Tests
 

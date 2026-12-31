@@ -18,7 +18,7 @@
     Must not be content/ or contain the repository.
 
 .EXAMPLE
-    .\New-EmergenCPagesSite.ps1 -OutputPath .\_site
+    .\New-SurvivalOnAStickPagesSite.ps1 -OutputPath .\_site
 
 .NOTES
     Read-only for content/; writes only under OutputPath.
@@ -93,7 +93,7 @@ $html = [System.Text.StringBuilder]::new()
 [void]$html.AppendLine('<head>')
 [void]$html.AppendLine('  <meta charset="utf-8" />')
 [void]$html.AppendLine('  <meta name="viewport" content="width=device-width, initial-scale=1" />')
-[void]$html.AppendLine('  <title>EmergenC — offline content</title>')
+[void]$html.AppendLine('  <title>Survival on a Stick — offline content</title>')
 [void]$html.AppendLine('  <style>')
 [void]$html.AppendLine('    :root { color-scheme: light; }')
 [void]$html.AppendLine('    body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }')
@@ -108,7 +108,7 @@ $html = [System.Text.StringBuilder]::new()
 [void]$html.AppendLine('  </style>')
 [void]$html.AppendLine('</head>')
 [void]$html.AppendLine('<body>')
-[void]$html.AppendLine('  <h1>EmergenC — offline content</h1>')
+[void]$html.AppendLine('  <h1>Survival on a Stick — offline content</h1>')
 [void]$html.AppendLine('  <p class="sub">Browser view of the HTML guides authored in the repository''s <code>content/</code> folder. The same files are copied to the drive, where they open locally from <code>README.html</code>.</p>')
 [void]$html.AppendLine('  <div class="notice">')
 [void]$html.AppendLine('    <strong>Note.</strong> This site is a convenience mirror generated from <code>content/</code> by GitHub Actions. Some guides describe files that live on the drive only (ZIM archives, apps, models, maps); those links are shown as text in the guides. The drive itself needs no network access.')
@@ -128,7 +128,7 @@ foreach ($group in ($pages | Group-Object Directory | Sort-Object Name)) {
     [void]$html.AppendLine('  </ul>')
 }
 
-[void]$html.AppendLine('  <p class="sub">Source: <a href="https://github.com/underestimatedPsychic/EmergenC/tree/main/content">content/ in the EmergenC repository</a>. Original EmergenC content is CC0-1.0.</p>')
+[void]$html.AppendLine('  <p class="sub">Source: <a href="https://github.com/underestimatedPsychic/survival-on-a-stick/tree/main/content">content/ in the Survival on a Stick repository</a>. Original Survival on a Stick content is CC0-1.0.</p>')
 [void]$html.AppendLine('</body>')
 [void]$html.AppendLine('</html>')
 

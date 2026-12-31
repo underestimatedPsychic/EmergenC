@@ -1,4 +1,4 @@
-# EmergenC Safety Contract
+# Survival on a Stick Safety Contract
 
 Overwriting the wrong drive is the primary risk, especially with many disks connected to the PC. These rules apply to every stage and every script.
 

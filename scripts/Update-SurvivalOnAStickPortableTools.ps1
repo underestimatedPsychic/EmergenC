@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    EmergenC portable tools updater for /Apps, /Dev, /Printing, /Torrents and /Net (dry-run by default).
+    Survival on a Stick portable tools updater for /Apps, /Dev, /Printing, /Torrents and /Net (dry-run by default).
 
 .DESCRIPTION
     Handles the approved portable tools from the payload manifest for one top-level
@@ -38,14 +38,14 @@
     Items with a wrapper use the wrapper as their recorded launch entry.
 
     Repo-authored and local manifest items (status repo/local) are ignored here; they
-    are staged and copied by Get-EmergenCPayload.ps1 / Install-EmergenCPayload.ps1.
+    are staged and copied by Get-SurvivalOnAStickPayload.ps1 / Install-SurvivalOnAStickPayload.ps1.
 
     Deliberately does NOT create a VeraCrypt container, copy personal documents,
     or write anywhere except the cache and -Destination. Never writes to a removable
     drive unless -Destination explicitly points there.
 
 .PARAMETER ManifestPath
-    Payload manifest JSON. Default scripts/EmergenC.PayloadManifest.json.
+    Payload manifest JSON. Default scripts/SurvivalOnAStick.PayloadManifest.json.
 
 .PARAMETER CacheDirectory
     Gitignored cache folder. Default <repo>/payload/cache.
@@ -73,13 +73,13 @@
     Return result objects to the pipeline.
 
 .EXAMPLE
-    .\Update-EmergenCPortableTools.ps1 -Destination E:\Apps
+    .\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Apps
 
 .EXAMPLE
-    .\Update-EmergenCPortableTools.ps1 -Destination E:\Apps -AllowWinget -Apply
+    .\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Apps -AllowWinget -Apply
 
 .EXAMPLE
-    .\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
+    .\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
 
 .NOTES
     Requires a manifest SHA-256 for every copied item.
@@ -118,15 +118,15 @@ $ErrorActionPreference = 'Stop'
 
 $scriptRoot = $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
-if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'EmergenC.PayloadManifest.json' }
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'SurvivalOnAStick.PayloadManifest.json' }
 if ([string]::IsNullOrWhiteSpace($CacheDirectory)) { $CacheDirectory = Join-Path (Split-Path -Parent $scriptRoot) 'payload\cache' }
 
-function Get-EmergenCToolSha256 {
+function Get-SurvivalOnAStickToolSha256 {
     param([Parameter(Mandatory)][string]$Path)
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
-function Get-EmergenCSevenZip {
+function Get-SurvivalOnAStickSevenZip {
     param([string]$PreferredPath)
     if ($PreferredPath -and (Test-Path -LiteralPath $PreferredPath -PathType Leaf)) { return $PreferredPath }
     $command = Get-Command -Name '7z' -ErrorAction SilentlyContinue
@@ -141,7 +141,7 @@ function Get-EmergenCSevenZip {
     return $null
 }
 
-function Move-EmergenCExtractedChildren {
+function Move-SurvivalOnAStickExtractedChildren {
     param(
         [Parameter(Mandatory)][string]$SourceDirectory,
         [Parameter(Mandatory)][string]$TargetDirectory,
@@ -162,7 +162,7 @@ function Move-EmergenCExtractedChildren {
     }
 }
 
-function Expand-EmergenCPortablePackage {
+function Expand-SurvivalOnAStickPortablePackage {
     param(
         [Parameter(Mandatory)][string]$ArchivePath,
         [Parameter(Mandatory)][string]$ExtractDirectory,
@@ -174,7 +174,7 @@ function Expand-EmergenCPortablePackage {
         [switch]$StripSingleRoot,
         [switch]$Merge
     )
-    $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('emergenc-tool-' + [guid]::NewGuid().ToString('N'))
+    $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('survival-on-a-stick-tool-' + [guid]::NewGuid().ToString('N'))
     $tempExtract = Join-Path $tempRoot 'extract'
     $innerExtract = Join-Path $tempRoot 'inner'
     try {
@@ -194,7 +194,7 @@ function Expand-EmergenCPortablePackage {
             & $tar.Source @tarArgs 2>$null | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "tar.exe could not extract '$ArchivePath'." }
         } else {
-            $sevenZip = Get-EmergenCSevenZip -PreferredPath $SevenZipPath
+            $sevenZip = Get-SurvivalOnAStickSevenZip -PreferredPath $SevenZipPath
             if (-not $sevenZip) {
                 throw "7-Zip (7z.exe) is required to unpack a '$InstallType' package."
             }
@@ -226,13 +226,13 @@ function Expand-EmergenCPortablePackage {
         if (-not (Test-Path -LiteralPath $ExtractDirectory)) {
             New-Item -ItemType Directory -Path $ExtractDirectory -Force | Out-Null
         }
-        Move-EmergenCExtractedChildren -SourceDirectory $extractSource -TargetDirectory $ExtractDirectory -StripSingleRoot:$StripSingleRoot -Merge:$Merge
+        Move-SurvivalOnAStickExtractedChildren -SourceDirectory $extractSource -TargetDirectory $ExtractDirectory -StripSingleRoot:$StripSingleRoot -Merge:$Merge
     } finally {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
-function Get-EmergenCInstallPlan {
+function Get-SurvivalOnAStickInstallPlan {
     param(
         [Parameter(Mandatory)]$Item,
         [string]$DestinationRoot
@@ -279,7 +279,7 @@ function Get-EmergenCInstallPlan {
     }
 }
 
-function Write-EmergenCLaunchWrapper {
+function Write-SurvivalOnAStickLaunchWrapper {
     param(
         [Parameter(Mandatory)]$InstallPlan,
         [Parameter(Mandatory)][string]$InstallRoot
@@ -334,12 +334,12 @@ foreach ($item in $appsItems) {
 
     $cachedValid = $false
     if ((Test-Path -LiteralPath $cachePath -PathType Leaf) -and -not $Force.IsPresent) {
-        $cachedValid = ((Get-EmergenCToolSha256 -Path $cachePath) -eq $expectedHash)
+        $cachedValid = ((Get-SurvivalOnAStickToolSha256 -Path $cachePath) -eq $expectedHash)
     }
 
     if (-not $Apply.IsPresent) {
         $planStatus = if ($cachedValid) { 'WouldCopyFromCache' } elseif ($url) { 'WouldDownload' } elseif ($wingetId -and $AllowWinget.IsPresent) { 'WouldDownloadWinget' } else { 'NoSource' }
-        $installPlan = Get-EmergenCInstallPlan -Item $item -DestinationRoot $destinationRoot
+        $installPlan = Get-SurvivalOnAStickInstallPlan -Item $item -DestinationRoot $destinationRoot
         $targetDetail = if ($destinationRoot) {
             if ($installPlan.InstallFolder) { 'target=' + $installPlan.InstallRoot } else { 'target=' + (Join-Path $destinationRoot $fileName) }
         } elseif ($installPlan.InstallFolder) {
@@ -361,7 +361,7 @@ foreach ($item in $appsItems) {
                 $partPath = "$cachePath.part"
                 if (Test-Path -LiteralPath $partPath) { Remove-Item -LiteralPath $partPath -Force }
                 Invoke-WebRequest -Uri $url -OutFile $partPath -UseBasicParsing -TimeoutSec 3600
-                $actualHash = Get-EmergenCToolSha256 -Path $partPath
+                $actualHash = Get-SurvivalOnAStickToolSha256 -Path $partPath
                 if ($actualHash -ne $expectedHash) {
                     Remove-Item -LiteralPath $partPath -Force -ErrorAction SilentlyContinue
                     $results.Add([PSCustomObject]@{ Id = $id; Status = 'DownloadHashMismatch'; Detail = ("expected $expectedHash got $actualHash") })
@@ -384,7 +384,7 @@ foreach ($item in $appsItems) {
                     continue
                 }
 
-                $downloaded = @(Get-ChildItem -LiteralPath $wingetDir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { (Get-EmergenCToolSha256 -Path $_.FullName) -eq $expectedHash } | Select-Object -First 1)
+                $downloaded = @(Get-ChildItem -LiteralPath $wingetDir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { (Get-SurvivalOnAStickToolSha256 -Path $_.FullName) -eq $expectedHash } | Select-Object -First 1)
                 if ($downloaded.Count -eq 0) {
                     $results.Add([PSCustomObject]@{ Id = $id; Status = 'WingetNoMatchingHash'; Detail = 'No winget-downloaded file matched the manifest SHA-256.' })
                     continue
@@ -400,12 +400,12 @@ foreach ($item in $appsItems) {
         if (-not (Test-Path -LiteralPath $destinationRoot)) {
             New-Item -ItemType Directory -Path $destinationRoot -Force | Out-Null
         }
-        $installPlan = Get-EmergenCInstallPlan -Item $item -DestinationRoot $destinationRoot
+        $installPlan = Get-SurvivalOnAStickInstallPlan -Item $item -DestinationRoot $destinationRoot
 
         if ($installPlan.InstallType -eq 'copy' -and -not $installPlan.TargetFolder) {
             $targetPath = Join-Path $destinationRoot $fileName
             Copy-Item -LiteralPath $cachePath -Destination $targetPath -Force
-            $targetHash = Get-EmergenCToolSha256 -Path $targetPath
+            $targetHash = Get-SurvivalOnAStickToolSha256 -Path $targetPath
             if ($targetHash -eq $expectedHash) {
                 $results.Add([PSCustomObject]@{ Id = $id; Status = 'Copied'; Detail = "sha256 verified; $fileName" })
             } else {
@@ -431,7 +431,7 @@ foreach ($item in $appsItems) {
             }
             $preserveTemp = $null
             if ($installPlan.Preserve.Count -gt 0 -and (Test-Path -LiteralPath $installPlan.InstallRoot)) {
-                $preserveTemp = Join-Path ([System.IO.Path]::GetTempPath()) ('emergenc-preserve-' + [guid]::NewGuid().ToString('N'))
+                $preserveTemp = Join-Path ([System.IO.Path]::GetTempPath()) ('survival-on-a-stick-preserve-' + [guid]::NewGuid().ToString('N'))
                 New-Item -ItemType Directory -Path $preserveTemp -Force | Out-Null
                 foreach ($rel in $installPlan.Preserve) {
                     $sourcePreserved = Join-Path $installPlan.InstallRoot $rel
@@ -454,22 +454,22 @@ foreach ($item in $appsItems) {
                         Copy-Item -LiteralPath $cachePath -Destination (Join-Path $installPlan.InstallRoot $fileName) -Force
                     }
                     'zip' {
-                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'zip' -SevenZipPath $SevenZipPath -StripSingleRoot:$installPlan.StripRoot
+                        Expand-SurvivalOnAStickPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'zip' -SevenZipPath $SevenZipPath -StripSingleRoot:$installPlan.StripRoot
                     }
                     'paf' {
-                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'paf' -SevenZipPath $SevenZipPath
+                        Expand-SurvivalOnAStickPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'paf' -SevenZipPath $SevenZipPath
                     }
                     '7z' {
-                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType '7z' -SevenZipPath $SevenZipPath -StripSingleRoot:$installPlan.StripRoot
+                        Expand-SurvivalOnAStickPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType '7z' -SevenZipPath $SevenZipPath -StripSingleRoot:$installPlan.StripRoot
                     }
                     'nested7z' {
-                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'nested7z' -InnerArchive $installPlan.InnerArchive -SevenZipPath $SevenZipPath
+                        Expand-SurvivalOnAStickPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'nested7z' -InnerArchive $installPlan.InnerArchive -SevenZipPath $SevenZipPath
                     }
                     'tar' {
-                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'tar' -Include $installPlan.Include -StripComponents $installPlan.StripComponents -StripSingleRoot:$installPlan.StripRoot -Merge:$installPlan.SharedTarget
+                        Expand-SurvivalOnAStickPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'tar' -Include $installPlan.Include -StripComponents $installPlan.StripComponents -StripSingleRoot:$installPlan.StripRoot -Merge:$installPlan.SharedTarget
                     }
                     'tgz' {
-                        Expand-EmergenCPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'tgz' -Include $installPlan.Include -StripComponents $installPlan.StripComponents -StripSingleRoot:$installPlan.StripRoot -Merge:$installPlan.SharedTarget
+                        Expand-SurvivalOnAStickPortablePackage -ArchivePath $cachePath -ExtractDirectory $installPlan.InstallRoot -InstallType 'tgz' -Include $installPlan.Include -StripComponents $installPlan.StripComponents -StripSingleRoot:$installPlan.StripRoot -Merge:$installPlan.SharedTarget
                     }
                     default {
                         throw "Unsupported installType '$($installPlan.InstallType)'."
@@ -494,7 +494,7 @@ foreach ($item in $appsItems) {
 
         if ($installPlan.InstallType -eq 'copy') {
             $copiedFile = Join-Path $installPlan.InstallRoot $fileName
-            $copiedHash = Get-EmergenCToolSha256 -Path $copiedFile
+            $copiedHash = Get-SurvivalOnAStickToolSha256 -Path $copiedFile
             if ($copiedHash -ne $expectedHash) {
                 throw 'Destination hash does not match manifest SHA-256.'
             }
@@ -505,7 +505,7 @@ foreach ($item in $appsItems) {
                 throw "Launcher not found after install: $($installPlan.Launch)"
             }
         }
-        Write-EmergenCLaunchWrapper -InstallPlan $installPlan -InstallRoot $installPlan.InstallRoot
+        Write-SurvivalOnAStickLaunchWrapper -InstallPlan $installPlan -InstallRoot $installPlan.InstallRoot
         if ($installPlan.LaunchWrapper -and -not (Test-Path -LiteralPath (Join-Path $installPlan.InstallRoot $installPlan.LaunchWrapper) -PathType Leaf)) {
             throw "Launch wrapper not created: $($installPlan.LaunchWrapper)"
         }
@@ -521,11 +521,11 @@ if ($Apply.IsPresent -and (Test-Path -LiteralPath $destinationRoot -PathType Con
         $expectedHash = if ($item.sha256) { ([string]$item.sha256).ToLowerInvariant() } else { '' }
         if (-not $expectedHash) { continue }
         if (([string]$item.status) -in @('repo', 'local')) { continue }
-        $installPlan = Get-EmergenCInstallPlan -Item $item -DestinationRoot $destinationRoot
+        $installPlan = Get-SurvivalOnAStickInstallPlan -Item $item -DestinationRoot $destinationRoot
         $isInstalled = $false
         if ($installPlan.InstallType -eq 'copy' -and -not $installPlan.TargetFolder) {
             $targetPath = Join-Path $destinationRoot ([string]$item.fileName)
-            $isInstalled = (Test-Path -LiteralPath $targetPath -PathType Leaf) -and ((Get-EmergenCToolSha256 -Path $targetPath) -eq $expectedHash)
+            $isInstalled = (Test-Path -LiteralPath $targetPath -PathType Leaf) -and ((Get-SurvivalOnAStickToolSha256 -Path $targetPath) -eq $expectedHash)
         } elseif (Test-Path -LiteralPath $installPlan.InstallRoot -PathType Container) {
             $isInstalled = $true
             if ($installPlan.Launch) {
@@ -536,7 +536,7 @@ if ($Apply.IsPresent -and (Test-Path -LiteralPath $destinationRoot -PathType Con
             }
             if ($isInstalled -and $installPlan.InstallType -eq 'copy') {
                 $copiedFile = Join-Path $installPlan.InstallRoot ([string]$item.fileName)
-                $isInstalled = (Test-Path -LiteralPath $copiedFile -PathType Leaf) -and ((Get-EmergenCToolSha256 -Path $copiedFile) -eq $expectedHash)
+                $isInstalled = (Test-Path -LiteralPath $copiedFile -PathType Leaf) -and ((Get-SurvivalOnAStickToolSha256 -Path $copiedFile) -eq $expectedHash)
             }
         }
         if ($isInstalled) {

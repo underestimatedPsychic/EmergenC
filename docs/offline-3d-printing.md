@@ -31,7 +31,7 @@ A failure in a power cut or a flood often shows up as one small broken plastic p
                               tolerance_gauge (.scad) + README.md
 ```
 
-The archives stay on the drive (`/Printing/*.zip|.7z|.tar.gz`) so tools can be re-extracted or re-verified; `Install-EmergenCPayload.ps1` copies them and the repo helpers, `Update-EmergenCPortableTools.ps1 -Folder Printing -Apply` extracts them into the folders above.
+The archives stay on the drive (`/Printing/*.zip|.7z|.tar.gz`) so tools can be re-extracted or re-verified; `Install-SurvivalOnAStickPayload.ps1` copies them and the repo helpers, `Update-SurvivalOnAStickPortableTools.ps1 -Folder Printing -Apply` extracts them into the folders above.
 
 ## Inventory (pinned 2026-12-27)
 
@@ -64,12 +64,12 @@ All five rendered to binary STL with OpenSCAD 2026.11-RC1 (Manifold backend) wit
 
 ```powershell
 # staging host, with the repo checked out
-.\scripts\Get-EmergenCPayload.ps1 -ItemId printing-* -Download
-.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply          # archives + repo files
-.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Printing -Folder Printing -Apply
+.\scripts\Get-SurvivalOnAStickPayload.ps1 -ItemId printing-* -Download
+.\scripts\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E -Apply          # archives + repo files
+.\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Printing -Folder Printing -Apply
 ```
 
-`Update-EmergenCPortableTools.ps1` needs `7z.exe` (FreeCAD `.7z`) and `tar.exe` (BOSL2 `.tar.gz`) on the host doing the extraction.
+`Update-SurvivalOnAStickPortableTools.ps1` needs `7z.exe` (FreeCAD `.7z`) and `tar.exe` (BOSL2 `.tar.gz`) on the host doing the extraction.
 
 On the drive: `Start-Here.cmd` opens the index; every app has a `Start-*.cmd` launcher; OpenSCAD models open via OpenSCAD's File > Open or the Customizer. The offline workflow is: measure -> model/adapt -> (MeshLab check) -> OrcaSlicer slice -> export G-code to SD card. Details in `Printing-Guide.html`.
 
@@ -85,7 +85,7 @@ On the drive: `Start-Here.cmd` opens the index; every app has a `Start-*.cmd` la
 
 ## Smoke tests (host, `C:\ec-print-test`)
 
-- `Update-EmergenCPortableTools.ps1 -Destination C:\ec-print-test -Folder Printing -Apply` extracted all 7 items and wrote `tools-manifest.json` with 7 entries.
+- `Update-SurvivalOnAStickPortableTools.ps1 -Destination C:\ec-print-test -Folder Printing -Apply` extracted all 7 items and wrote `tools-manifest.json` with 7 entries.
 - `openscad.com --version` -> `OpenSCAD version 2026.11-RC1`; all five models rendered to binary STL, exit 0; `include <BOSL2/std.scad>` resolved from `OpenSCAD\libraries` without `OPENSCADPATH` (test cuboid rendered, 204 KB).
 - `FreeCADCmd.exe -c` -> `FreeCAD.Version()` = `['26', '3', '0']`.
 - `blender.exe --background --factory-startup` -> `4.5.18 LTS` (5.3.1 extracted; same layout).
@@ -104,7 +104,7 @@ On the drive: `Start-Here.cmd` opens the index; every app has a `Start-*.cmd` la
 | `printing-blender-4-5`, `printing-blender-5-3` | `urlRegex` on the release directory | `blender-<v>-windows-x64.zip`; each line is tracked separately |
 | `printing-bosl2` | `github` with `tagArchive: true` | No release assets; uses the tag source tarball (`codeload`) and `fileNameTemplate` |
 
-`Update-EmergenCAll.ps1 -CheckOnly` reports all seven as up to date with no errors (2026-12-27 run: 9 unrelated updates elsewhere, 59 up to date, 12 manual).
+`Update-SurvivalOnAStickAll.ps1 -CheckOnly` reports all seven as up to date with no errors (2026-12-27 run: 9 unrelated updates elsewhere, 59 up to date, 12 manual).
 
 ## Decisions and caveats
 

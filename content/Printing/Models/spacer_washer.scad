@@ -1,4 +1,4 @@
-// EmergenC parametric washer / spacer
+// Survival on a Stick parametric washer / spacer
 // CC0-1.0 - measure before printing; dimensions are in millimetres.
 //
 // Open in OpenSCAD and edit the parameters (or use the Customizer panel),

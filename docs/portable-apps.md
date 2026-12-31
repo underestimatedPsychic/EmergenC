@@ -2,7 +2,7 @@
 
 Status: **all 27 `/Apps` items pinned, host pre-checked, and verified in a clean offline Windows VM (2026-12-25/26).**
 
-Related: [payload.md](payload.md) · [../THIRD_PARTY.md](../THIRD_PARTY.md) · [../scripts/EmergenC.PayloadManifest.json](../scripts/EmergenC.PayloadManifest.json)
+Related: [payload.md](payload.md) · [../THIRD_PARTY.md](../THIRD_PARTY.md) · [../scripts/SurvivalOnAStick.PayloadManifest.json](../scripts/SurvivalOnAStick.PayloadManifest.json)
 
 ## Sourcing Policy
 
@@ -68,7 +68,7 @@ Total: ~1.9 GB download, ~4.6 GB installed. Full SHA-256 values live in the mani
 - **Rufus**: single portable exe; first-run shows the update-policy dialog. Writing drives requires elevation.
 - **Notepad++**: official x64 portable zip; downloaded hash matches the release `.checksums.sha256`. `%APPDATA%\Notepad++` was present after host testing (may pre-exist on this host; verify in VM).
 - **HWiNFO**: portable ZIP from the publisher's listed SAC mirror (hwinfo.com direct was Cloudflare-blocked in this session). HWiNFO 64/ARM64 are freeware for non-commercial use only; writes `HKCU\Software\HWiNFO64`. Sensor monitoring may request elevation.
-- **Everything**: wrapper `EverythingPortable.cmd` uses `-instance EmergenC -config "%~dp0Everything.ini"`. In testing this created `Everything.ini` and `Everything-EmergenC.db` in the app folder; the host already had Everything installed, so a plain launch collided with the host single-instance service. VM verification on a clean host is required.
+- **Everything**: wrapper `EverythingPortable.cmd` uses `-instance SurvivalOnAStick -config "%~dp0Everything.ini"`. In testing this created `Everything.ini` and `Everything-SurvivalOnAStick.db` in the app folder; the host already had Everything installed, so a plain launch collided with the host single-instance service. VM verification on a clean host is required.
 - **Wireshark Portable**: launches `Wireshark.exe`; no Npcap/WinPcap files were present in the extracted package, so live capture on a host without Npcap likely requires a separate Npcap install (admin). Opening/reading existing capture files offline is unaffected.
 - **OCCT**: single self-contained exe (`OCCT18.0.3.exe`, publisher checksum matched) launches `OCCTGUI`; personal edition is free for non-commercial use only. Do not run stress tests during dry validation.
 - **WizTree**: creates `WizTree3.ini` in its own folder; NTFS MFT scanning may request elevation.
@@ -84,7 +84,7 @@ Total: ~1.9 GB download, ~4.6 GB installed. Full SHA-256 values live in the mani
 
 **Limitation:** Windows Sandbox is not available (`Containers-DisposableClientVM` disabled) and Hyper-V management requires elevation, so this run is a **host pre-check**; it was later supplemented by the clean offline VM verification below.
 
-Method: verified packages were installed into a short test path (`C:\ec-apps` on 2026-12-25, `C:\ec-apps2` on 2026-12-26) with `Update-EmergenCPortableTools.ps1 -Apply`, launched from that folder, checked for process/window, then stopped. `%APPDATA%`/`%LOCALAPPDATA%` top-level folders were compared before/after; targeted `HKCU:\Software` keys were inspected (full registry export diff was noisy because other host software writes continuously).
+Method: verified packages were installed into a short test path (`C:\ec-apps` on 2026-12-25, `C:\ec-apps2` on 2026-12-26) with `Update-SurvivalOnAStickPortableTools.ps1 -Apply`, launched from that folder, checked for process/window, then stopped. `%APPDATA%`/`%LOCALAPPDATA%` top-level folders were compared before/after; targeted `HKCU:\Software` keys were inspected (full registry export diff was noisy because other host software writes continuously).
 
 | App | CLI/version check | GUI launch | Observed host traces |
 |---|---|---|---|
@@ -109,7 +109,7 @@ Method: verified packages were installed into a short test path (`C:\ec-apps` on
 | Rufus | `rufus-4.16.exe` (4.16) | `Rufus update policy` window (first-run dialog) | no AppData dirs observed; did not write a drive |
 | Notepad++ | `notepad++.exe` | `new 1 - Notepad++` window | `%APPDATA%\Notepad++` present (may pre-exist; verify in VM) |
 | HWiNFO | `HWiNFO64.exe` | `HWiNFO® 64` window | `HKCU\Software\HWiNFO64` written; no new AppData dirs observed |
-| Everything | `everything.exe` 1.4.1.1032 | plain launch collided with host `C:\Program Files\Everything`; `-instance EmergenC-Test` opened `Everything (EmergenC-Test)` | with `-instance ... -config ...`: `Everything.ini` and `Everything-EmergenC.db` created in app folder; host has pre-existing Everything AppData |
+| Everything | `everything.exe` 1.4.1.1032 | plain launch collided with host `C:\Program Files\Everything`; `-instance SurvivalOnAStick-Test` opened `Everything (SurvivalOnAStick-Test)` | with `-instance ... -config ...`: `Everything.ini` and `Everything-SurvivalOnAStick.db` created in app folder; host has pre-existing Everything AppData |
 | Wireshark Portable | `WiresharkPortable64.exe` | `The Wireshark Network Analyzer` window | no AppData dirs observed; **no Npcap/WinPcap files in package** |
 | OCCT | `OCCT18.0.3.exe` (publisher checksum matched) | `OCCT - Stability Testing since 2003` (OCCTGUI) | no new AppData dirs observed |
 | WizTree | `WizTree64.exe` | `[C:] - WizTree` window | `WizTree3.ini` written in app folder; no AppData dirs observed |
@@ -128,7 +128,7 @@ Notes:
 - Thorium needs the wrapper/flag to keep its data on the drive: `ThoriumPortable.cmd` runs `Thorium.exe --user-data-dir="%~dp0portable-data"`. Without it, Electron user data goes to `%APPDATA%\EDRLab.ThoriumReader`.
 - Sysinternals Process Explorer stores UI settings in `HKCU\Software\Sysinternals\Process Explorer`.
 - HWiNFO writes `HKCU\Software\HWiNFO64`; this is documented as a host trace.
-- Everything needs its wrapper (`-instance EmergenC -config ...`) to avoid attaching to a host-installed Everything; the host used for testing already had Everything installed in `C:\Program Files\Everything`.
+- Everything needs its wrapper (`-instance SurvivalOnAStick -config ...`) to avoid attaching to a host-installed Everything; the host used for testing already had Everything installed in `C:\Program Files\Everything`.
 - DDU requires .NET Framework 4.8; Emsisoft must be run once to accept its EULA; Windows Repair Toolbox downloads tools on demand and is not self-contained offline; SDIO needs separate driver packs; Wireshark needs Npcap for live capture.
 - Launching the Wireshark GUI left several `extcap` helpers (`ciscodump`, `etwdump`, `udpdump`, `randpktdump`, `wifidump`) running after the main window was closed; they held files open and caused the re-apply extraction to fail until killed. Close Wireshark cleanly and verify no helpers remain before updating the drive.
 - `%TEMP%` folders from 7-Zip Portable and calibre were left behind only because the test killed the apps rather than closing them; confirm cleanup with normal exit in the VM pass.
@@ -140,7 +140,7 @@ Isolated offline confirmation was completed in a clean Hyper-V VM:
 
 - **Guest:** Windows 11 Pro 24H2 (fresh install from `Win11_24H2_English_x64.iso`, index 6), generation 2, Secure Boot off, 4 vCPU, 4 GB RAM (dynamic 2–6 GB).
 - **Network:** no virtual network adapter; guest reported `NetworkAdapters=[]` and `DefaultRoutes=[]`.
-- **Apps volume:** separate 12 GB exFAT VHDX labelled `EmergenC`, attached as the VM's second disk; all 27 `/Apps` items installed on the host with `Update-EmergenCPortableTools.ps1 -Apply` before attaching.
+- **Apps volume:** separate 12 GB exFAT VHDX labelled `Survival on a Stick`, attached as the VM's second disk; all 27 `/Apps` items installed on the host with `Update-SurvivalOnAStickPortableTools.ps1 -Apply` before attaching.
 - **Account:** fresh local admin `ecadmin`; UAC disabled (`EnableLUA=0`) for unattended testing, so all launches ran elevated.
 - **Method:** guest script launched every app's manifest entry point (`targetFolder` + `launch`/`launchWrapper`) from `D:\Apps`, waited 5 s, recorded running processes/window titles, measured new `%APPDATA%`/`%LOCALAPPDATA%` folders and `HKCU\Software` top-level keys against the clean baseline, then stopped the app tree.
 
@@ -164,7 +164,7 @@ Isolated offline confirmation was completed in a clean Hyper-V VM:
 | Rufus | `Rufus update policy` window; `HKCU\Software\Akeo Consulting` |
 | Notepad++ | `new 1 - Notepad++ [Administrator]` window; no AppData/HKCU change |
 | HWiNFO | `HWiNFO® 64` window; `HKCU\Software\HWiNFO64` |
-| Everything | `Everything (EmergenC)` window via wrapper instance; `Everything.ini` not present at 5 s; no AppData/HKCU change |
+| Everything | `Everything (Survival on a Stick)` window via wrapper instance; `Everything.ini` not present at 5 s; no AppData/HKCU change |
 | Wireshark Portable | `The Wireshark Network Analyzer` window; no AppData/HKCU change |
 | OCCT | `OCCT18.0.3` alive; no AppData/HKCU change |
 | WizTree | `[C:] - WizTree` window; no AppData/HKCU change |
@@ -181,7 +181,7 @@ Notes from this run:
 - All launches were elevated (UAC off in the test guest), so first-run UAC prompts were not exercised; behavior under standard-user UAC is not yet measured.
 - Only launch/cleanliness was tested; no scans, driver cleanup, disk writes, or stress tests were run.
 - Thorium's late start means its `--user-data-dir` behavior (`ThoriumPortable.cmd`) still needs a longer-window check; `portable-data` had not appeared at 5 s.
-- Everything's wrapper opened the `Everything (EmergenC)` instance; the config file had not been written at 5 s.
+- Everything's wrapper opened the `Everything (Survival on a Stick)` instance; the config file had not been written at 5 s.
 - PortableApps launchers' `HKCU\Software\PortableApps.com` backup state was not present in this run's HKCU diff (the launchers may not have shut down cleanly in 700 ms).
 
 ## Shortlist Additions Pinned (2026-12-26)

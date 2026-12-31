@@ -38,10 +38,10 @@ The guide is explicit that a nuclear EMP arrives with a nuclear detonation and t
 Same flow as the rest of the payload:
 
 ```powershell
-.\scripts\Get-EmergenCPayload.ps1 -ItemId fieldops-emp-readme,fieldops-emp-protection,fieldops-emp-quick-cards,fieldops-emp-container-test-log,fieldops-emp-cisa-guidelines,fieldops-emp-commission-report -Download
-.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
-.\scripts\New-EmergenCManifest.ps1 -Root E:\
-.\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E
+.\scripts\Get-SurvivalOnAStickPayload.ps1 -ItemId fieldops-emp-readme,fieldops-emp-protection,fieldops-emp-quick-cards,fieldops-emp-container-test-log,fieldops-emp-cisa-guidelines,fieldops-emp-commission-report -Download
+.\scripts\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E -Apply
+.\scripts\New-SurvivalOnAStickManifest.ps1 -Root E:\
+.\scripts\Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter E
 ```
 
 On the drive: `/FieldOps/EMP/README.html` is the entry point; open the PDFs with SumatraPDF (`/Apps`); print `EMP-Quick-Cards.html` and keep the cards **outside** the shield. The local docs index (`mcp-docs-server.py`, `FieldOps` corpus) indexes the three HTML pages automatically; the PDFs are not indexed (binary).
@@ -50,8 +50,8 @@ On the drive: `/FieldOps/EMP/README.html` is the entry point; open the PDFs with
 
 | Item(s) | `updateCheck` | Notes |
 |---|---|---|
-| `fieldops-emp-cisa-guidelines`, `fieldops-emp-commission-report` | none | Static US Government PDFs; SHA-256 computed at pin. Listed under "Manual/no update check" in `Update-EmergenCAll.ps1` |
-| `fieldops-emp-*` repo items | none | Changed by editing `content/FieldOps/EMP/` and re-staging with `Get-EmergenCPayload.ps1` |
+| `fieldops-emp-cisa-guidelines`, `fieldops-emp-commission-report` | none | Static US Government PDFs; SHA-256 computed at pin. Listed under "Manual/no update check" in `Update-SurvivalOnAStickAll.ps1` |
+| `fieldops-emp-*` repo items | none | Changed by editing `content/FieldOps/EMP/` and re-staging with `Get-SurvivalOnAStickPayload.ps1` |
 
 ## Decisions and caveats
 

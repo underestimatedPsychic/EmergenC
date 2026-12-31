@@ -179,8 +179,8 @@ VS Code 1.151 has two MCP configuration dialects:
 
 Two sample files are provided here:
 
-- `mcp.json` - editor-managed format with `${env:EMERGENC_PYTHON}` and
-  `${env:EMERGENC_DEV}` references. Copy it to
+- `mcp.json` - editor-managed format with `${env:SURVIVALONASTICK_PYTHON}` and
+  `${env:SURVIVALONASTICK_DEV}` references. Copy it to
   `VSCode\data\user-data\User\mcp.json` when you start VS Code from
   `Start-DevShell.cmd` (that script sets both variables).
 - `mcp.copilot.sample.json` - Copilot native format (`mcpServers`) for a
@@ -198,15 +198,15 @@ configuration with the real drive-letter paths:
 .\Enable-RagMcp.ps1 -Workspace E:\Projects\myrepo
 ```
 
-Restart VS Code afterwards and confirm `emergencDocs` is running in the MCP
+Restart VS Code afterwards and confirm `survivalOnAStickDocs` is running in the MCP
 servers list. Existing entries in those files are preserved; only the
-`emergencDocs` server entry is added or replaced.
+`survivalOnAStickDocs` server entry is added or replaced.
 
 ## Dependencies (vendored wheels)
 
 `libzim` 4.1.0 (ZIM reading and search) and `pypdf` 7.4.2 (PDF text) live in
 `vendor\` as unpacked wheels and are put on `sys.path` (and the DLL search path)
-by `docsindex.py`. Set `EMERGENC_VENDOR_DIR` to use another vendor folder.
+by `docsindex.py`. Set `SURVIVALONASTICK_VENDOR_DIR` to use another vendor folder.
 `libzim` is GPL-3.0, `pypdf` is BSD-3-Clause — see `THIRD_PARTY.md`.
 
 `numpy` 2.6.0 (BSD-3-Clause) is used for the PR 2 float16 vector sidecar and is
@@ -225,7 +225,7 @@ portable Python); other interpreters use their own numpy.
   hash change, prunes deleted chunks, checkpoints every 5,000 chunks).
 - Corpus contents: tldr pages (CC-BY-4.0), PowerShell 7.7 cmdlet/conceptual
   markdown (CC-BY-4.0), CPython `Doc/**/*.rst` (PSF-2.0), RFCs (IETF/editor
-  documents), the EmergenC-authored field guides (CC0-1.0), and the operator's
+  documents), the SurvivalOnAStick-authored field guides (CC0-1.0), and the operator's
   own EPUB/MOBI books (their own licences apply; not redistributed).
 - The index database (`docs-index.sqlite`), its lock (`docs-index.lock`) and the
   vector sidecar (`docs-vectors.bin`, rebuilt by `--embed`) live next to this
@@ -235,4 +235,4 @@ portable Python); other interpreters use their own numpy.
   background thread, so the first search after a fresh start may not yet include
   newly added files.
 
-Original EmergenC content is CC0-1.0.
+Original Survival on a Stick content is CC0-1.0.

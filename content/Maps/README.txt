@@ -1,4 +1,4 @@
-EmergenC Offline Map
+Survival on a Stick Offline Map
 =====================
 
 Open the map offline:
@@ -69,4 +69,4 @@ Attribution and licenses:
   - PMTiles: BSD-3-Clause (see vendor\pmtiles\LICENSE.txt)
   - @protomaps/basemaps: BSD-3-Clause (see vendor\basemaps\LICENSE.md)
 
-Original EmergenC content is CC0-1.0.
+Original Survival on a Stick content is CC0-1.0.

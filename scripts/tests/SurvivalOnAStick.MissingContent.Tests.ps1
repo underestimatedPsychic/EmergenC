@@ -6,16 +6,16 @@
     Runs inside the Pester TestDrive; no network access and no drive writes.
 
     Run with:
-        Invoke-Pester -Path .\scripts\tests\EmergenC.MissingContent.Tests.ps1
+        Invoke-Pester -Path .\scripts\tests\SurvivalOnAStick.MissingContent.Tests.ps1
 #>
 
 BeforeAll {
     $script:ScriptsDir = Split-Path -Parent $PSScriptRoot
-    $script:ManifestPath = Join-Path $script:ScriptsDir 'EmergenC.PayloadManifest.json'
-    $script:SuggestedPath = Join-Path $script:ScriptsDir 'EmergenC.SuggestedContent.json'
+    $script:ManifestPath = Join-Path $script:ScriptsDir 'SurvivalOnAStick.PayloadManifest.json'
+    $script:SuggestedPath = Join-Path $script:ScriptsDir 'SurvivalOnAStick.SuggestedContent.json'
 }
 
-Describe 'EmergenC.SuggestedContent.json' {
+Describe 'SurvivalOnAStick.SuggestedContent.json' {
     BeforeAll {
         $script:Manifest = Get-Content -LiteralPath $script:ManifestPath -Raw | ConvertFrom-Json
         $script:Suggested = Get-Content -LiteralPath $script:SuggestedPath -Raw | ConvertFrom-Json
@@ -62,9 +62,9 @@ Describe 'EmergenC.SuggestedContent.json' {
     }
 }
 
-Describe 'Get-EmergenCMissingContent.ps1' {
+Describe 'Get-SurvivalOnAStickMissingContent.ps1' {
     BeforeAll {
-        $script:MissingScript = Join-Path $script:ScriptsDir 'Get-EmergenCMissingContent.ps1'
+        $script:MissingScript = Join-Path $script:ScriptsDir 'Get-SurvivalOnAStickMissingContent.ps1'
     }
 
     It 'prints the supplied, local, manual-download and optional sections' {
@@ -90,9 +90,9 @@ Describe 'Get-EmergenCMissingContent.ps1' {
     }
 }
 
-Describe 'New-EmergenCLocalAsset.ps1' {
+Describe 'New-SurvivalOnAStickLocalAsset.ps1' {
     BeforeAll {
-        $script:LocalScript = Join-Path $script:ScriptsDir 'New-EmergenCLocalAsset.ps1'
+        $script:LocalScript = Join-Path $script:ScriptsDir 'New-SurvivalOnAStickLocalAsset.ps1'
         $script:LocalStaging = Join-Path $TestDrive 'local-staging'
         $script:LocalManifest = Join-Path $TestDrive 'local-manifest.json'
         $script:VhdSourceDir = Join-Path $TestDrive 'zip-src\ventoy_vhdboot\Win10Based'
@@ -151,7 +151,7 @@ Describe 'New-EmergenCLocalAsset.ps1' {
     }
 }
 
-Describe 'New-EmergenCMap.ps1 pmtiles resolution' {
+Describe 'New-SurvivalOnAStickMap.ps1 pmtiles resolution' {
     It 'finds and extracts pmtiles.exe from the staged go-pmtiles zip' {
         $repo = Join-Path $TestDrive 'map-repo'
         $tools = Join-Path $repo 'payload\staging\Maps\tools'
@@ -162,7 +162,7 @@ Describe 'New-EmergenCMap.ps1 pmtiles resolution' {
         $zipPath = Join-Path $tools 'go-pmtiles_9.9.9_Windows_x86_64.zip'
         [System.IO.Compression.ZipFile]::CreateFromDirectory($source, $zipPath)
         $outDir = Join-Path $TestDrive 'map-out'
-        $output = & (Join-Path $script:ScriptsDir 'New-EmergenCMap.ps1') -RepoPath $repo -OutputDirectory $outDir -Name demo -MaxZoom 6
+        $output = & (Join-Path $script:ScriptsDir 'New-SurvivalOnAStickMap.ps1') -RepoPath $repo -OutputDirectory $outDir -Name demo -MaxZoom 6
         $text = $output -join "`n"
         $text | Should -Match 'pmtiles: .*pmtiles\.exe'
         $text | Should -Match 'Dry run only'

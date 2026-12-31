@@ -37,16 +37,16 @@ The world file is intentionally coarse. Before the drive goes offline, create re
 
 ```powershell
 # Requires pmtiles.exe (download go-pmtiles from GitHub or use /Maps/tools zip)
-.\scripts\New-EmergenCMap.ps1 -Name my_city -BBox "minLon,minLat,maxLon,maxLat" -MaxZoom 12 -Apply
+.\scripts\New-SurvivalOnAStickMap.ps1 -Name my_city -BBox "minLon,minLat,maxLon,maxLat" -MaxZoom 12 -Apply
 # or an overview with more detail:
-.\scripts\New-EmergenCMap.ps1 -Name region_z8 -BBox "..." -MaxZoom 8 -Apply
+.\scripts\New-SurvivalOnAStickMap.ps1 -Name region_z8 -BBox "..." -MaxZoom 8 -Apply
 ```
 
 - Source: `https://build.protomaps.com/20261223.pmtiles` (check <https://maps.protomaps.com/builds/> for newer builds).
 - Bounding box helper: <https://bboxfinder.com>.
 - Each extra zoom level roughly doubles size. A city at `--maxzoom=12` can be tens to hundreds of MB; a state/country at z8–10 is larger still.
 - Copy the resulting `.pmtiles` into `/Maps` and change the `pmtiles://` URL in `index.html` (or replace `world_z5.pmtiles`).
-- `New-EmergenCMap.ps1` prints a manifest entry JSON snippet (`status: local`) so the file is checksum-tracked and copied by `Install-EmergenCPayload.ps1`.
+- `New-SurvivalOnAStickMap.ps1` prints a manifest entry JSON snippet (`status: local`) so the file is checksum-tracked and copied by `Install-SurvivalOnAStickPayload.ps1`.
 
 ### Viewer limitations / notes
 
@@ -103,20 +103,20 @@ All three are repo-authored, printable HTML (CC0-1.0), staged via manifest `stat
 
 ## 4. Payload Pipeline Support
 
-- `scripts/Get-EmergenCPayload.ps1` now handles:
+- `scripts/Get-SurvivalOnAStickPayload.ps1` now handles:
   - `status: repo` — copies repo-authored files from `content/` into `payload/staging/<folder>/<fileName>`, verifying manifest SHA-256.
   - `status: local` — verifies pre-generated local assets already in staging (e.g. `world_z5.pmtiles`); never downloads.
-- `scripts/Install-EmergenCPayload.ps1` copies `pinned`, `pinned-no-checksum`, `repo`, and `local` items to the drive.
-- `scripts/Test-EmergenCWriteVerification.ps1` expects the new top-level folders `Docs`, `Maps`, and `Radio` in addition to the original folders.
-- `scripts/New-EmergenCMap.ps1` creates regional PMTiles extracts into staging (dry-run by default; `-Apply` to fetch).
+- `scripts/Install-SurvivalOnAStickPayload.ps1` copies `pinned`, `pinned-no-checksum`, `repo`, and `local` items to the drive.
+- `scripts/Test-SurvivalOnAStickWriteVerification.ps1` expects the new top-level folders `Docs`, `Maps`, and `Radio` in addition to the original folders.
+- `scripts/New-SurvivalOnAStickMap.ps1` creates regional PMTiles extracts into staging (dry-run by default; `-Apply` to fetch).
 - Manifest validation tests cover repo source existence/hashes, local items, and the new folder list.
 
 ## 5. Remaining Work
 
-1. Operator chooses regional map bounding boxes / zoom levels and runs `New-EmergenCMap.ps1`; copy the resulting `.pmtiles` and add the printed manifest entry.
+1. Operator chooses regional map bounding boxes / zoom levels and runs `New-SurvivalOnAStickMap.ps1`; copy the resulting `.pmtiles` and add the printed manifest entry.
 2. Download CHIRP-next through a browser (official archive blocked automated download), record SHA-256, and test CHIRP import + a real Baofeng upload.
 3. Review first aid cards and translations with a qualified/fluent reviewer; adjust to local practice/languages.
 4. Optional: add Protomaps fonts/sprites for place labels in the viewer.
 5. Optional: add local emergency frequencies to the monitor list (receive-only unless authorised).
-6. Rehearse the new `/Docs`, `/Maps`, `/Radio` folders in the Stage 7 VM and verify `Test-EmergenCWriteVerification` passes with the new expected folders.
+6. Rehearse the new `/Docs`, `/Maps`, `/Radio` folders in the Stage 7 VM and verify `Test-SurvivalOnAStickWriteVerification` passes with the new expected folders.
 7. Rehearse `/Mobile` on a real Android phone/tablet via USB-OTG (install the APKs, open a ZIM and a PDF, download an Organic Maps region) — see [mobile-apps.md](mobile-apps.md).

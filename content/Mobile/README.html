@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EmergenC Mobile — Android Apps &amp; Phone/Tablet Guide</title>
+  <title>Survival on a Stick Mobile — Android Apps &amp; Phone/Tablet Guide</title>
   <style>
     :root { color-scheme: light; }
     body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
@@ -73,21 +73,21 @@
   </table>
 
   <h2>Getting these files onto the drive (from the repository)</h2>
-  <p>These APKs are pinned in <code>scripts/EmergenC.PayloadManifest.json</code> under the <code>Mobile</code> folder (status <code>pinned</code>, SHA-256 computed at pin, GitHub update checks). Stage and copy them like any other payload:</p>
-  <pre>.\scripts\Get-EmergenCPayload.ps1 -Download
-.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
-.\scripts\New-EmergenCManifest.ps1 -Root E:\
-.\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E</pre>
-  <p>The three docs (<code>README.html</code>, <code>iPhone-iPad.html</code>, <code>mobile-apps.csv</code>) are repo items (<code>status: repo</code>) staged from <code>content/Mobile/</code>; the APKs stay in <code>payload/staging/Mobile/</code> (gitignored, never committed). The pinned files update through <code>Update-EmergenCAll.ps1</code>.</p>
+  <p>These APKs are pinned in <code>scripts/SurvivalOnAStick.PayloadManifest.json</code> under the <code>Mobile</code> folder (status <code>pinned</code>, SHA-256 computed at pin, GitHub update checks). Stage and copy them like any other payload:</p>
+  <pre>.\scripts\Get-SurvivalOnAStickPayload.ps1 -Download
+.\scripts\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E -Apply
+.\scripts\New-SurvivalOnAStickManifest.ps1 -Root E:\
+.\scripts\Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter E</pre>
+  <p>The three docs (<code>README.html</code>, <code>iPhone-iPad.html</code>, <code>mobile-apps.csv</code>) are repo items (<code>status: repo</code>) staged from <code>content/Mobile/</code>; the APKs stay in <code>payload/staging/Mobile/</code> (gitignored, never committed). The pinned files update through <code>Update-SurvivalOnAStickAll.ps1</code>.</p>
 
   <h2>Notes and caveats</h2>
   <ul>
     <li><strong>No installers for Windows or Apple:</strong> these are Android APKs only. iOS/iPadOS cannot install them &mdash; see <a href="iPhone-iPad.html">iPhone-iPad.html</a> for the App Store equivalents.</li>
     <li><strong>Device compatibility varies:</strong> Kiwix, Organic Maps, PdfViewer, Material Files and Meshtastic are universal builds; KOReader ships <code>arm64-v8a</code> and <code>armeabi-v7a</code> (ARM 32-bit) APKs; mpv-android and LocalSend here are arm64 (<code>arm64-v8a</code>) builds &mdash; very old 32-bit phones should use the 32-bit variants from the projects' release pages while online.</li>
-    <li><strong>Offline updates:</strong> apps do not auto-update without internet. The manifest records pin versions/checksums; update them with <code>Update-EmergenCAll.ps1</code> and re-copy when online.</li>
+    <li><strong>Offline updates:</strong> apps do not auto-update without internet. The manifest records pin versions/checksums; update them with <code>Update-SurvivalOnAStickAll.ps1</code> and re-copy when online.</li>
     <li><strong>Organic Maps map data:</strong> regions are downloaded inside the app and stored on the phone; the drive's <code>/Maps</code> PMTiles basemaps are not readable by Organic Maps. Before an emergency, open Organic Maps while online and download your region(s); carry a power bank.</li>
     <li><strong>Verification:</strong> each APK's SHA-256 is in the manifest and in <code>MANIFEST.sha256</code> at the drive root. A mismatched hash means a bad copy &mdash; do not install it.</li>
-    <li><strong>Licences:</strong> each app keeps its own licence (GPL-3.0, AGPL-3.0, Apache-2.0, MIT; recorded in the manifest and <code>THIRD_PARTY.md</code> in the EmergenC repository). Nothing here is relicensed. The EmergenC pages/CSV are CC0-1.0.</li>
+    <li><strong>Licences:</strong> each app keeps its own licence (GPL-3.0, AGPL-3.0, Apache-2.0, MIT; recorded in the manifest and <code>THIRD_PARTY.md</code> in the Survival on a Stick repository). Nothing here is relicensed. The Survival on a Stick pages/CSV are CC0-1.0.</li>
     <li><strong>Not a substitute for emergency services:</strong> keep local emergency numbers handy (<code>/Docs/EmergencyPhrases.html</code>, <code>/Docs/PlanningAids.html</code>); the drive is a reference, not a lifeline.</li>
   </ul>
 
@@ -101,6 +101,6 @@
     <li><code>/Docs</code> &mdash; first aid cards, planning aids, emergency phrases.</li>
   </ul>
 
-  <p class="sub">Original EmergenC content in this folder is CC0-1.0. Third-party apps keep their own licences (recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository and in the manifest).</p>
+  <p class="sub">Original Survival on a Stick content in this folder is CC0-1.0. Third-party apps keep their own licences (recorded in <code>THIRD_PARTY.md</code> in the Survival on a Stick repository and in the manifest).</p>
 </body>
 </html>

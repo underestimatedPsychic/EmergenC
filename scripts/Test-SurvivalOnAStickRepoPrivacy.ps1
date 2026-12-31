@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Privacy and secret-leak check for tracked files in the EmergenC repository.
+    Privacy and secret-leak check for tracked files in the Survival on a Stick repository.
 
 .DESCRIPTION
     Fails (exit code 1) when git-tracked files:
@@ -25,7 +25,7 @@
     Return problem objects to the pipeline.
 
 .EXAMPLE
-    .\Test-EmergenCRepoPrivacy.ps1
+    .\Test-SurvivalOnAStickRepoPrivacy.ps1
 
 .NOTES
     Read-only. Never prints a full disk serial.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Retrieval benchmark for the EmergenC offline docs index (two query sets).
+"""Retrieval benchmark for the Survival on a Stick offline docs index (two query sets).
 
 `lexical` (14 queries): every target was verified to contain the query's words
 somewhere in its text (or, for 'sourdough'/'99 percent', to be the on-topic
@@ -480,7 +480,7 @@ def main(argv=None):
     parser.add_argument("--source-index", help="docs-index.sqlite the scratch bench db was built "
                                                "from (locates the default sidecar)")
     parser.add_argument("--drive", help="drive root holding AI/llama.cpp and AI/models for "
-                                        "query embedding (default: $EMERGENC_DRIVE or the drive "
+                                        "query embedding (default: $SURVIVALONASTICK_DRIVE or the drive "
                                         "containing this script)")
     parser.add_argument("--embed-model", help="embedding GGUF path for query embedding")
     arguments = parser.parse_args(argv)

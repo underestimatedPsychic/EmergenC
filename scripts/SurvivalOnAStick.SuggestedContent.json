@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Content the EmergenC repository cannot redistribute (supplied by whoever builds the drive) plus optional suggested additions, with the suggested content and action for each. Read by scripts/Get-EmergenCMissingContent.ps1; explained in docs/operator-supplied.md.",
+  "description": "Content the Survival on a Stick repository cannot redistribute (supplied by whoever builds the drive) plus optional suggested additions, with the suggested content and action for each. Read by scripts/Get-SurvivalOnAStickMissingContent.ps1; explained in docs/operator-supplied.md.",
   "supplied": [
     {
       "id": "windows-repair-iso",
@@ -15,24 +15,24 @@
       "actions": [
         "Download the ISO with your own licence (https://www.microsoft.com/software-download/windows11) or use your own copy.",
         "Copy it to <drive>:\\ISO\\windows-repair.iso (any simple file name works).",
-        "Optional: record your file's sha256/sizeMb in the windows-repair-iso manifest item, then regenerate MANIFEST.sha256 (New-EmergenCManifest.ps1 -Root <drive>:\\).",
-        "The drive still boots and repairs without it: the Linux Mint and SystemRescue ISOs are pinned and downloaded by Get-EmergenCPayload.ps1."
+        "Optional: record your file's sha256/sizeMb in the windows-repair-iso manifest item, then regenerate MANIFEST.sha256 (New-SurvivalOnAStickManifest.ps1 -Root <drive>:\\).",
+        "The drive still boots and repairs without it: the Linux Mint and SystemRescue ISOs are pinned and downloaded by Get-SurvivalOnAStickPayload.ps1."
       ]
     },
     {
       "id": "vault-container",
       "manifestIds": ["vault-container"],
       "title": "Personal documents vault (VeraCrypt container)",
-      "drivePath": "Vault/EmergenC-Vault.hc",
+      "drivePath": "Vault/SurvivalOnAStick-Vault.hc",
       "why": "The container holds your personal documents. It is yours to create and fill and must never be committed to a public repository.",
       "suggested": [
         "Your own documents - the checklist in content/Recovery/Continuity-Plan.md has the suggested categories: identity, property, insurance, medical, finance, estate, vehicle, photos/scans and digital-continuity records (password database, 2FA recovery codes)."
       ],
       "actions": [
-        "Create the container: .\\scripts\\New-EmergenCVault.ps1 -DriveLetter <X> (asks for the size and the passphrase).",
+        "Create the container: .\\scripts\\New-SurvivalOnAStickVault.ps1 -DriveLetter <X> (asks for the size and the passphrase).",
         "Copy the volume-header-backup folder off the drive and keep the passphrase separate from the drive.",
-        "Mount the container (/Recovery/Mount-Vault.cmd on the drive) and copy documents in: .\\scripts\\Copy-EmergenCDocuments.ps1 -Source <folder> -Destination <mounted vault> -Apply.",
-        "Verify: .\\scripts\\Test-EmergenCVault.ps1 -DriveLetter <X>."
+        "Mount the container (/Recovery/Mount-Vault.cmd on the drive) and copy documents in: .\\scripts\\Copy-SurvivalOnAStickDocuments.ps1 -Source <folder> -Destination <mounted vault> -Apply.",
+        "Verify: .\\scripts\\Test-SurvivalOnAStickVault.ps1 -DriveLetter <X>."
       ]
     },
     {
@@ -49,8 +49,8 @@
       "actions": [
         "Copy your .epub/.mobi/.pdf files into <drive>:\\Docs\\Books\\<collection>\\.",
         "Read them with Calibre Portable, Thorium or SumatraPDF from /Apps.",
-        "Optional: update content/Docs/Books.html to describe your collections, then re-stage it (Get-EmergenCPayload.ps1 -ItemId docs-books -Download).",
-        "Regenerate the drive manifest so the new files are covered: .\\scripts\\New-EmergenCManifest.ps1 -Root <drive>:\\."
+        "Optional: update content/Docs/Books.html to describe your collections, then re-stage it (Get-SurvivalOnAStickPayload.ps1 -ItemId docs-books -Download).",
+        "Regenerate the drive manifest so the new files are covered: .\\scripts\\New-SurvivalOnAStickManifest.ps1 -Root <drive>:\\."
       ]
     }
   ],
@@ -64,7 +64,7 @@
       ],
       "actions": [
         "Browse https://library.kiwix.org/ and download the .zim plus its .sha256 sidecar from https://download.kiwix.org/zim/<dir>/.",
-        "Add a manifest item (status pinned, url, sha256, license, version = the ZIM date, updateCheck urlRegex), then run Get-EmergenCPayload.ps1 -ItemId <id> -Download and Install-EmergenCPayload.ps1 -DriveLetter <X> -Apply.",
+        "Add a manifest item (status pinned, url, sha256, license, version = the ZIM date, updateCheck urlRegex), then run Get-SurvivalOnAStickPayload.ps1 -ItemId <id> -Download and Install-SurvivalOnAStickPayload.ps1 -DriveLetter <X> -Apply.",
         "Or drop the .zim straight into <drive>:\\Kiwix (or the domain folder) and regenerate MANIFEST.sha256. Keep attribution/share-alike notices."
       ]
     },
@@ -75,7 +75,7 @@
         "Protomaps Basemap daily builds (OpenStreetMap data, ODbL): https://maps.protomaps.com/builds/. World z5 is pinned; a region at zoom 10-12 is tens to hundreds of MB."
       ],
       "actions": [
-        "Run .\\scripts\\New-EmergenCMap.ps1 -Name home_region -BBox 'minLon,minLat,maxLon,maxLat' -MaxZoom 12 -Apply (prints a manifest item snippet).",
+        "Run .\\scripts\\New-SurvivalOnAStickMap.ps1 -Name home_region -BBox 'minLon,minLat,maxLon,maxLat' -MaxZoom 12 -Apply (prints a manifest item snippet).",
         "Copy the .pmtiles into <drive>:\\Maps and point /Maps/index.html at it (or replace world_z5.pmtiles), then regenerate MANIFEST.sha256."
       ]
     },

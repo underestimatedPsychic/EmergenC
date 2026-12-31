@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Copies the staged EmergenC payload onto a Ventoy target drive (Stage 8/9 helper).
+    Copies the staged Survival on a Stick payload onto a Ventoy target drive (Stage 8/9 helper).
 
 .DESCRIPTION
     Default mode is a dry-run plan: it validates the mounted drive letter and prints
@@ -13,17 +13,17 @@
        folder layout on the drive, verifying SHA-256 where the manifest provides one.
     3. Skips operator-supplied, pending and not-staged items.
 
-    Does not erase or partition the drive. Use New-EmergenCManifest.ps1 afterwards
-    and Test-EmergenCWriteVerification.ps1 to confirm the result.
+    Does not erase or partition the drive. Use New-SurvivalOnAStickManifest.ps1 afterwards
+    and Test-SurvivalOnAStickWriteVerification.ps1 to confirm the result.
 
 .PARAMETER Source
-    Staging folder created by Get-EmergenCPayload.ps1. Default <repo>/payload/staging.
+    Staging folder created by Get-SurvivalOnAStickPayload.ps1. Default <repo>/payload/staging.
 
 .PARAMETER DriveLetter
     Data-volume drive letter of the Ventoy drive, for example 'E' or 'E:'.
 
 .PARAMETER ManifestPath
-    Payload manifest JSON. Default scripts/EmergenC.PayloadManifest.json.
+    Payload manifest JSON. Default scripts/SurvivalOnAStick.PayloadManifest.json.
 
 .PARAMETER Apply
     Perform the copy. Without it the script only prints the plan.
@@ -32,10 +32,10 @@
     Return result objects to the pipeline.
 
 .EXAMPLE
-    .\Install-EmergenCPayload.ps1 -DriveLetter E
+    .\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E
 
 .EXAMPLE
-    .\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
+    .\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E -Apply
 
 .NOTES
     Safety contract: docs/safety.md. Validates the target before any write.
@@ -62,10 +62,10 @@ $ErrorActionPreference = 'Stop'
 $scriptRoot = $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
 if ([string]::IsNullOrWhiteSpace($Source)) { $Source = Join-Path (Split-Path -Parent $scriptRoot) 'payload\staging' }
-if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'EmergenC.PayloadManifest.json' }
-Import-Module (Join-Path $scriptRoot 'EmergenC.Guardrail.psm1') -Force
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'SurvivalOnAStick.PayloadManifest.json' }
+Import-Module (Join-Path $scriptRoot 'SurvivalOnAStick.Guardrail.psm1') -Force
 
-function Get-EmergenCSha256 {
+function Get-SurvivalOnAStickSha256 {
     param([Parameter(Mandatory)][string]$Path)
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
@@ -73,7 +73,7 @@ function Get-EmergenCSha256 {
 $letter = $DriveLetter.Trim().TrimEnd(':').ToUpperInvariant()
 $targetRoot = "${letter}:\"
 
-$layoutChecks = @(Get-EmergenCDriveLayoutCheck -DriveLetter $DriveLetter)
+$layoutChecks = @(Get-SurvivalOnAStickDriveLayoutCheck -DriveLetter $DriveLetter)
 $failedLayout = @($layoutChecks | Where-Object { -not $_.Passed })
 if ($failedLayout.Count -gt 0) {
     Write-Output 'REFUSED: drive is not a valid Ventoy exFAT USB volume.'
@@ -122,8 +122,8 @@ foreach ($item in @($manifest.items)) {
         }
         Copy-Item -LiteralPath $sourcePath -Destination $targetPath -Force
 
-        $sourceHash = Get-EmergenCSha256 -Path $sourcePath
-        $targetHash = Get-EmergenCSha256 -Path $targetPath
+        $sourceHash = Get-SurvivalOnAStickSha256 -Path $sourcePath
+        $targetHash = Get-SurvivalOnAStickSha256 -Path $targetPath
         $hashOk = ($sourceHash -eq $targetHash)
         if ($expectedHash) {
             $hashOk = $hashOk -and ($expectedHash -eq $targetHash)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EmergenC Development Platform</title>
+  <title>Survival on a Stick Development Platform</title>
   <style>
     :root { color-scheme: light; }
     body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
@@ -22,7 +22,7 @@
   </style>
 </head>
 <body>
-  <h1>EmergenC Development Platform</h1>
+  <h1>Survival on a Stick Development Platform</h1>
   <p class="sub">Portable toolchains, offline VS Code and offline reference material for this drive. Nothing installs to the host: every toolchain extracts into this folder, and the shell launcher keeps caches and HOME on the drive.</p>
 
   <div class="notice">
@@ -69,28 +69,28 @@
     <li><strong>Command-line search across the reference set:</strong>
       <pre>python Reference\rag\mcp-docs-server.py --search "git commit amend"
 python Reference\rag\mcp-docs-server.py --read Reference\PowerShell-docs\reference\7.7\...</pre></li>
-    <li><strong>MCP tools for VS Code agents:</strong> run <code>Reference\rag\Enable-RagMcp.ps1</code> (optionally <code>-Workspace &lt;project folder&gt;</code>) to write <code>mcp.json</code> with real drive-letter paths. Restart VS Code and check that the <code>emergencDocs</code> server is running.</li>
+    <li><strong>MCP tools for VS Code agents:</strong> run <code>Reference\rag\Enable-RagMcp.ps1</code> (optionally <code>-Workspace &lt;project folder&gt;</code>) to write <code>mcp.json</code> with real drive-letter paths. Restart VS Code and check that the <code>survivalOnAStickDocs</code> server is running.</li>
     <li><strong>Plain browsing:</strong> open the folders in VS Code or Zeal; <code>Reference\tldr\common</code> has one markdown file per command.</li>
   </ul>
 
   <h2>Keeping the dev platform up to date</h2>
-  <p>On the connected host, from the EmergenC repository:</p>
-  <pre>.\scripts\Update-EmergenCAll.ps1                    # check, select, re-pin (includes the dev items)
-.\scripts\Get-EmergenCPayload.ps1 -Download
-.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
-.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply</pre>
+  <p>On the connected host, from the Survival on a Stick repository:</p>
+  <pre>.\scripts\Update-SurvivalOnAStickAll.ps1                    # check, select, re-pin (includes the dev items)
+.\scripts\Get-SurvivalOnAStickPayload.ps1 -Download
+.\scripts\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E -Apply
+.\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply</pre>
   <p>The tool installer re-extracts each toolchain; for VS Code it preserves the <code>data</code> folder (settings and installed extensions) across upgrades. Re-run <code>Extensions\Install-VSCodeExtensions.cmd</code> after VSIX updates and <code>python Reference\rag\mcp-docs-server.py --rebuild-index</code> after reference updates.</p>
 
   <h2>Notes and caveats</h2>
   <ul>
     <li>The PowerShell extension declares the legacy dependency id <code>vscode.powershell</code>; if VS Code shows a dependency warning after offline install, the extension still loads.</li>
     <li>The C# extension wants the .NET Install Tool extension (bundled) and a .NET runtime. Use <code>dotnet</code> from the dev shell or configure the extension to use <code>dotnet\dotnet.exe</code> on this drive; otherwise it will try to download a runtime and fail offline.</li>
-    <li>Some extensions carry proprietary license terms (Pylance, C/C++); see <code>THIRD_PARTY.md</code> in the EmergenC repository and the license files inside each <code>.vsix</code>.</li>
+    <li>Some extensions carry proprietary license terms (Pylance, C/C++); see <code>THIRD_PARTY.md</code> in the Survival on a Stick repository and the license files inside each <code>.vsix</code>.</li>
     <li>Zeal docset feeds are rolling snapshots pinned on 2026-12-26; if a later download fails its SHA-256 check, re-pin the snapshot.</li>
     <li>VS Code portable mode still uses the host temp folder unless <code>VSCode\data\tmp</code> exists. Create that empty folder if you want temp files to stay on the drive.</li>
     <li>Offline maps, radio programming files, first aid cards and phrasebook are in <code>/Maps</code>, <code>/Radio</code> and <code>/Docs</code>, not here.</li>
   </ul>
 
-  <p class="sub">Original EmergenC content is CC0-1.0. Bundled tools keep their upstream licenses (MIT, PSF-2.0, GPL, BSD-3-Clause, Unlicense, CC-BY-4.0 and proprietary terms for some VS Code extensions).</p>
+  <p class="sub">Original Survival on a Stick content is CC0-1.0. Bundled tools keep their upstream licenses (MIT, PSF-2.0, GPL, BSD-3-Clause, Unlicense, CC-BY-4.0 and proprietary terms for some VS Code extensions).</p>
 </body>
 </html>

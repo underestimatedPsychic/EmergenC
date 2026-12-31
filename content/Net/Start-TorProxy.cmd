@@ -6,8 +6,8 @@ set "TORDATA=%HERE%tor-expert\data"
 set "DATADIR=%HERE%TorData"
 if not exist "%TOR%" (
   echo The Tor expert bundle was not unpacked at "%TOR%".
-  echo Install the Net pack tools from the EmergenC repository with:
-  echo   .\scripts\Update-EmergenCPortableTools.ps1 -Destination ^<drive^>:\Net -Folder Net -Apply
+  echo Install the Net pack tools from the Survival on a Stick repository with:
+  echo   .\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination ^<drive^>:\Net -Folder Net -Apply
   pause
   exit /b 1
 )

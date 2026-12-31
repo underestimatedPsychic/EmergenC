@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    EmergenC target-safety gate (Stage 5). Read-only evaluation; never writes to a disk.
+    Survival on a Stick target-safety gate (Stage 5). Read-only evaluation; never writes to a disk.
 
 .DESCRIPTION
     Evaluates the connected disks and returns an Allowed/Refused verdict for the
@@ -23,7 +23,7 @@
     The serial number recorded for the approved target in docs/media.md.
 
 .PARAMETER InventoryFile
-    Optional path to an inventory.json produced by Get-EmergenCInventory.ps1.
+    Optional path to an inventory.json produced by Get-SurvivalOnAStickInventory.ps1.
     When omitted the live disks are enumerated read-only.
 
 .PARAMETER ExpectedSizeGiB
@@ -39,7 +39,7 @@
     Returns the verdict object to the pipeline.
 
 .EXAMPLE
-    .\Test-EmergenCTarget.ps1 -ApprovedSerial 'SERIAL123' -LogPath ..\logs\target-gate.log
+    .\Test-SurvivalOnAStickTarget.ps1 -ApprovedSerial 'SERIAL123' -LogPath ..\logs\target-gate.log
 
 .NOTES
     Safety contract: docs/safety.md. Read-only.
@@ -67,17 +67,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot 'EmergenC.Guardrail.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'SurvivalOnAStick.Guardrail.psm1') -Force
 
 if ($InventoryFile) {
     $resolvedInventory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InventoryFile)
     $inventory = Get-Content -LiteralPath $resolvedInventory -Raw | ConvertFrom-Json
     $disks = @($inventory.Disks)
 } else {
-    $disks = @(Get-EmergenCDiskInventory)
+    $disks = @(Get-SurvivalOnAStickDiskInventory)
 }
 
-$verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial $ApprovedSerial -ExpectedSizeGiB $ExpectedSizeGiB -SizeToleranceGiB $SizeToleranceGiB
+$verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial $ApprovedSerial -ExpectedSizeGiB $ExpectedSizeGiB -SizeToleranceGiB $SizeToleranceGiB
 
 Write-Output ("Decision: {0}" -f $verdict.Decision)
 if ($verdict.Target) {

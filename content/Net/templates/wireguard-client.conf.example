@@ -1,4 +1,4 @@
-# EmergenC WireGuard client example — replace EVERY placeholder before use.
+# Survival on a Stick WireGuard client example — replace EVERY placeholder before use.
 # Save as a .conf file, then in WireGuard for Windows: Add Tunnel -> Import tunnel(s) from file.
 # Never share the PrivateKey, and never store real keys in a plain-text file on this drive.
 

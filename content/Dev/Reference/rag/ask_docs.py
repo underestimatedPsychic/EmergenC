@@ -532,7 +532,7 @@ def find_llama_server(drive_root, llama_dir=None, gpu=False):
     candidates = []
     if llama_dir:
         candidates.append(Path(llama_dir))
-    env = os.environ.get("EMERGENC_LLAMA")
+    env = os.environ.get("SURVIVALONASTICK_LLAMA")
     if env:
         candidates.append(Path(env))
     base = docsindex.resolve_drive_root(drive_root) / "AI" / "llama.cpp"
@@ -929,15 +929,15 @@ def answer_with_tools(port, question, session, max_turns=DEFAULT_MAX_TURNS, ctx=
 
 def build_parser():
     parser = argparse.ArgumentParser(
-        description="Ask the local llama.cpp model using the offline EmergenC documents, "
+        description="Ask the local llama.cpp model using the offline Survival on a Stick documents, "
                     "with sources and a citation check.")
     parser.add_argument("question", nargs="+", help="the question text")
-    parser.add_argument("--drive", help="drive root (defaults to $EMERGENC_DRIVE or the drive "
+    parser.add_argument("--drive", help="drive root (defaults to $SURVIVALONASTICK_DRIVE or the drive "
                                         "containing this script)")
     parser.add_argument("--index", help="index SQLite path (default: docs-index.sqlite next to "
                                         "this script)")
     parser.add_argument("--llama-dir", help="folder holding llama-server.exe (default: "
-                                            "$EMERGENC_LLAMA or <drive>/AI/llama.cpp/cpu)")
+                                            "$SURVIVALONASTICK_LLAMA or <drive>/AI/llama.cpp/cpu)")
     parser.add_argument("--model", help="GGUF path or file name under AI/models")
     parser.add_argument("--gpu", action="store_true", help="use the CUDA build with -ngl 99 "
                                                             "and the GPU model by default")

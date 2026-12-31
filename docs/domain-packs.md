@@ -18,14 +18,14 @@ The earlier slices cover booting, offline AI, coding, Kiwix reference, maps, sur
 | `/FieldOps/EMP` | — | `README.html`, `EMP-Protection.html` (threat model E1/E2/E3 + solar storms + lightning, the three rules, Faraday containers, build/test procedures, device-by-device kit guidance, before/during/after checklists, drive verification, NOAA G-scale, myths, limits, sources), `EMP-Quick-Cards.html` (8 printable cards), `EMP-container-test-log.csv` | CISA *EMP Protection and Resilience Guidelines* (2019, 6.7 MB) + EMP Commission *Critical National Infrastructures* (2008, 7.3 MB) — US Government PDFs, public domain; see [emp-protection.md](emp-protection.md) |
 | `/Docs/Index` | — | `README.md` (index instructions, corpora, provenance) | 25 plain-text RFCs + `rfc-index.txt` (~5 MB) under `Docs/Index/rfc/` |
 | `/Recovery` | — | `Restore-Runbook.md`, `Continuity-Plan.md` (non-sensitive: vault contents checklist, off-drive backup pointers, maintenance routine) | — |
-| `/Vault` | — | — | One `operator-supplied` manifest entry (`EmergenC-Vault.hc`); the area-encrypted container itself is never stored in the repo |
+| `/Vault` | — | — | One `operator-supplied` manifest entry (`SurvivalOnAStick-Vault.hc`); the area-encrypted container itself is never stored in the repo |
 
 Totals: ~2.0 GB of new downloads (1.74 GB ZIM packs, ~260 MB Meshtastic firmware, ~5 MB RFCs, ~14 MB EMP PDFs) plus ~265 KB of authored HTML/markdown/CSV.
 
 ### Pruning rule compliance
 
 - Everything added beyond Wikipedia/WikiMed, core models and ISOs is small, high-signal text/PDF/ZIM: each ZIM is 15&ndash;476 MB; nothing here approaches the multi-GB items (Wikipedia 119 GB, ISOs, models).
-- **Static vs mutable:** pinned archives (ZIMs, firmware, RFCs) and authored field guides live in read-only folders covered by `MANIFEST.sha256`; operator scratch data (GPX tracks, logs, inventory CSVs, med lists) live in isolated subfolders / their own CSV files so verification of fixed files stays deterministic. The ZIMs' update checks are explicit (`updateCheck` urlRegex), so refreshes are deliberate (via `Update-EmergenCAll.ps1`), not churn.
+- **Static vs mutable:** pinned archives (ZIMs, firmware, RFCs) and authored field guides live in read-only folders covered by `MANIFEST.sha256`; operator scratch data (GPX tracks, logs, inventory CSVs, med lists) live in isolated subfolders / their own CSV files so verification of fixed files stays deterministic. The ZIMs' update checks are explicit (`updateCheck` urlRegex), so refreshes are deliberate (via `Update-SurvivalOnAStickAll.ps1`), not churn.
 - The electronics Stack Exchange ZIM (4.0 GB) was **intentionally excluded**; Arduino/Raspberry Pi Q&A cover bench questions at ~0.5 GB total.
 
 ## Inventory (pinned 2026-12-27)
@@ -46,7 +46,7 @@ Totals: ~2.0 GB of new downloads (1.74 GB ZIM packs, ~260 MB Meshtastic firmware
 | `fieldops-medicalsciences-se` | FieldOps | `medicalsciences.stackexchange.com_en_all_2026-10.zim` | 2026-10 | 57.8 MB |
 | `fieldops-outdoors-se` | FieldOps | `outdoors.stackexchange.com_en_all_2026-10.zim` | 2026-10 | 135.3 MB |
 
-Each carries a directory-listing `urlRegex` update check against `https://download.kiwix.org/zim/<dir>/` (so newer ZIM dates surface in `Update-EmergenCAll.ps1 -CheckOnly`). Open any of them in Kiwix Desktop (`/Kiwix`).
+Each carries a directory-listing `urlRegex` update check against `https://download.kiwix.org/zim/<dir>/` (so newer ZIM dates surface in `Update-SurvivalOnAStickAll.ps1 -CheckOnly`). Open any of them in Kiwix Desktop (`/Kiwix`).
 
 ### Meshtastic firmware (`Comms/Meshtastic/`, `pinned`, checksumSource `computed-at-pin`)
 
@@ -69,10 +69,10 @@ Each carries a directory-listing `urlRegex` update check against `https://downlo
 Same flow as the rest of the payload:
 
 ```powershell
-.\scripts\Get-EmergenCPayload.ps1 -Download                 # all pinned items, or pass exact -ItemId values (no wildcards)
-.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply  # copies archives, ZIMs, RFCs, and repo-authored files
-.\scripts\New-EmergenCManifest.ps1 -Root E:\
-.\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E   # now expects Comms, Bench, Power, Mobility, FieldOps too
+.\scripts\Get-SurvivalOnAStickPayload.ps1 -Download                 # all pinned items, or pass exact -ItemId values (no wildcards)
+.\scripts\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E -Apply  # copies archives, ZIMs, RFCs, and repo-authored files
+.\scripts\New-SurvivalOnAStickManifest.ps1 -Root E:\
+.\scripts\Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter E   # now expects Comms, Bench, Power, Mobility, FieldOps too
 ```
 
 On the drive, each new domain folder has a `README.html` index that links to its reference pages and describes what's included. The interactive tools (`Antenna-Calculator.html`, `Circuit-Calc.html`, `Water-Treatment.html` dosing, `FieldOps-Reference.html` ration calculator, `OBD-II-Codes.html` filter) run fully in the browser with no network.
@@ -94,7 +94,7 @@ The SQLite FTS5 index (`docs-index.sqlite`) stores an index version; when missin
 | `comms-ham-radio-se`, `mobility-*-se`, `bench-*-se`, `fieldops-*-se`, `fieldops-nhs-medicines`, `fieldops-*-zim`, `fieldops-usda-canning` | `urlRegex` on `https://download.kiwix.org/zim/<dir>/` | The pattern captures the date from the plain dated file name (same style as the Wikipedia check), e.g. `ham\.stackexchange\.com_en_all_(?<v>\d{4}-\d{2}[a-z]?)\.zim`; the latest date wins and the URL is rebuilt from `urlTemplate`. |
 | `comms-meshtastic-firmware-*` | `github` `meshtastic/firmware`, `tagPattern` `^v[\w.]+$`, per-chip `assetPattern` `^firmware-<chip>-[\w.]+\.zip$` | Patterns allow the tag's build-hash suffix, which is kept in `version` (e.g. `2.7.26.54e0d8d`). A same-base new nightly can sort before the current hash and be missed until a later release — check the GitHub releases page if you want the very latest nightly. |
 | `docs-rfc-*` | none | Static documents; the corpus only grows on demand. |
-| repo-authored guides | none | Changed by editing `content/` and re-running `Get-EmergenCPayload.ps1` (`repo` items re-staged with verified hashes). |
+| repo-authored guides | none | Changed by editing `content/` and re-running `Get-SurvivalOnAStickPayload.ps1` (`repo` items re-staged with verified hashes). |
 
 ## Decisions and caveats
 

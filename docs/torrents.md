@@ -37,11 +37,11 @@ Totals: ~21 MB of client downloads (~52 MB installed) and ~76 KB of authored con
 Same flow as the rest of the payload:
 
 ```powershell
-.\scripts\Get-EmergenCPayload.ps1 -ItemId torrents-readme,torrents-legal-catalogue,torrents-legal-catalogue-csv,torrents-start-launcher,torrents-get-helper -Download
-.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Torrents -Folder Torrents -Apply
-.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply
-.\scripts\New-EmergenCManifest.ps1 -Root E:\
-.\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E   # expects the Torrents folder too
+.\scripts\Get-SurvivalOnAStickPayload.ps1 -ItemId torrents-readme,torrents-legal-catalogue,torrents-legal-catalogue-csv,torrents-start-launcher,torrents-get-helper -Download
+.\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Torrents -Folder Torrents -Apply
+.\scripts\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E -Apply
+.\scripts\New-SurvivalOnAStickManifest.ps1 -Root E:\
+.\scripts\Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter E   # expects the Torrents folder too
 ```
 
 On the drive: `/Torrents/README.html` is the entry point; `/Torrents/Legal-Torrents.html` is the catalogue. qBittorrent Portable starts from `Start-Torrents.cmd`; `Get-Torrent.cmd "magnet:..."` drives aria2 from a terminal and saves to `/Torrents/Downloads`. Downloads are operator scratch: move verified files to their destination folder (ZIM → `/Kiwix`/domain folder, ISO → `/ISO`) and regenerate `MANIFEST.sha256` afterwards.
@@ -52,7 +52,7 @@ On the drive: `/Torrents/README.html` is the entry point; `/Torrents/Legal-Torre
 |---|---|---|
 | `qbittorrent-portable` | `urlRegex` on `https://portableapps.com/apps/internet/qbittorrent_portable`, template `qBittorrentPortable_{v}.paf.exe` on `download2.portableapps.com` | PortableApps repackage of qBittorrent; publisher SHA-256 recorded at pin |
 | `aria2-windows` | `github` `aria2/aria2`, asset pattern `^aria2-[\d.]+-win-64bit-build1\.zip$`, version strip `^release-` | SHA-256 computed at pin |
-| `torrents-*` repo items | none | Changed by editing `content/Torrents/` and re-staging with `Get-EmergenCPayload.ps1` |
+| `torrents-*` repo items | none | Changed by editing `content/Torrents/` and re-staging with `Get-SurvivalOnAStickPayload.ps1` |
 | catalogue versions (inside the CSV/HTML) | none | Dated publisher content; refresh the list by re-fetching the publisher's `.torrent` (the source pages link the current files) |
 
 ## Decisions and caveats
@@ -70,7 +70,7 @@ On the drive: `/Torrents/README.html` is the entry point; `/Torrents/Legal-Torre
 
 - Manifest: 208 items (5 new repo items + 2 pinned clients); manifest Pester suite 70 passing (5 new Torrents tests).
 - Both clients downloaded to gitignored `payload/cache`, SHA-256 computed; qBittorrent Portable SHA-256 `54110731…ebd68a4` matched the publisher's published value, aria2 `67d01530…28d9b288` computed at pin.
-- `Update-EmergenCPortableTools.ps1 -Folder Torrents -Destination <temp> -Apply` extracted both packages (`qBittorrent\qBittorrentPortable.exe` and `App\qBittorrent\qbittorrent.exe`; `aria2\aria2c.exe` reports 1.37.0), wrote `tools-manifest.json`; qBittorrent Portable launched from the temp install and was stopped; `Get-Torrent.cmd` printed usage and `--help`, `Start-Torrents.cmd` resolves the launcher path.
-- `Get-EmergenCPayload.ps1 -ItemId torrents-*` plan reports all five repo items `WouldStageRepo`; `Test-EmergenCRepoPrivacy.ps1` passed.
+- `Update-SurvivalOnAStickPortableTools.ps1 -Folder Torrents -Destination <temp> -Apply` extracted both packages (`qBittorrent\qBittorrentPortable.exe` and `App\qBittorrent\qbittorrent.exe`; `aria2\aria2c.exe` reports 1.37.0), wrote `tools-manifest.json`; qBittorrent Portable launched from the temp install and was stopped; `Get-Torrent.cmd` printed usage and `--help`, `Start-Torrents.cmd` resolves the launcher path.
+- `Get-SurvivalOnAStickPayload.ps1 -ItemId torrents-*` plan reports all five repo items `WouldStageRepo`; `Test-SurvivalOnAStickRepoPrivacy.ps1` passed.
 - Every catalogue `.torrent` URL returned HTTP 200 and parsed during pinning (2026-12-27); all 36 infohashes/magnets were computed from those files.
 - `Legal-Torrents.html` filter JS is self-contained (same pattern as `OBD-II-Codes.html`); offline browser rendering is pending the Stage 7 rehearsal (see [test-plan.md](test-plan.md) D17).

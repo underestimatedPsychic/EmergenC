@@ -25,11 +25,11 @@ Avoid: unbranded/generic flash drives, QLC drives with tiny SLC caches, and any 
 
 ## Media Register
 
-Fill this table at purchase time. The **Approved serial** column feeds `Test-EmergenCTarget.ps1 -ApprovedSerial`.
+Fill this table at purchase time. The **Approved serial** column feeds `Test-SurvivalOnAStickTarget.ps1 -ApprovedSerial`.
 
 | Role | Physical label | Model | Serial number | Nominal | Usable (GiB) | Acquired | Status |
 |---|---|---|---|---:|---:|---|---|
-| Target | `EmergenC — EMERGENCY DRIVE` | Verbatim Portable SSD | *(recorded locally — `inventory/inventory.txt`; never committed)* | 1 TB | 953.87 | 2026-12-27 | **connected — target gate Allowed**; factory exFAT was replaced by the Stage 7 rehearsal build (Ventoy 1.1.19 MBR, exFAT `Ventoy` 803.81 GB, `VTOYEFI`, 150 GiB headroom, 190 files + `MANIFEST.sha256`) — see [rehearsal-report.md](rehearsal-report.md); Stage 8 has **not** run |
+| Target | `Survival on a Stick — EMERGENCY DRIVE` | Verbatim Portable SSD | *(recorded locally — `inventory/inventory.txt`; never committed)* | 1 TB | 953.87 | 2026-12-27 | **connected — target gate Allowed**; factory exFAT was replaced by the Stage 7 rehearsal build (Ventoy 1.1.19 MBR, exFAT `Ventoy` 803.81 GB, `VTOYEFI`, 150 GiB headroom, 190 files + `MANIFEST.sha256`) — see [rehearsal-report.md](rehearsal-report.md); Stage 8 has **not** run |
 | Rehearsal | VM virtual disk / passed-through target | n/a | n/a | n/a | n/a | n/a | VM with disk passthrough |
 | Trial (sacrificial) | Ventoy trial stick (was "Music") | VendorCo ProductCode | *(see local `inventory/inventory.txt`)* | 32 GB | 29.3 | 2026-12-24 | **Trial build complete** — Ventoy 1.1.19, MBR, exFAT, 5 GiB reserved headroom; not the final target; unplug before Stage 8 |
 
@@ -39,7 +39,7 @@ The operator confirmed the 32 GB "Music" USB stick was expendable (music backed 
 
 What was done (operator-confirmed, logged locally in `logs/destructive-actions.log`):
 
-1. Guardrail gate (`Test-EmergenCTarget.ps1 -ExpectedSizeGiB 29.3 -SizeToleranceGiB 5`) returned **Allowed** for the stick.
+1. Guardrail gate (`Test-SurvivalOnAStickTarget.ps1 -ExpectedSizeGiB 29.3 -SizeToleranceGiB 5`) returned **Allowed** for the stick.
 2. Ventoy 1.1.19 (sha256 verified) installed in privileged CLI mode:
 
    ```
@@ -48,7 +48,7 @@ What was done (operator-confirmed, logged locally in `logs/destructive-actions.l
 
 3. Result: `cli_done.txt = 0` (success). Disk is **MBR**, exFAT volume labelled `Ventoy` (24.3 GiB), `VTOYEFI` FAT partition (32 MiB), **5.0 GiB unallocated headroom** (~17%).
 4. Created folder skeleton `/ISO`, `/AI`, `/Kiwix`, `/Apps` (initially `/Readers`, renamed 2026-12-24), `/Recovery`, `/ESP32`, `/Vault` and `Recovery/TRIAL-README.txt`; generated `MANIFEST.sha256`.
-5. `Test-EmergenCWriteVerification.ps1 -DriveLetter D` → **Pass** (14 checks, 0 failed, including `VTOYEFI` partition, folder skeleton, and manifest hash match).
+5. `Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter D` → **Pass** (14 checks, 0 failed, including `VTOYEFI` partition, folder skeleton, and manifest hash match).
 
 Not covered by this smoke test (still requires the 1 TB target and the VM rehearsal): real payload copy, VeraCrypt container, boot testing on UEFI/legacy BIOS, Secure Boot enrollment, AI cold-start.
 
@@ -66,7 +66,7 @@ The target drive is connected. Read-only checks only; nothing was written.
 | Media / health | `SSD` / `Healthy`, firmware `0214`, bus `USB` |
 | Factory layout | single MBR partition, exFAT volume label `VERBATIM SD` on `D:`, 953.86 GB; Verbatim autorun files (`Start PC.exe`, `autorun.inf`, `MAC/`, `PC/`, `.DS_Store`) |
 | Serial | recorded locally in `inventory/inventory.txt` — never committed (privacy guard greps tracked files for connected serials) |
-| Gate | `Test-EmergenCTarget.ps1 -ApprovedSerial '<local serial>'` → **Allowed** (SingleUsbDisk, UniqueSerials, TargetIsUsb, TargetSerialApproved all pass); logged in `logs/target-gate.log` |
+| Gate | `Test-SurvivalOnAStickTarget.ps1 -ApprovedSerial '<local serial>'` → **Allowed** (SingleUsbDisk, UniqueSerials, TargetIsUsb, TargetSerialApproved all pass); logged in `logs/target-gate.log` |
 
 Cabling note: the drive did not enumerate at all on the first two cables (no device, no error-state entry, no Kernel-PnP attach event, and `Enum\USB` had never seen `VID_18A5`). A third cable brought it up immediately. USB-C charge-only cables are the trap here — if the drive disappears again, suspect the cable before the drive.
 
@@ -77,18 +77,18 @@ The trial stick was unplugged before this scan (it showed a `disk` event 51 erro
 ## Labeling Procedure
 
 1. Wait until the drive is physically labelled and its serial is recorded before it is ever plugged in for writing.
-2. Apply a physical label to the enclosure: `EmergenC — EMERGENCY DRIVE` plus the serial's last 6 characters.
+2. Apply a physical label to the enclosure: `Survival on a Stick — EMERGENCY DRIVE` plus the serial's last 6 characters.
 3. Run the read-only inventory to capture the exact serial:
 
    ```powershell
-   .\scripts\Get-EmergenCInventory.ps1 -OutputDirectory .\inventory
+   .\scripts\Get-SurvivalOnAStickInventory.ps1 -OutputDirectory .\inventory
    ```
 
 4. Copy the new drive's serial, model, and `SizeGiB` into the register above.
 5. Run the read-only gate with that serial (it must return `Allowed` before Stage 8 is even considered):
 
    ```powershell
-   .\scripts\Test-EmergenCTarget.ps1 -ApprovedSerial '<serial>' -LogPath .\logs\target-gate.log
+   .\scripts\Test-SurvivalOnAStickTarget.ps1 -ApprovedSerial '<serial>' -LogPath .\logs\target-gate.log
    ```
 
 6. Commit only this `docs/media.md` update (never the raw `inventory/` files — they contain serials).

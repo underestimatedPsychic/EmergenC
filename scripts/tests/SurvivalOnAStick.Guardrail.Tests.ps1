@@ -1,16 +1,16 @@
 <#
 .SYNOPSIS
-    Pester tests for the EmergenC guardrail target-safety logic.
+    Pester tests for the Survival on a Stick guardrail target-safety logic.
 
 .DESCRIPTION
     Uses synthetic disk records only; no real disks are read or written.
 
     Run with:
-        Invoke-Pester -Path .\scripts\tests\EmergenC.Guardrail.Tests.ps1
+        Invoke-Pester -Path .\scripts\tests\SurvivalOnAStick.Guardrail.Tests.ps1
 #>
 
 BeforeAll {
-    $script:ModulePath = Join-Path (Split-Path -Parent $PSScriptRoot) 'EmergenC.Guardrail.psm1'
+    $script:ModulePath = Join-Path (Split-Path -Parent $PSScriptRoot) 'SurvivalOnAStick.Guardrail.psm1'
     Import-Module $script:ModulePath -Force
 
     function New-TestDisk {
@@ -62,11 +62,11 @@ BeforeAll {
     }
 }
 
-Describe 'Test-EmergenCTargetSelection' {
+Describe 'Test-SurvivalOnAStickTargetSelection' {
     It 'allows a single approved USB target with matching serial and size' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'TARGET1' -SizeGiB 931)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Allowed'
         @($verdict.Reasons).Count | Should -Be 0
@@ -75,7 +75,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses an internal NVMe system disk' {
         $disks = @(New-TestDisk -BusType 'NVMe' -SerialNumber 'INTERNAL' -SizeGiB 465 -IsBoot $true -IsSystem $true -BootFromDisk $true)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'INTERNAL'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'INTERNAL'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'NO_USB_DISK'
@@ -84,7 +84,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'records non-USB and boot/system refusal reasons for an internal disk' {
         $disk = New-TestDisk -BusType 'NVMe' -SerialNumber 'INTERNAL' -SizeGiB 465 -IsBoot $true -IsSystem $true -BootFromDisk $true
 
-        $reasons = @(Get-EmergenCRefusalReason -Disk $disk -ApprovedSerial 'INTERNAL')
+        $reasons = @(Get-SurvivalOnAStickRefusalReason -Disk $disk -ApprovedSerial 'INTERNAL')
         $codes = @($reasons | ForEach-Object { $_.Code })
 
         $codes | Should -Contain 'BUS_TYPE_NOT_USB'
@@ -94,13 +94,13 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses a RAID member disk even when the serial matches' {
         $disk = New-TestDisk -BusType 'RAID' -SerialNumber 'RAIDMEMBER' -SizeGiB 465 -IsRaidMember $true
 
-        $reasons = @(Get-EmergenCRefusalReason -Disk $disk -ApprovedSerial 'RAIDMEMBER')
+        $reasons = @(Get-SurvivalOnAStickRefusalReason -Disk $disk -ApprovedSerial 'RAIDMEMBER')
         $codes = @($reasons | ForEach-Object { $_.Code })
 
         $codes | Should -Contain 'RAID_MEMBER'
         $codes | Should -Contain 'BUS_TYPE_NOT_USB'
 
-        $verdict = Test-EmergenCTargetSelection -Disk @($disk) -ApprovedSerial 'RAIDMEMBER'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk @($disk) -ApprovedSerial 'RAIDMEMBER'
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'NO_USB_DISK'
     }
@@ -108,7 +108,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses a RAID member flagged on a USB record' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'TARGET1' -SizeGiB 931 -IsRaidMember $true)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'RAID_MEMBER'
@@ -117,7 +117,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses a Storage Spaces pool member' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'TARGET1' -SizeGiB 931 -InStoragePool $true)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'STORAGE_POOL_MEMBER'
@@ -126,7 +126,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses a dynamic disk' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'TARGET1' -SizeGiB 931 -IsDynamic $true)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'DYNAMIC_DISK'
@@ -138,7 +138,7 @@ Describe 'Test-EmergenCTargetSelection' {
             New-TestDisk -Number 5 -BusType 'USB' -SerialNumber 'MUSICSTICK' -SizeGiB 32
         )
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'MULTIPLE_USB_DISKS_CONNECTED'
@@ -147,7 +147,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses when no USB disk is connected' {
         $disks = @(New-TestDisk -BusType 'NVMe' -SerialNumber 'INTERNAL' -SizeGiB 465 -IsBoot $true -IsSystem $true)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'NO_USB_DISK'
@@ -156,7 +156,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses a USB disk whose size is out of range' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'TARGET1' -SizeGiB 32)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'SIZE_OUT_OF_RANGE'
@@ -165,7 +165,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses a USB disk whose serial does not match the approved serial' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'OTHER' -SizeGiB 931)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'SERIAL_NOT_APPROVED'
@@ -174,7 +174,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses a USB disk with no serial number' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber '' -SizeGiB 931)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'MISSING_SERIAL'
@@ -183,7 +183,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses when the approved serial is empty' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'TARGET1' -SizeGiB 931)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial ''
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial ''
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'NO_APPROVED_SERIAL'
@@ -195,7 +195,7 @@ Describe 'Test-EmergenCTargetSelection' {
             New-TestDisk -Number 0 -BusType 'NVMe' -SerialNumber 'DUP' -SizeGiB 465 -IsBoot $true -IsSystem $true
         )
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'DUP'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'DUP'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'DUPLICATE_SERIAL'
@@ -204,7 +204,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses a USB disk marked as boot or system' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'TARGET1' -SizeGiB 931 -IsBoot $true)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'BOOT_OR_SYSTEM_DISK'
@@ -213,7 +213,7 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses an offline USB disk' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'TARGET1' -SizeGiB 931 -IsOffline $true)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'DISK_OFFLINE'
@@ -222,14 +222,14 @@ Describe 'Test-EmergenCTargetSelection' {
     It 'refuses a disk that could not be correlated with a physical-disk record' {
         $disks = @(New-TestDisk -BusType 'USB' -SerialNumber 'TARGET1' -SizeGiB 931 -PhysicalDiskCorrelated $false)
 
-        $verdict = Test-EmergenCTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
+        $verdict = Test-SurvivalOnAStickTargetSelection -Disk $disks -ApprovedSerial 'TARGET1'
 
         $verdict.Decision | Should -Be 'Refused'
         (Get-ReasonCode $verdict) | Should -Contain 'PHYSICAL_DISK_UNVERIFIED'
     }
 }
 
-Describe 'Test-EmergenCTarget.ps1 with a mock inventory file' {
+Describe 'Test-SurvivalOnAStickTarget.ps1 with a mock inventory file' {
     It 'allows a matching mock inventory and does not write to any disk' {
         $inventoryFile = Join-Path $TestDrive 'inventory.json'
         $inventory = [PSCustomObject]@{
@@ -252,13 +252,13 @@ Describe 'Test-EmergenCTarget.ps1 with a mock inventory file' {
         }
         $inventory | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $inventoryFile -Encoding UTF8
 
-        $verdict = & (Join-Path (Split-Path -Parent $PSScriptRoot) 'Test-EmergenCTarget.ps1') -ApprovedSerial 'TARGET1' -InventoryFile $inventoryFile -PassThru
+        $verdict = & (Join-Path (Split-Path -Parent $PSScriptRoot) 'Test-SurvivalOnAStickTarget.ps1') -ApprovedSerial 'TARGET1' -InventoryFile $inventoryFile -PassThru
 
         $verdict.Decision | Should -Be 'Allowed'
     }
 
     It 'exits non-zero for RAID, Storage Spaces, dynamic, or uncorrelated USB disks' {
-        $scriptPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'Test-EmergenCTarget.ps1'
+        $scriptPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'Test-SurvivalOnAStickTarget.ps1'
         $cases = @(
             @{ Name = 'raid'; IsRaidMember = $true; InStoragePool = $false; IsDynamic = $false; PhysicalDiskCorrelated = $true },
             @{ Name = 'pool'; IsRaidMember = $false; InStoragePool = $true; IsDynamic = $false; PhysicalDiskCorrelated = $true },

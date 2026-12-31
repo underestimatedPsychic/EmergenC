@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EmergenC Net — Network Utilities, VPN &amp; Diagnostics</title>
+  <title>Survival on a Stick Net — Network Utilities, VPN &amp; Diagnostics</title>
   <style>
     :root { color-scheme: light; }
     body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
@@ -65,9 +65,9 @@
 
   <h2>Installing the pinned Net tools</h2>
   <p>The installer packages in <code>Net\</code> are pinned in the manifest. Extract the portable/unpacked tools (Caddy, LocalSend, dnscrypt-proxy, iperf3, WinMTR, the Tor expert bundle) and copy the single-file/installer tools into their target folders with the repository script:</p>
-  <pre>.\scripts\Update-EmergenCPortableTools.ps1 -Destination D:\Net -Folder Net -Apply
-.\scripts\New-EmergenCManifest.ps1 -Root D:\
-.\scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter D</pre>
+  <pre>.\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination D:\Net -Folder Net -Apply
+.\scripts\New-SurvivalOnAStickManifest.ps1 -Root D:\
+.\scripts\Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter D</pre>
   <p>That produces <code>Caddy\caddy.exe</code>, <code>LocalSend\localsend_app.exe</code>, <code>dnscrypt-proxy\dnscrypt-proxy.exe</code>, <code>iperf3\iperf3.exe</code>, <code>WinMTR\WinMTR64.exe</code>, <code>tor-expert\tor\tor.exe</code>, <code>AngryIPScanner\ipscan.exe</code> (plus its bundled <code>jre\</code>), and the installer files under <code>WireGuard\</code>, <code>OpenVPN\</code>, <code>Nmap\</code>, <code>TorBrowser\</code>. The launchers check for those paths and print the install command if a tool is missing.</p>
 
   <h2>Notes and caveats</h2>
@@ -76,7 +76,7 @@
     <li><strong>Some tools reach the internet</strong> (Tor, iperf3 between hosts, dnscrypt-proxy, VPNs, scanners against non-LAN targets). Everything on the drive remains usable offline; the docs and diagnostics are local.</li>
     <li><strong>Signatures:</strong> WireGuard, OpenVPN, Nmap and Tor Browser installers are Authenticode-signed by their publishers (verified at pin); Angry IP Scanner is not Authenticode-signed (NSIS installer extracted with 7z; sha256 recorded). Caddy matched the publisher's SHA-512 checksums; other hashes are computed at pin and recorded in the manifest.</li>
     <li><strong>Why these tools:</strong> WireGuard + OpenVPN cover self-hosted and legacy VPNs; Tor covers no-account anonymity; Nmap + Angry IP cover scanning; WinMTR + iperf3 cover path/throughput; dnscrypt-proxy covers DNS privacy; Caddy + LocalSend cover LAN sharing without the internet. Already-shipped network tools (Wireshark, PuTTY, WinSCP, Sysinternals/TCPView/PsPing, qBittorrent, aria2, curl) are linked rather than duplicated.</li>
-    <li><strong>Licences:</strong> recorded in the manifest and <code>THIRD_PARTY.md</code> in the EmergenC repository; nothing here is relicensed. Templates/guides/scripts are CC0-1.0.</li>
+    <li><strong>Licences:</strong> recorded in the manifest and <code>THIRD_PARTY.md</code> in the Survival on a Stick repository; nothing here is relicensed. Templates/guides/scripts are CC0-1.0.</li>
     <li><strong>Keep it legal and safe:</strong> see the notice at the top and <code>Net-Reference.html</code> &sect;7, &sect;10. No warranty &mdash; verify critical changes.</li>
   </ul>
 
@@ -88,6 +88,6 @@
     <li><code>/Apps</code> &mdash; Wireshark Portable, PuTTY, WinSCP, Sysinternals, scanners; <code>/Torrents</code> &mdash; BitTorrent; <code>/Dev</code> &mdash; PowerShell, Python, VS Code, docs search.</li>
   </ul>
 
-  <p class="sub">Original EmergenC content in this folder is CC0-1.0. Third-party tools keep their own licences (recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository).</p>
+  <p class="sub">Original Survival on a Stick content in this folder is CC0-1.0. Third-party tools keep their own licences (recorded in <code>THIRD_PARTY.md</code> in the Survival on a Stick repository).</p>
 </body>
 </html>

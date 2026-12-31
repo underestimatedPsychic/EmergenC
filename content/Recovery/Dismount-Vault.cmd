@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-rem EmergenC - lock the vault again (dismount the VeraCrypt volume).
+rem Survival on a Stick - lock the vault again (dismount the VeraCrypt volume).
 rem Double-click it: it asks Windows for administrator rights and then runs
 rem Dismount-Vault.ps1 next to this file.
 
@@ -33,5 +33,5 @@ if errorlevel 1 (
 "%PS%" -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT%" %*
 set "RC=%ERRORLEVEL%"
 echo.
-if not defined EMERGENC_NO_PAUSE pause
+if not defined SURVIVALONASTICK_NO_PAUSE pause
 exit /b %RC%

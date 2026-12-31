@@ -61,6 +61,6 @@ paths.
 - RFC text: IETF Trust / RFC Editor documents (see each document's
   copyright notice; free to copy and distribute per the IETF Trust licence).
 - tldr pages: CC-BY-4.0. PowerShell docs: CC-BY-4.0. CPython Doc: PSF-2.0.
-- Authored EmergenC guides: CC0-1.0.
+- Authored Survival on a Stick guides: CC0-1.0.
 
-Original EmergenC content in this folder is CC0-1.0.
+Original Survival on a Stick content in this folder is CC0-1.0.

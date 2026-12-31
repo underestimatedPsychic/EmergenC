@@ -11,8 +11,8 @@ if "%~1"=="" (
 )
 if not exist "%ARIA%" (
   echo aria2c.exe was not found at "%ARIA%".
-  echo Install it from the EmergenC repository with:
-  echo   .\scripts\Update-EmergenCPortableTools.ps1 -Destination ^<drive^>:\Torrents -Folder Torrents -Apply
+  echo Install it from the Survival on a Stick repository with:
+  echo   .\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination ^<drive^>:\Torrents -Folder Torrents -Apply
   exit /b 1
 )
 if not exist "%HERE%Downloads" mkdir "%HERE%Downloads"

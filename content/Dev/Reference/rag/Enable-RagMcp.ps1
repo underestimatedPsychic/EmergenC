@@ -3,7 +3,7 @@
     Writes MCP configuration for the offline docs search server with absolute paths.
 
 .DESCRIPTION
-    The sample configs in this folder use ${env:EMERGENC_DEV} / ${env:EMERGENC_PYTHON},
+    The sample configs in this folder use ${env:SURVIVALONASTICK_DEV} / ${env:SURVIVALONASTICK_PYTHON},
     which only resolve when VS Code was started from Start-DevShell.cmd. This script
     instead writes configuration with the real drive-letter paths:
 
@@ -11,7 +11,7 @@
       - <workspace>\.vscode\mcp.json            (with -Workspace) workspace editor config
       - <workspace>\.mcp.json                   (with -Workspace) workspace Copilot native config
 
-    Existing entries in those files are preserved; only the 'emergencDocs' server is
+    Existing entries in those files are preserved; only the 'survivalOnAStickDocs' server is
     added or replaced. Nothing is downloaded and nothing outside these files is written.
 
 .PARAMETER Workspace
@@ -50,7 +50,7 @@ if (-not (Test-Path -LiteralPath $serverPath -PathType Leaf)) {
     throw "MCP server not found at '$serverPath'."
 }
 
-function Set-EmergenCMcpEntry {
+function Set-SurvivalOnAStickMcpEntry {
     param(
         [Parameter(Mandatory)][string]$Path,
         [Parameter(Mandatory)][string]$CollectionName,
@@ -68,7 +68,7 @@ function Set-EmergenCMcpEntry {
         $root | Add-Member -NotePropertyName $CollectionName -NotePropertyValue ([PSCustomObject]@{}) -Force
     }
     $entryObject = [PSCustomObject]$Entry
-    $root.$CollectionName | Add-Member -NotePropertyName 'emergencDocs' -NotePropertyValue $entryObject -Force
+    $root.$CollectionName | Add-Member -NotePropertyName 'survivalOnAStickDocs' -NotePropertyValue $entryObject -Force
     $root | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding UTF8
     Write-Host ("Updated {0}" -f $Path)
 }
@@ -80,20 +80,20 @@ $stdioEntry = [ordered]@{
 }
 
 $userConfigPath = Join-Path $devDir 'VSCode\data\user-data\User\mcp.json'
-Set-EmergenCMcpEntry -Path $userConfigPath -CollectionName 'servers' -Entry $stdioEntry
+Set-SurvivalOnAStickMcpEntry -Path $userConfigPath -CollectionName 'servers' -Entry $stdioEntry
 
 if ($Workspace) {
     $workspaceRoot = (Resolve-Path -LiteralPath $Workspace).Path
-    Set-EmergenCMcpEntry -Path (Join-Path $workspaceRoot '.vscode\mcp.json') -CollectionName 'servers' -Entry $stdioEntry
+    Set-SurvivalOnAStickMcpEntry -Path (Join-Path $workspaceRoot '.vscode\mcp.json') -CollectionName 'servers' -Entry $stdioEntry
     $copilotEntry = [ordered]@{
         type    = 'stdio'
         command = $PythonExe
         args    = @($serverPath)
         tools   = @('*')
     }
-    Set-EmergenCMcpEntry -Path (Join-Path $workspaceRoot '.mcp.json') -CollectionName 'mcpServers' -Entry $copilotEntry
+    Set-SurvivalOnAStickMcpEntry -Path (Join-Path $workspaceRoot '.mcp.json') -CollectionName 'mcpServers' -Entry $copilotEntry
 }
 
 Write-Host ''
-Write-Host 'Done. Restart VS Code, then open the MCP server list to confirm that emergencDocs is running.'
+Write-Host 'Done. Restart VS Code, then open the MCP server list to confirm that survivalOnAStickDocs is running.'
 Write-Host ("Try the server directly:  `"$PythonExe`" `"$serverPath`" --search `"get-childitem`"")

@@ -1,6 +1,6 @@
 # `/Dev` — Offline Development Platform
 
-Status: **pinned, staged, extracted, and host smoke-tested (2026-12-26)** — 38 manifest items (9 toolchains incl. VS Code, 5 Zeal docsets, 3 reference sets, 9 VSIX extensions, 12 repo-authored helpers). Extracted in place on the drive `D:\Dev` on 2026-12-29 (`Update-EmergenCPortableTools.ps1 -Destination D:\Dev -Folder Dev -Apply`: 19 items `Extracted` from the verified payload cache, `D:\Dev\tools-manifest.json` written, VS Code `data\` preserved). Not yet rehearsed inside a clean offline VM. Register: [payload.md](payload.md). Licenses: [THIRD_PARTY.md](../THIRD_PARTY.md).
+Status: **pinned, staged, extracted, and host smoke-tested (2026-12-26)** — 38 manifest items (9 toolchains incl. VS Code, 5 Zeal docsets, 3 reference sets, 9 VSIX extensions, 12 repo-authored helpers). Extracted in place on the drive `D:\Dev` on 2026-12-29 (`Update-SurvivalOnAStickPortableTools.ps1 -Destination D:\Dev -Folder Dev -Apply`: 19 items `Extracted` from the verified payload cache, `D:\Dev\tools-manifest.json` written, VS Code `data\` preserved). Not yet rehearsed inside a clean offline VM. Register: [payload.md](payload.md). Licenses: [THIRD_PARTY.md](../THIRD_PARTY.md).
 
 ## Why
 
@@ -33,7 +33,7 @@ The rest of the drive is built for rescue and reference. `/Dev` adds the ability
   Home/                       created on first Start-DevShell run (HOME, dotnet/NuGet, pip, npm, shell history)
 ```
 
-The manifest `folder` for the tool archives is `Dev`, so `Get-EmergenCPayload.ps1 -Download` stages them under `payload/staging/Dev` and `Install-EmergenCPayload.ps1 -Apply` copies archives plus repo-authored helpers onto the drive; `Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply` extracts the tool/reference/docset archives into the folders above.
+The manifest `folder` for the tool archives is `Dev`, so `Get-SurvivalOnAStickPayload.ps1 -Download` stages them under `payload/staging/Dev` and `Install-SurvivalOnAStickPayload.ps1 -Apply` copies archives plus repo-authored helpers onto the drive; `Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply` extracts the tool/reference/docset archives into the folders above.
 
 ## Inventory (pinned 2026-12-26)
 
@@ -60,16 +60,16 @@ Total: ~1.6 GB download, ~4.0 GB extracted (plus the archives kept on the drive)
 ## Installation (from a connected host)
 
 ```powershell
-.\scripts\Get-EmergenCPayload.ps1 -Download                       # stages pinned + repo items (or -ItemId dev-*)
-.\scripts\Install-EmergenCPayload.ps1 -DriveLetter E -Apply       # copies /Dev archives and repo helpers
-.\scripts\Update-EmergenCPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
+.\scripts\Get-SurvivalOnAStickPayload.ps1 -Download                       # stages pinned + repo items (or -ItemId dev-*)
+.\scripts\Install-SurvivalOnAStickPayload.ps1 -DriveLetter E -Apply       # copies /Dev archives and repo helpers
+.\scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination E:\Dev -Folder Dev -Apply
 ```
 
-`Update-EmergenCPortableTools.ps1` needs `7z.exe` (PortableGit/w64devkit `.7z.exe`) and `tar.exe` (Windows bsdtar, since Windows 10 1803) on the host that performs the extraction.
+`Update-SurvivalOnAStickPortableTools.ps1` needs `7z.exe` (PortableGit/w64devkit `.7z.exe`) and `tar.exe` (Windows bsdtar, since Windows 10 1803) on the host that performs the extraction.
 
 ## On the drive (no host installs)
 
-1. **`Start-DevShell.cmd`** — opens pwsh (portable 7.7.1 when present) with `pwsh`, `python`, `git`, `node`, `gcc`/`make`, `cmake`, `dotnet` and `code` resolved from `/Dev`, and sets `HOME`, `DOTNET_ROOT`, `DOTNET_CLI_HOME`, `NUGET_PACKAGES`, `PIP_CACHE_DIR`, `NPM_CONFIG_CACHE`, `EMERGENC_DEV`, `EMERGENC_PYTHON`. It prints the detected versions and leaves the session open.
+1. **`Start-DevShell.cmd`** — opens pwsh (portable 7.7.1 when present) with `pwsh`, `python`, `git`, `node`, `gcc`/`make`, `cmake`, `dotnet` and `code` resolved from `/Dev`, and sets `HOME`, `DOTNET_ROOT`, `DOTNET_CLI_HOME`, `NUGET_PACKAGES`, `PIP_CACHE_DIR`, `NPM_CONFIG_CACHE`, `SURVIVALONASTICK_DEV`, `SURVIVALONASTICK_PYTHON`. It prints the detected versions and leaves the session open.
 2. **`VSCode\Start-VSCode.cmd`** (or `code` from the dev shell) — portable VS Code. `data/` next to `Code.exe` holds `user-data` and `extensions`, so the profile travels with the drive (`update.mode`/telemetry/extension auto-update are disabled in the seeded settings).
 3. **`Extensions\Install-VSCodeExtensions.cmd`** — installs the 9 bundled VSIX files into `VSCode\data\extensions` in dependency order (Python tools before the Python extension, .NET Install Tool before C#). Requires no network.
 4. **Offline AI** — `data/user-data/User/chatLanguageModels.json` defines a *Custom Endpoint* BYOK group "Local llama.cpp" (`http://127.0.0.1:8080/v1/chat/completions`, model id `local-model`, `chat-completions`). Start `llama-server.exe -m <model>.gguf --alias local-model --port 8080` from `/AI/llama.cpp` and pick the group in the chat model picker. `chat.agentHost.byokModels.enabled` is pre-seeded so BYOK also works in the Copilot harness; the Local harness needs no setting. `ggml-org.llama-vscode` provides local FIM autocomplete against a llama.cpp server.
@@ -86,7 +86,7 @@ Total: ~1.6 GB download, ~4.0 GB extracted (plus the archives kept on the drive)
 - **Query building:** stopword-stripped `porter` AND matches first, backfilled with the same terms OR-ed up to `limit` (chunk ids already returned skipped); `mode="and"`/`"or"` run a single query. `search_docs` / `search_ex` add `hybrid` (default: Reciprocal Rank Fusion, k = 60, over the keyword AND-match top-50 and the vector top-50 of the float16 `docs-vectors.bin` sidecar, one vote per document per list), `vector` (cosine only) and `lexical` (keyword only), falling back to keyword results with a stated reason when the sidecar, numpy, the CPU embedding server or the pinned `bge-base-en-v1.5` model is unavailable. `--embed` builds/extends the sidecar (incremental by chunk id + content hash, checkpoints every 5,000 chunks); `--stats` prints `Vectors:` coverage. `content/Dev/Reference/rag/benchmark.py` compares the `unicode61` OR builder, `porter` OR, `porter` AND only and the shipped `porter` AND→OR backfill on 14 exact/lexical queries (shipped builder leads: 12/14 hit@1, 0.893 MRR@5 vs 10/14 and 0.792) and 10 paraphrase queries (every lexical builder 0/10 at hit@10, 3/10 acc@5 on accepted alternates — the PR 2 hybrid gate); with `--vectors` the tables add `vector_only` and `hybrid_rrf` rows (768-d bge-base, 189,353 rows: hybrid 12/14 hit@1 and 0.905 MRR@5 on the lexical set; paraphrase strict 4/10, accepted 9/10).
 - **Chunk cap:** every chunk body is at most 1,300 characters (`split_oversize` word/hard split); measured across the 189,353-chunk drive index the max is 1,300 chars (p99 1,298) and a 165-chunk bge tokenizer sample on the earlier 152,786-chunk index had max 412 tokens (0 over 512). PR 2 keeps a defensive token-split guard anyway, since dense text can tokenize near the limit.
 - **`ask_docs.py`:** explicit per-source budgets (SQLite list and ZIM list ranked separately, interleaved by rank position, never a BM25-vs-Xapian score comparison), `--mode hybrid|lexical|vector` for the SQLite search (hybrid by default), a context budget that drops the lowest-ranked excerpts, a `llama-server` lifecycle that starts the drive's build on a free loopback port and stops it on exit/interrupt and reuses an existing server only when `/v1/models` confirms a live llama-server (or with `--reuse-server`; `--port` may name it), the CPU query-embedding server stopped right after retrieval, a `Sources` block built from the retrieved excerpts, and a citation check (unknown `[n]`, zero-citation answer, `[n]` with no quote, quote not found after normalisation incl. de-hyphenation). The prompt includes a quoted-citation example for small models. `--tools` adds an optional multi-turn `llama-server --jinja` loop where the model calls `search_docs` / `read_doc` / `search_zim` / `read_zim_article` itself (max `--max-turns` tool rounds, default 4, then one no-tools answer request; `--ctx` defaults to 16384 there), accumulating every returned chunk/article into the same `[1..N]` `Sources` list and running the same citation check; malformed tool arguments and a server HTTP 400 end the loop cleanly with the collected sources, and no llama-server child is left behind.
-- **Dependencies:** vendored wheels in `Dev\Reference\rag\vendor\` (`libzim` 4.1.0, GPL-3.0; `pypdf` 7.4.2, BSD-3-Clause) and `vendor\py315\` (`numpy` 2.6.0, BSD-3-Clause; loaded only on Python 3.15), hash-pinned manifest items `dev-rag-vendor-libzim` / `dev-rag-vendor-pypdf` / `dev-rag-vendor-numpy` (`installType: zip`, `targetFolder: Reference/rag/vendor`, `sharedTarget: true`). `EMERGENC_VENDOR_DIR` overrides the vendor folder.
+- **Dependencies:** vendored wheels in `Dev\Reference\rag\vendor\` (`libzim` 4.1.0, GPL-3.0; `pypdf` 7.4.2, BSD-3-Clause) and `vendor\py315\` (`numpy` 2.6.0, BSD-3-Clause; loaded only on Python 3.15), hash-pinned manifest items `dev-rag-vendor-libzim` / `dev-rag-vendor-pypdf` / `dev-rag-vendor-numpy` (`installType: zip`, `targetFolder: Reference/rag/vendor`, `sharedTarget: true`). `SURVIVALONASTICK_VENDOR_DIR` overrides the vendor folder.
 - **`llama.cpp` on the drive:** `AI\Extract-LlamaCpp.cmd` extracts the four zips in place into `AI\llama.cpp\cpu\`, `cuda\` and `vulkan\` (the manifest's `llama-cpp-win-*` items now carry `installType: zip` + `targetFolder` and pinned SHA-256 values).
 - **PR 2 (complete, 2026-12-30):** Task 0 spike, Task 1 vector sidecar (`vectors.py`, float16 `docs-vectors.bin`, numpy 2.6.0 under `vendor\py315\`), Task 2 hybrid RRF search (`docsindex.search_ex`, MCP/CLI `--mode` / `--embed` / `Vectors:` stats, `benchmark.py` `vector_only` / `hybrid_rrf` rows), Task 3 (pinned `bge-base-en-v1.5-f16`, 189,353 chunks embedded, 280.3 MB sidecar, document-level RRF) and Task 4 (`ask_docs.py --tools`, the agentic `--jinja` tool loop) are recorded in [`offline-rag.md`](offline-rag.md) §7.7–7.10. Accepted baseline (§7.10): lexical set 12/14 hit@1, 14/14 hit@5, 0.905 MRR@5; paraphrase accepted@5 9/10 and strict hit@5 4/10; warm query 0.39–0.50 s; cold first query ≈ 8.3 s (sidecar read with `FILE_FLAG_NO_BUFFERING`); 0 failed chunks. The two fix options the operator declined (int8 sidecar ≈ 142 MiB; cross-encoder reranker) and the rejected Qwen3-Embedding-0.6B spike are recorded there for a future session. Issue #1 closed.
 
@@ -103,14 +103,14 @@ Total: ~1.6 GB download, ~4.0 GB extracted (plus the archives kept on the drive)
 | `dev-vsix-*` | `vscodeMarketplace` | Marketplace `extensionquery` for the latest version; apply decodes the gzip envelope (`encoding: gzip`) |
 | `dev-docset-*` | none (manual) | Rolling feeds without a versioned URL; re-pin the snapshot when a download fails its SHA-256 check |
 
-`Update-EmergenCAll.ps1` therefore reports the `Dev` items alongside the rest; `-Select` applies only the chosen ones and stages the new archives for the next install run.
+`Update-SurvivalOnAStickAll.ps1` therefore reports the `Dev` items alongside the rest; `-Select` applies only the chosen ones and stages the new archives for the next install run.
 
 ## Verified behaviour (host, 2026-12-26)
 
-Extraction into `C:\ec-dev-test` via `Update-EmergenCPortableTools.ps1 -Folder Dev -Apply` (17 tool/reference items, `tools-manifest.json` written):
+Extraction into `C:\ec-dev-test` via `Update-SurvivalOnAStickPortableTools.ps1 -Folder Dev -Apply` (17 tool/reference items, `tools-manifest.json` written):
 
 - `pwsh` 7.7.1, `python` 3.15.3 (`pip` 26.3, `tkinter`, SQLite FTS5), `git` 2.56.1.windows.2, `node` v26.15.1 (npm 11.21.3), `dotnet` 10.0.405 (`--list-sdks` shows the drive SDK), `gcc` 16.2.0, GNU Make 4.4.1, `cmake` 4.5.2.
-- `Start-DevShell.ps1` resolves every tool from `/Dev`, sets `EMERGENC_DEV`, `EMERGENC_PYTHON`, `HOME` and `DOTNET_ROOT`, and prints the banner.
+- `Start-DevShell.ps1` resolves every tool from `/Dev`, sets `SURVIVALONASTICK_DEV`, `SURVIVALONASTICK_PYTHON`, `HOME` and `DOTNET_ROOT`, and prints the banner.
 - `VSCode\bin\code.cmd --version` → `1.151.1` / `5333c1dd…` / `x64`; `data\user-data\User\settings.json` and `chatLanguageModels.json` survive re-extraction (`preserve: data`), and the archive keeps its `5333c1dd67/` resources folder next to `Code.exe` (flattening it breaks `bin\code.cmd`).
 - `Install-VSCodeExtensions.ps1` installed 9 of 9 VSIX offline into `data\extensions`; `code --list-extensions --show-versions` lists them with the pinned versions.
 - `mcp-docs-server.py`: index build (8827 docs / 41641 chunks), `--stats`, `--search`, and an MCP stdio session (`initialize`, `tools/list`, `search_docs`, `read_doc`, path traversal refused, unknown tool/method errors) all behave as expected.

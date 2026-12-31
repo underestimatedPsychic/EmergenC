@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Checks the EmergenC payload manifest for newer upstream versions and applies selected updates.
+    Checks the Survival on a Stick payload manifest for newer upstream versions and applies selected updates.
 
 .DESCRIPTION
     Stage 6 update orchestrator. Default flow:
@@ -20,16 +20,16 @@
     4. For each selected update: download to payload/cache, compute/verify SHA-256,
        update the manifest pin (version/url/fileName/sha256/sizeMb), and stage the
        file into payload/staging for the next install run. Repo-authored vendor files
-       are refreshed in content/; PMTiles maps are re-extracted with New-EmergenCMap.ps1.
+       are refreshed in content/; PMTiles maps are re-extracted with New-SurvivalOnAStickMap.ps1.
 
     Use -CheckOnly to report without prompting or writing. Items without an
     updateCheck recipe are listed as manual when -IncludeManual is passed.
 
-    Never writes to a removable drive. Run Install-EmergenCPayload.ps1 (and
-    Update-EmergenCPortableTools.ps1 for /Apps folders) to deploy to the drive.
+    Never writes to a removable drive. Run Install-SurvivalOnAStickPayload.ps1 (and
+    Update-SurvivalOnAStickPortableTools.ps1 for /Apps folders) to deploy to the drive.
 
 .PARAMETER ManifestPath
-    Payload manifest JSON. Default scripts/EmergenC.PayloadManifest.json.
+    Payload manifest JSON. Default scripts/SurvivalOnAStick.PayloadManifest.json.
 
 .PARAMETER CacheDirectory
     Gitignored download cache. Default <repo>/payload/cache.
@@ -57,13 +57,13 @@
     Without it, large updates are skipped with a Failed status.
 
 .EXAMPLE
-    .\Update-EmergenCAll.ps1 -CheckOnly
+    .\Update-SurvivalOnAStickAll.ps1 -CheckOnly
 
 .EXAMPLE
-    .\Update-EmergenCAll.ps1
+    .\Update-SurvivalOnAStickAll.ps1
 
 .EXAMPLE
-    .\Update-EmergenCAll.ps1 -Select all
+    .\Update-SurvivalOnAStickAll.ps1 -Select all
 
 .NOTES
     Network required for checks and downloads. Never touches a removable drive.
@@ -103,7 +103,7 @@ $ErrorActionPreference = 'Stop'
 $scriptRoot = $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $repoRoot = Split-Path -Parent $scriptRoot
-if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'EmergenC.PayloadManifest.json' }
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) { $ManifestPath = Join-Path $scriptRoot 'SurvivalOnAStick.PayloadManifest.json' }
 if ([string]::IsNullOrWhiteSpace($CacheDirectory)) { $CacheDirectory = Join-Path $repoRoot 'payload\cache' }
 if ([string]::IsNullOrWhiteSpace($StagingDirectory)) { $StagingDirectory = Join-Path $repoRoot 'payload\staging' }
 
@@ -124,7 +124,7 @@ if ([string]::IsNullOrWhiteSpace($GitHubToken)) {
 
 $gitHubResponseCache = @{}
 
-function Get-EmergenCVersionSegments {
+function Get-SurvivalOnAStickVersionSegments {
     param([string]$Version)
     if ([string]::IsNullOrWhiteSpace($Version)) { return @() }
     $clean = $Version.Trim() -replace '^[vV]', ''
@@ -132,10 +132,10 @@ function Get-EmergenCVersionSegments {
     return @($clean.Split('.', [System.StringSplitOptions]::RemoveEmptyEntries))
 }
 
-function Compare-EmergenCVersion {
+function Compare-SurvivalOnAStickVersion {
     param([string]$Left, [string]$Right)
-    $a = @(Get-EmergenCVersionSegments -Version $Left)
-    $b = @(Get-EmergenCVersionSegments -Version $Right)
+    $a = @(Get-SurvivalOnAStickVersionSegments -Version $Left)
+    $b = @(Get-SurvivalOnAStickVersionSegments -Version $Right)
     $max = [Math]::Max($a.Count, $b.Count)
     for ($i = 0; $i -lt $max; $i++) {
         if ($i -ge $a.Count) { return -1 }
@@ -157,39 +157,39 @@ function Compare-EmergenCVersion {
     return 0
 }
 
-function Get-EmergenCMaxVersion {
+function Get-SurvivalOnAStickMaxVersion {
     param([string[]]$Versions)
     $best = $null
     foreach ($v in @($Versions)) {
         if ([string]::IsNullOrWhiteSpace($v)) { continue }
-        if ($null -eq $best -or (Compare-EmergenCVersion -Left $v -Right $best) -gt 0) { $best = $v }
+        if ($null -eq $best -or (Compare-SurvivalOnAStickVersion -Left $v -Right $best) -gt 0) { $best = $v }
     }
     return $best
 }
 
-function Get-EmergenCWebText {
+function Get-SurvivalOnAStickWebText {
     param([Parameter(Mandatory)][string]$Url)
-    $headers = @{ 'User-Agent' = 'EmergenC-update-check' }
+    $headers = @{ 'User-Agent' = 'SurvivalOnAStick-update-check' }
     $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -Headers $headers -TimeoutSec $TimeoutSec
     if ($response.Content -is [byte[]]) { return [System.Text.Encoding]::UTF8.GetString($response.Content) }
     return [string]$response.Content
 }
 
-function Get-EmergenCFileNameFromUrl {
+function Get-SurvivalOnAStickFileNameFromUrl {
     param([Parameter(Mandatory)][string]$Url)
     $uri = [uri]$Url
     return [System.Uri]::UnescapeDataString(($uri.AbsolutePath -split '/')[-1])
 }
 
-function Format-EmergenCUrlTemplate {
+function Format-SurvivalOnAStickUrlTemplate {
     param([Parameter(Mandatory)][string]$Template, [Parameter(Mandatory)][string]$Version)
     $vUs = $Version -replace '\.', '_'
     return $Template.Replace('{v_us}', $vUs).Replace('{v}', $Version)
 }
 
-function Get-EmergenCLatestFromGitHub {
+function Get-SurvivalOnAStickLatestFromGitHub {
     param([Parameter(Mandatory)]$Check)
-    $headers = @{ 'User-Agent' = 'EmergenC-update-check'; 'Accept' = 'application/vnd.github+json' }
+    $headers = @{ 'User-Agent' = 'SurvivalOnAStick-update-check'; 'Accept' = 'application/vnd.github+json' }
     if (-not [string]::IsNullOrWhiteSpace($GitHubToken)) { $headers['Authorization'] = "Bearer $GitHubToken" }
     if ($Check.releaseList) {
         $apiPath = "/repos/{0}/releases?per_page=30" -f $Check.repo
@@ -213,8 +213,8 @@ function Get-EmergenCLatestFromGitHub {
             if ($match.Success -and $match.Groups['v'].Success) { $version = $match.Groups['v'].Value }
         }
         if ($isTagArchive) {
-            $url = if ($Check.urlTemplate) { Format-EmergenCUrlTemplate -Template ([string]$Check.urlTemplate) -Version $version } else { "https://codeload.github.com/$($Check.repo)/tar.gz/refs/tags/$tag" }
-            $fileName = if ($Check.fileNameTemplate) { Format-EmergenCUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $version } else { "{0}-{1}.tar.gz" -f $Check.repo.Split('/')[-1], $version }
+            $url = if ($Check.urlTemplate) { Format-SurvivalOnAStickUrlTemplate -Template ([string]$Check.urlTemplate) -Version $version } else { "https://codeload.github.com/$($Check.repo)/tar.gz/refs/tags/$tag" }
+            $fileName = if ($Check.fileNameTemplate) { Format-SurvivalOnAStickUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $version } else { "{0}-{1}.tar.gz" -f $Check.repo.Split('/')[-1], $version }
             return [PSCustomObject]@{
                 Version  = $version
                 Url      = $url
@@ -223,7 +223,7 @@ function Get-EmergenCLatestFromGitHub {
                 Detail   = ("GitHub {0} tag {1} (source archive)" -f $Check.repo, $tag)
             }
         }
-        $fileName = if ($Check.fileNameTemplate) { Format-EmergenCUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $version } else { [string]$asset[0].name }
+        $fileName = if ($Check.fileNameTemplate) { Format-SurvivalOnAStickUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $version } else { [string]$asset[0].name }
         return [PSCustomObject]@{
             Version  = $version
             Url      = [string]$asset[0].browser_download_url
@@ -235,9 +235,9 @@ function Get-EmergenCLatestFromGitHub {
     throw "No matching asset for pattern '$($Check.assetPattern)' in the checked releases."
 }
 
-function Get-EmergenCLatestFromUrlRegex {
+function Get-SurvivalOnAStickLatestFromUrlRegex {
     param([Parameter(Mandatory)]$Check)
-    $text = Get-EmergenCWebText -Url ([string]$Check.url)
+    $text = Get-SurvivalOnAStickWebText -Url ([string]$Check.url)
     $versions = @()
     foreach ($match in [regex]::Matches($text, [string]$Check.pattern)) {
         if (-not $match.Groups['v'].Success) { continue }
@@ -246,10 +246,10 @@ function Get-EmergenCLatestFromUrlRegex {
         if ($Check.versionFilter -and $v -notmatch [string]$Check.versionFilter) { continue }
         $versions += $v
     }
-    $latest = Get-EmergenCMaxVersion -Versions $versions
+    $latest = Get-SurvivalOnAStickMaxVersion -Versions $versions
     if ([string]::IsNullOrWhiteSpace($latest)) { throw "Pattern did not match a version at $($Check.url)" }
-    $url = Format-EmergenCUrlTemplate -Template ([string]$Check.urlTemplate) -Version $latest
-    $fileName = if ($Check.fileNameTemplate) { Format-EmergenCUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $latest } else { Get-EmergenCFileNameFromUrl -Url $url }
+    $url = Format-SurvivalOnAStickUrlTemplate -Template ([string]$Check.urlTemplate) -Version $latest
+    $fileName = if ($Check.fileNameTemplate) { Format-SurvivalOnAStickUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $latest } else { Get-SurvivalOnAStickFileNameFromUrl -Url $url }
     return [PSCustomObject]@{
         Version  = $latest
         Url      = $url
@@ -259,9 +259,9 @@ function Get-EmergenCLatestFromUrlRegex {
     }
 }
 
-function Get-EmergenCLatestFromGitHubCommit {
+function Get-SurvivalOnAStickLatestFromGitHubCommit {
     param([Parameter(Mandatory)]$Check)
-    $headers = @{ 'User-Agent' = 'EmergenC-update-check'; 'Accept' = 'application/vnd.github+json' }
+    $headers = @{ 'User-Agent' = 'SurvivalOnAStick-update-check'; 'Accept' = 'application/vnd.github+json' }
     if (-not [string]::IsNullOrWhiteSpace($GitHubToken)) { $headers['Authorization'] = "Bearer $GitHubToken" }
     $ref = if ($Check.ref) { [string]$Check.ref } else { 'main' }
     $apiPath = "/repos/{0}/commits/{1}" -f $Check.repo, $ref
@@ -273,7 +273,7 @@ function Get-EmergenCLatestFromGitHubCommit {
     if ([string]::IsNullOrWhiteSpace($sha)) { throw "No commit returned for $($Check.repo)@$ref" }
     $version = ([datetime]$commit.commit.committer.date).ToUniversalTime().ToString('yyyy-MM-dd')
     $url = "https://codeload.github.com/$($Check.repo)/tar.gz/$sha"
-    $fileName = if ($Check.fileNameTemplate) { Format-EmergenCUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $version } else { "{0}-{1}.tar.gz" -f $Check.repo.Split('/')[-1], $sha.Substring(0, 8) }
+    $fileName = if ($Check.fileNameTemplate) { Format-SurvivalOnAStickUrlTemplate -Template ([string]$Check.fileNameTemplate) -Version $version } else { "{0}-{1}.tar.gz" -f $Check.repo.Split('/')[-1], $sha.Substring(0, 8) }
     return [PSCustomObject]@{
         Version  = $version
         Url      = $url
@@ -283,7 +283,7 @@ function Get-EmergenCLatestFromGitHubCommit {
     }
 }
 
-function Get-EmergenCLatestFromVSCodeMarketplace {
+function Get-SurvivalOnAStickLatestFromVSCodeMarketplace {
     param([Parameter(Mandatory)]$Check)
     $extensionId = [string]$Check.extensionId
     if ([string]::IsNullOrWhiteSpace($extensionId) -or $extensionId -notmatch '^[^.]+\.') { throw "vscodeMarketplace requires extensionId like 'publisher.name'." }
@@ -292,7 +292,7 @@ function Get-EmergenCLatestFromVSCodeMarketplace {
         assetTypes  = @()
         flags       = 914
     } | ConvertTo-Json -Depth 6
-    $headers = @{ 'User-Agent' = 'EmergenC-update-check'; 'Accept' = 'application/json;api-version=7.2-preview.1' }
+    $headers = @{ 'User-Agent' = 'SurvivalOnAStick-update-check'; 'Accept' = 'application/json;api-version=7.2-preview.1' }
     $response = Invoke-RestMethod -Uri 'https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery' -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec $TimeoutSec
     $results = @($response.results)
     if ($results.Count -eq 0) { throw "Marketplace returned no results for $extensionId." }
@@ -317,27 +317,27 @@ function Get-EmergenCLatestFromVSCodeMarketplace {
     }
 }
 
-function Get-EmergenCLatestFromNpm {
+function Get-SurvivalOnAStickLatestFromNpm {
     param([Parameter(Mandatory)]$Check)
     $escaped = [uri]::EscapeDataString([string]$Check.package)
-    $headers = @{ 'User-Agent' = 'EmergenC-update-check' }
+    $headers = @{ 'User-Agent' = 'SurvivalOnAStick-update-check' }
     $meta = Invoke-RestMethod -Uri ("https://registry.npmjs.org/{0}/latest" -f $escaped) -Headers $headers -TimeoutSec $TimeoutSec
     $tarball = [string]$meta.dist.tarball
     return [PSCustomObject]@{
         Version  = [string]$meta.version
         Url      = $tarball
-        FileName = Get-EmergenCFileNameFromUrl -Url $tarball
+        FileName = Get-SurvivalOnAStickFileNameFromUrl -Url $tarball
         Size     = $null
         Detail   = ("npm {0}" -f $Check.package)
     }
 }
 
-function Get-EmergenCLatestFromProtomaps {
+function Get-SurvivalOnAStickLatestFromProtomaps {
     param([Parameter(Mandatory)]$Check)
-    $headers = @{ 'User-Agent' = 'EmergenC-update-check' }
+    $headers = @{ 'User-Agent' = 'SurvivalOnAStick-update-check' }
     $builds = Invoke-RestMethod -Uri 'https://build-metadata.protomaps.dev/builds.json' -Headers $headers -TimeoutSec $TimeoutSec
     $keys = @($builds | ForEach-Object { [string]$_.key } | Where-Object { $_ -match '^\d{8}\.pmtiles$' })
-    $latestKey = Get-EmergenCMaxVersion -Versions @($keys | ForEach-Object { $_ -replace '\.pmtiles$', '' })
+    $latestKey = Get-SurvivalOnAStickMaxVersion -Versions @($keys | ForEach-Object { $_ -replace '\.pmtiles$', '' })
     if ([string]::IsNullOrWhiteSpace($latestKey)) { throw 'Protomaps build metadata had no dated builds.' }
     $sourceUrl = "https://build.protomaps.com/$latestKey.pmtiles"
     return [PSCustomObject]@{
@@ -349,7 +349,7 @@ function Get-EmergenCLatestFromProtomaps {
     }
 }
 
-function Get-EmergenCUpdateInfo {
+function Get-SurvivalOnAStickUpdateInfo {
     param([Parameter(Mandatory)]$Item)
     $check = $Item.updateCheck
     if (-not $check) {
@@ -361,22 +361,22 @@ function Get-EmergenCUpdateInfo {
     $current = [string]$Item.version
     try {
         switch ([string]$check.type) {
-            'github'            { $latest = Get-EmergenCLatestFromGitHub -Check $check }
-            'githubCommit'      { $latest = Get-EmergenCLatestFromGitHubCommit -Check $check }
-            'urlRegex'          { $latest = Get-EmergenCLatestFromUrlRegex -Check $check }
-            'vscodeMarketplace' { $latest = Get-EmergenCLatestFromVSCodeMarketplace -Check $check }
-            'npm'               { $latest = Get-EmergenCLatestFromNpm -Check $check }
-            'protomaps'         { $latest = Get-EmergenCLatestFromProtomaps -Check $check }
+            'github'            { $latest = Get-SurvivalOnAStickLatestFromGitHub -Check $check }
+            'githubCommit'      { $latest = Get-SurvivalOnAStickLatestFromGitHubCommit -Check $check }
+            'urlRegex'          { $latest = Get-SurvivalOnAStickLatestFromUrlRegex -Check $check }
+            'vscodeMarketplace' { $latest = Get-SurvivalOnAStickLatestFromVSCodeMarketplace -Check $check }
+            'npm'               { $latest = Get-SurvivalOnAStickLatestFromNpm -Check $check }
+            'protomaps'         { $latest = Get-SurvivalOnAStickLatestFromProtomaps -Check $check }
             default             { throw "Unknown updateCheck type '$($check.type)'." }
         }
-        $status = if ((Compare-EmergenCVersion -Left $latest.Version -Right $current) -gt 0) { 'UpdateAvailable' } else { 'UpToDate' }
+        $status = if ((Compare-SurvivalOnAStickVersion -Left $latest.Version -Right $current) -gt 0) { 'UpdateAvailable' } else { 'UpToDate' }
         return [PSCustomObject]@{ Id = [string]$Item.id; Current = $current; Latest = [string]$latest.Version; Status = $status; Detail = [string]$latest.Detail; Type = [string]$check.type; Url = [string]$latest.Url; FileName = [string]$latest.FileName; Size = $latest.Size }
     } catch {
         return [PSCustomObject]@{ Id = [string]$Item.id; Current = $current; Latest = ''; Status = 'Error'; Detail = $_.Exception.Message; Type = [string]$check.type; Url = ''; FileName = ''; Size = $null }
     }
 }
 
-function Save-EmergenCDownload {
+function Save-SurvivalOnAStickDownload {
     param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Destination)
     $dir = Split-Path -Parent $Destination
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
@@ -386,7 +386,7 @@ function Save-EmergenCDownload {
     Move-Item -LiteralPath $part -Destination $Destination -Force
 }
 
-function Expand-EmergenCGzipFile {
+function Expand-SurvivalOnAStickGzipFile {
     param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination)
     $input = [System.IO.File]::OpenRead($Source)
     try {
@@ -398,13 +398,13 @@ function Expand-EmergenCGzipFile {
     } finally { $input.Close() }
 }
 
-function Get-EmergenCDecodedDownload {
+function Get-SurvivalOnAStickDecodedDownload {
     param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$FileName, [switch]$Gzip)
     $cached = Join-Path $resolvedCache $FileName
-    Save-EmergenCDownload -Url $Url -Destination $cached
+    Save-SurvivalOnAStickDownload -Url $Url -Destination $cached
     if ($Gzip.IsPresent) {
         $unpacked = "$cached.unpacked"
-        Expand-EmergenCGzipFile -Source $cached -Destination $unpacked
+        Expand-SurvivalOnAStickGzipFile -Source $cached -Destination $unpacked
         Move-Item -LiteralPath $unpacked -Destination $cached -Force
     }
     $fileInfo = Get-Item -LiteralPath $cached
@@ -412,19 +412,19 @@ function Get-EmergenCDecodedDownload {
     return [PSCustomObject]@{ Path = $cached; SizeMb = [math]::Round($fileInfo.Length / 1MB, 1); Hash = $hash }
 }
 
-function Invoke-EmergenCFilePinUpdate {
+function Invoke-SurvivalOnAStickFilePinUpdate {
     param([Parameter(Mandatory)]$Update, [Parameter(Mandatory)]$Item, [switch]$Gzip)
     $oldFileName = [string]$Item.fileName
-    $download = Get-EmergenCDecodedDownload -Url $Update.Url -FileName $Update.FileName -Gzip:$Gzip
-    Set-EmergenCManifestValue -Item $Item -Name 'fileName' -Value $Update.FileName
-    Set-EmergenCManifestValue -Item $Item -Name 'version' -Value $Update.Latest
-    Set-EmergenCManifestValue -Item $Item -Name 'url' -Value $Update.Url
-    Set-EmergenCManifestValue -Item $Item -Name 'sha256' -Value $download.Hash
-    Set-EmergenCManifestValue -Item $Item -Name 'sizeMb' -Value $download.SizeMb
-    Set-EmergenCManifestValue -Item $Item -Name 'status' -Value 'pinned'
-    Set-EmergenCManifestValue -Item $Item -Name 'checksumSource' -Value 'computed-at-pin'
-    if ($Item.launch -and ([string]$Item.launch -eq $oldFileName)) { Set-EmergenCManifestValue -Item $Item -Name 'launch' -Value $Update.FileName }
-    Copy-EmergenCStagedFile -Item $Item -SourceFile $download.Path | Out-Null
+    $download = Get-SurvivalOnAStickDecodedDownload -Url $Update.Url -FileName $Update.FileName -Gzip:$Gzip
+    Set-SurvivalOnAStickManifestValue -Item $Item -Name 'fileName' -Value $Update.FileName
+    Set-SurvivalOnAStickManifestValue -Item $Item -Name 'version' -Value $Update.Latest
+    Set-SurvivalOnAStickManifestValue -Item $Item -Name 'url' -Value $Update.Url
+    Set-SurvivalOnAStickManifestValue -Item $Item -Name 'sha256' -Value $download.Hash
+    Set-SurvivalOnAStickManifestValue -Item $Item -Name 'sizeMb' -Value $download.SizeMb
+    Set-SurvivalOnAStickManifestValue -Item $Item -Name 'status' -Value 'pinned'
+    Set-SurvivalOnAStickManifestValue -Item $Item -Name 'checksumSource' -Value 'computed-at-pin'
+    if ($Item.launch -and ([string]$Item.launch -eq $oldFileName)) { Set-SurvivalOnAStickManifestValue -Item $Item -Name 'launch' -Value $Update.FileName }
+    Copy-SurvivalOnAStickStagedFile -Item $Item -SourceFile $download.Path | Out-Null
     if ($oldFileName -and $oldFileName -ne $Update.FileName) {
         $stale = Join-Path (Join-Path $resolvedStaging (([string]$Item.folder) -replace '/', '\')) $oldFileName
         if (Test-Path -LiteralPath $stale -PathType Leaf) { Remove-Item -LiteralPath $stale -Force -ErrorAction SilentlyContinue }
@@ -432,7 +432,7 @@ function Invoke-EmergenCFilePinUpdate {
     return ("downloaded {0} ({1} MB)" -f $Update.FileName, $download.SizeMb)
 }
 
-function Get-EmergenC7zPath {
+function Get-SurvivalOnAStick7zPath {
     $command = Get-Command -Name '7z' -ErrorAction SilentlyContinue
     if ($command) { return $command.Source }
     $candidates = @()
@@ -443,10 +443,10 @@ function Get-EmergenC7zPath {
     return $null
 }
 
-function Expand-EmergenCTarGz {
+function Expand-SurvivalOnAStickTarGz {
     param([Parameter(Mandatory)][string]$Archive, [Parameter(Mandatory)][string]$Destination)
     if (-not (Test-Path -LiteralPath $Destination)) { New-Item -ItemType Directory -Path $Destination -Force | Out-Null }
-    $seven = Get-EmergenC7zPath
+    $seven = Get-SurvivalOnAStick7zPath
     if ($seven) {
         & $seven x -y ("-o" + $Destination) $Archive | Out-Null
         $tar = Get-ChildItem -LiteralPath $Destination -Filter '*.tar' -File | Select-Object -First 1
@@ -459,13 +459,13 @@ function Expand-EmergenCTarGz {
     if ($LASTEXITCODE -ne 0) { throw "tar.exe failed extracting $Archive" }
 }
 
-function Set-EmergenCManifestValue {
+function Set-SurvivalOnAStickManifestValue {
     param([Parameter(Mandatory)]$Item, [Parameter(Mandatory)][string]$Name, $Value)
     if ($Item.PSObject.Properties[$Name]) { $Item.$Name = $Value }
     else { $Item | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force }
 }
 
-function Copy-EmergenCStagedFile {
+function Copy-SurvivalOnAStickStagedFile {
     param([Parameter(Mandatory)]$Item, [Parameter(Mandatory)][string]$SourceFile)
     $relativeFolder = ([string]$Item.folder) -replace '/', '\'
     $targetDir = Join-Path $resolvedStaging $relativeFolder
@@ -478,7 +478,7 @@ function Copy-EmergenCStagedFile {
     return $targetFile
 }
 
-function Invoke-EmergenCUpdateItem {
+function Invoke-SurvivalOnAStickUpdateItem {
     param([Parameter(Mandatory)]$Update, [Parameter(Mandatory)]$Item)
     $check = $Item.updateCheck
     $oldVersion = [string]$Item.version
@@ -488,8 +488,8 @@ function Invoke-EmergenCUpdateItem {
         'github' {
             if ($check.zipEntry) {
                 $zipPath = Join-Path $resolvedCache $Update.FileName
-                Save-EmergenCDownload -Url $Update.Url -Destination $zipPath
-                $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ('emergenc-zip-' + [guid]::NewGuid().ToString('N'))
+                Save-SurvivalOnAStickDownload -Url $Update.Url -Destination $zipPath
+                $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ('survival-on-a-stick-zip-' + [guid]::NewGuid().ToString('N'))
                 try {
                     New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
                     Expand-Archive -LiteralPath $zipPath -DestinationPath $tempDir -Force
@@ -504,21 +504,21 @@ function Invoke-EmergenCUpdateItem {
                 }
                 $fileInfo = Get-Item -LiteralPath $contentPath
                 $hash = (Get-FileHash -LiteralPath $contentPath -Algorithm SHA256).Hash.ToLowerInvariant()
-                Set-EmergenCManifestValue -Item $Item -Name 'version' -Value $Update.Latest
-                Set-EmergenCManifestValue -Item $Item -Name 'sha256' -Value $hash
-                Set-EmergenCManifestValue -Item $Item -Name 'sizeMb' -Value ([math]::Round($fileInfo.Length / 1MB, 2))
-                Copy-EmergenCStagedFile -Item $Item -SourceFile $contentPath | Out-Null
+                Set-SurvivalOnAStickManifestValue -Item $Item -Name 'version' -Value $Update.Latest
+                Set-SurvivalOnAStickManifestValue -Item $Item -Name 'sha256' -Value $hash
+                Set-SurvivalOnAStickManifestValue -Item $Item -Name 'sizeMb' -Value ([math]::Round($fileInfo.Length / 1MB, 2))
+                Copy-SurvivalOnAStickStagedFile -Item $Item -SourceFile $contentPath | Out-Null
                 $detail = "updated content $($Item.sourcePath) from $(Split-Path -Leaf $zipPath)"
             } else {
-                $detail = Invoke-EmergenCFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
+                $detail = Invoke-SurvivalOnAStickFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
             }
         }
         'npm' {
             $tgz = Join-Path $resolvedCache $Update.FileName
-            Save-EmergenCDownload -Url $Update.Url -Destination $tgz
-            $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ('emergenc-npm-' + [guid]::NewGuid().ToString('N'))
+            Save-SurvivalOnAStickDownload -Url $Update.Url -Destination $tgz
+            $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ('survival-on-a-stick-npm-' + [guid]::NewGuid().ToString('N'))
             try {
-                Expand-EmergenCTarGz -Archive $tgz -Destination $tempDir
+                Expand-SurvivalOnAStickTarGz -Archive $tgz -Destination $tempDir
                 $entryPath = Join-Path (Join-Path $tempDir 'package') (([string]$check.entry) -replace '/', '\')
                 if (-not (Test-Path -LiteralPath $entryPath -PathType Leaf)) { throw "npm entry not found: $($check.entry)" }
                 $contentPath = Join-Path $repoRoot (([string]$Item.sourcePath) -replace '/', '\')
@@ -530,20 +530,20 @@ function Invoke-EmergenCUpdateItem {
             }
             $fileInfo = Get-Item -LiteralPath $contentPath
             $hash = (Get-FileHash -LiteralPath $contentPath -Algorithm SHA256).Hash.ToLowerInvariant()
-            Set-EmergenCManifestValue -Item $Item -Name 'version' -Value $Update.Latest
-            Set-EmergenCManifestValue -Item $Item -Name 'sha256' -Value $hash
-            Set-EmergenCManifestValue -Item $Item -Name 'sizeMb' -Value ([math]::Round($fileInfo.Length / 1MB, 2))
-            Copy-EmergenCStagedFile -Item $Item -SourceFile $contentPath | Out-Null
+            Set-SurvivalOnAStickManifestValue -Item $Item -Name 'version' -Value $Update.Latest
+            Set-SurvivalOnAStickManifestValue -Item $Item -Name 'sha256' -Value $hash
+            Set-SurvivalOnAStickManifestValue -Item $Item -Name 'sizeMb' -Value ([math]::Round($fileInfo.Length / 1MB, 2))
+            Copy-SurvivalOnAStickStagedFile -Item $Item -SourceFile $contentPath | Out-Null
             $detail = "updated content $($Item.sourcePath) from npm $($check.package)"
         }
         'urlRegex' {
-            $detail = Invoke-EmergenCFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
+            $detail = Invoke-SurvivalOnAStickFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
         }
         'githubCommit' {
-            $detail = Invoke-EmergenCFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
+            $detail = Invoke-SurvivalOnAStickFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
         }
         'vscodeMarketplace' {
-            $detail = Invoke-EmergenCFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
+            $detail = Invoke-SurvivalOnAStickFilePinUpdate -Update $Update -Item $Item -Gzip:([string]$Item.encoding -eq 'gzip')
         }
         'protomaps' {
             $mapName = [System.IO.Path]::GetFileNameWithoutExtension([string]$Item.fileName)
@@ -557,16 +557,16 @@ function Invoke-EmergenCUpdateItem {
                 PassThru        = $true
             }
             if ($check.bbox) { $callArgs['BBox'] = [string]$check.bbox }
-            $out = & (Join-Path $scriptRoot 'New-EmergenCMap.ps1') @callArgs
+            $out = & (Join-Path $scriptRoot 'New-SurvivalOnAStickMap.ps1') @callArgs
             $mapResult = @($out | Where-Object { $_ -is [System.Management.Automation.PSCustomObject] } | Select-Object -Last 1)
-            if ($mapResult.Count -eq 0) { throw 'New-EmergenCMap.ps1 did not return a result object.' }
+            if ($mapResult.Count -eq 0) { throw 'New-SurvivalOnAStickMap.ps1 did not return a result object.' }
             $result = $mapResult[0]
-            Set-EmergenCManifestValue -Item $Item -Name 'version' -Value ([string]$result.version)
-            Set-EmergenCManifestValue -Item $Item -Name 'sha256' -Value ([string]$result.sha256)
-            Set-EmergenCManifestValue -Item $Item -Name 'sizeMb' -Value $result.sizeMb
-            Set-EmergenCManifestValue -Item $Item -Name 'source' -Value ([string]$result.source)
-            Set-EmergenCManifestValue -Item $Item -Name 'status' -Value 'local'
-            Set-EmergenCManifestValue -Item $Item -Name 'url' -Value $null
+            Set-SurvivalOnAStickManifestValue -Item $Item -Name 'version' -Value ([string]$result.version)
+            Set-SurvivalOnAStickManifestValue -Item $Item -Name 'sha256' -Value ([string]$result.sha256)
+            Set-SurvivalOnAStickManifestValue -Item $Item -Name 'sizeMb' -Value $result.sizeMb
+            Set-SurvivalOnAStickManifestValue -Item $Item -Name 'source' -Value ([string]$result.source)
+            Set-SurvivalOnAStickManifestValue -Item $Item -Name 'status' -Value 'local'
+            Set-SurvivalOnAStickManifestValue -Item $Item -Name 'url' -Value $null
             $detail = "re-extracted $($Item.fileName) from $($Update.Url)"
         }
         default { throw "Unsupported updateCheck type '$($check.type)'." }
@@ -574,7 +574,7 @@ function Invoke-EmergenCUpdateItem {
     return [PSCustomObject]@{ Id = [string]$Item.id; From = $oldVersion; To = $Update.Latest; Status = 'Updated'; Detail = $detail }
 }
 
-function Resolve-EmergenCSelection {
+function Resolve-SurvivalOnAStickSelection {
     param([string[]]$Tokens, [object[]]$Updates)
     $ids = New-Object System.Collections.Generic.List[string]
     foreach ($token in @($Tokens)) {
@@ -607,13 +607,13 @@ function Resolve-EmergenCSelection {
     return @($ids | Select-Object -Unique)
 }
 
-function Read-EmergenCSelection {
+function Read-SurvivalOnAStickSelection {
     param([object[]]$Updates)
     for ($attempt = 0; $attempt -lt 5; $attempt++) {
         $answer = Read-Host ("Select updates to apply (numbers or ranges e.g. 1,3 or 2-4; 'a' = all; Enter = cancel)")
         if ([string]::IsNullOrWhiteSpace($answer)) { return @() }
         try {
-            return @(Resolve-EmergenCSelection -Tokens @($answer) -Updates $Updates)
+            return @(Resolve-SurvivalOnAStickSelection -Tokens @($answer) -Updates $Updates)
         } catch {
             Write-Output ("  " + $_.Exception.Message)
         }
@@ -624,11 +624,11 @@ function Read-EmergenCSelection {
 # ---------------------------------------------------------------------------
 # Phase 1: check
 # ---------------------------------------------------------------------------
-Write-Output 'Checking EmergenC payload for updates...'
+Write-Output 'Checking Survival on a Stick payload for updates...'
 $checked = New-Object System.Collections.Generic.List[object]
 $manual = New-Object System.Collections.Generic.List[object]
 foreach ($item in @($manifest.items)) {
-    $info = Get-EmergenCUpdateInfo -Item $item
+    $info = Get-SurvivalOnAStickUpdateInfo -Item $item
     if ($null -eq $info) { continue }
     if ($info.Status -eq 'Manual') { $manual.Add($info) }
     else { $checked.Add($info) }
@@ -676,13 +676,13 @@ if ($updates.Count -eq 0) { exit 0 }
 $selectedIds = @()
 if ($Select -and @($Select).Count -gt 0) {
     try {
-        $selectedIds = @(Resolve-EmergenCSelection -Tokens $Select -Updates $updates)
+        $selectedIds = @(Resolve-SurvivalOnAStickSelection -Tokens $Select -Updates $updates)
     } catch {
         Write-Output ("Selection error: " + $_.Exception.Message)
         exit 2
     }
 } else {
-    $selectedIds = @(Read-EmergenCSelection -Updates $updates)
+    $selectedIds = @(Read-SurvivalOnAStickSelection -Updates $updates)
 }
 
 if ($selectedIds.Count -eq 0) {
@@ -707,7 +707,7 @@ foreach ($id in $selectedIds) {
         continue
     }
     try {
-        $results.Add((Invoke-EmergenCUpdateItem -Update $update -Item $item))
+        $results.Add((Invoke-SurvivalOnAStickUpdateItem -Update $update -Item $item))
     } catch {
         $results.Add([PSCustomObject]@{ Id = $id; From = [string]$item.version; To = [string]$update.Latest; Status = 'Failed'; Detail = $_.Exception.Message })
     }
@@ -716,12 +716,12 @@ foreach ($id in $selectedIds) {
 $results | Format-Table Id, Status, From, To, Detail -AutoSize | Out-String | Write-Output
 
 if (@($results | Where-Object { $_.Status -eq 'Updated' }).Count -gt 0) {
-    Set-EmergenCManifestValue -Item $manifest -Name 'updated' -Value ((Get-Date).ToString('yyyy-MM-dd'))
+    Set-SurvivalOnAStickManifestValue -Item $manifest -Name 'updated' -Value ((Get-Date).ToString('yyyy-MM-dd'))
     $tempManifest = "$resolvedManifest.tmp"
     $manifest | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $tempManifest -Encoding UTF8
     Move-Item -LiteralPath $tempManifest -Destination $resolvedManifest -Force
     Write-Output ("Manifest updated: {0}" -f $resolvedManifest)
-    Write-Output 'Next: verify/stage with Get-EmergenCPayload.ps1, then install to the drive with Install-EmergenCPayload.ps1 (and Update-EmergenCPortableTools.ps1 for /Apps folders).'
+    Write-Output 'Next: verify/stage with Get-SurvivalOnAStickPayload.ps1, then install to the drive with Install-SurvivalOnAStickPayload.ps1 (and Update-SurvivalOnAStickPortableTools.ps1 for /Apps folders).'
 }
 
 if (@($results | Where-Object { $_.Status -eq 'Failed' }).Count -gt 0) { exit 1 }

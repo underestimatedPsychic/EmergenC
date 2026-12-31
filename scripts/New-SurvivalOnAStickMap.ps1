@@ -40,10 +40,10 @@
     Perform the extract. Without it the script prints the plan and writes nothing.
 
 .EXAMPLE
-    .\New-EmergenCMap.ps1 -Name world_z5 -MaxZoom 5 -Apply
+    .\New-SurvivalOnAStickMap.ps1 -Name world_z5 -MaxZoom 5 -Apply
 
 .EXAMPLE
-    .\New-EmergenCMap.ps1 -Name home_region -BBox '-123.5,37.5,-121.8,38.5' -MaxZoom 12 -Apply
+    .\New-SurvivalOnAStickMap.ps1 -Name home_region -BBox '-123.5,37.5,-121.8,38.5' -MaxZoom 12 -Apply
 
 .NOTES
     Map data (c) OpenStreetMap contributors, ODbL. Protomaps Basemap produced work.
@@ -90,7 +90,7 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Pa
 $resolvedOutputDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $outputFile = Join-Path $resolvedOutputDir ($Name + '.pmtiles')
 
-function Resolve-EmergenCPmtilesExe {
+function Resolve-SurvivalOnAStickPmtilesExe {
     param([string]$Preferred, [string]$RepoRoot)
     if ($Preferred) {
         if (Test-Path -LiteralPath $Preferred -PathType Leaf) { return $Preferred }
@@ -125,7 +125,7 @@ function Resolve-EmergenCPmtilesExe {
 }
 
 try {
-    $exe = Resolve-EmergenCPmtilesExe -Preferred $PmtilesExe -RepoRoot $repoRoot
+    $exe = Resolve-SurvivalOnAStickPmtilesExe -Preferred $PmtilesExe -RepoRoot $repoRoot
 } catch {
     if (-not $Apply.IsPresent) { Write-Output ("Plan: pmtiles.exe not found yet — " + $_.Exception.Message); exit 2 }
     throw

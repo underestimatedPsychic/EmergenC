@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-rem EmergenC - mount the vault and open it in File Explorer.
+rem Survival on a Stick - mount the vault and open it in File Explorer.
 rem Double-click it: it asks Windows for administrator rights (VeraCrypt installs its
 rem driver on the first mount) and then runs Mount-Vault.ps1 next to this file.
 
@@ -33,5 +33,5 @@ if errorlevel 1 (
 "%PS%" -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT%" %*
 set "RC=%ERRORLEVEL%"
 echo.
-if not defined EMERGENC_NO_PAUSE pause
+if not defined SURVIVALONASTICK_NO_PAUSE pause
 exit /b %RC%

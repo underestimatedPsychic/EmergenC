@@ -38,7 +38,7 @@ These rules apply to every stage and every script:
 
 ## 3. Confirmed Decisions
 
-- **Repository:** create a **new standalone repository named `EmergenC` at `C:\projects\EmergenC`** with a **public GitHub remote** (`underestimatedPsychic/EmergenC`) under CC0-1.0. GitHub repo names and Windows folder names cannot contain a colon, so the actual name is `EmergenC`; the title/README can display the intended `EmergenC:` wordplay. Do not place emergency-drive scripts, docs, or commits in any existing project repository or worktree. New repo creation is the first executable step and includes a git-isolation check.
+- **Repository:** create a **new standalone repository** with a **public GitHub remote** under CC0-1.0. Created 2026-12-24 as `EmergenC` at `C:\projects\EmergenC`; the repository was renamed to **Survival on a Stick** (GitHub `underestimatedPsychic/survival-on-a-stick`) on 2026-12-31 — the local checkout path kept the old folder name ([scope.md](scope.md)). Do not place emergency-drive scripts, docs, or commits in any existing project repository or worktree. New repo creation is the first executable step and includes a git-isolation check.
 - **License and public release:** original repository code/docs are released under **CC0 1.0 Universal** (no attribution requirement, no restrictions). Third-party software/content remains under its own license; do not relicense or redistribute copyrighted material without permission. No proprietary Windows ISOs, commercial ebooks, or restricted model weights in the repo; keep an attribution/license register for payloads.
 - **Deliverable:** actually prepare/overwrite the target drive, but only after the staged plan and rehearsals are approved.
 - **OS model:** **Windows-first Ventoy multi-boot + single exFAT data/boot volume**; bootable capability is delivered via Ventoy ISOs (rescue/Linux live/Windows repair), not a full persistent Linux install. Optional Linux/WSL compatibility only where it adds no friction.
@@ -183,9 +183,9 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 0 — Create standalone repository (first executable step)
 
-- **Status:** **completed**. Repository created at `C:\projects\EmergenC` with public GitHub remote `underestimatedPsychic/EmergenC`; initial commit `ced3970`; git-isolation check passed; existing project worktree left untouched. Next gate: Stage 1.
+- **Status:** **completed**. Repository created at `C:\projects\EmergenC` with public GitHub remote `underestimatedPsychic/survival-on-a-stick`; initial commit `ced3970`; git-isolation check passed; existing project worktree left untouched. Next gate: Stage 1.
 - **Actions:**
-  - Confirm repository name, remote, and visibility. Local path: `C:\projects\EmergenC`; public GitHub remote `EmergenC`; no remote from any existing project repository.
+  - Confirm repository name, remote, and visibility. Local path: `C:\projects\EmergenC`; public GitHub remote `survival-on-a-stick`; no remote from any existing project repository.
   - Create a new repository outside any existing project checkout or worktree.
   - **Git-isolation check:** inspect local/global git config, included config files, credential helpers, `.gitmodules`, submodules, and remotes. Confirm no config, credential, remote, or submodule points back to an existing repository. Default to no submodules.
   - Add only initial scaffolding: `README.md`, `.gitignore`, and `docs/safety.md`.
@@ -196,14 +196,14 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 1 — Safety contract and scope
 
-- **Status:** **completed**. `LICENSE` (CC0-1.0), `docs/plan.md`, `docs/scope.md`, `docs/licensing.md`, and `THIRD_PARTY.md` added to `EmergenC`; Stage 1 committed and pushed. Repository is public under CC0-1.0 with third-party license policy.
+- **Status:** **completed**. `LICENSE` (CC0-1.0), `docs/plan.md`, `docs/scope.md`, `docs/licensing.md`, and `THIRD_PARTY.md` added to `survival-on-a-stick`; Stage 1 committed and pushed. Repository is public under CC0-1.0 with third-party license policy.
 - **Actions:** finalize and approve this plan, safety rules (including RAID/controller hard exclusion), public-release licensing policy, and remaining details in the new repository: add `LICENSE` (CC0-1.0), `docs/plan.md`, `docs/scope.md`, and `docs/licensing.md`; confirm deferred items. Confirmed: 1 TB media, VM with disk passthrough rehearsal, Wikipedia with images, Ventoy Secure Boot enrollment with Secure Boot-off fallback, inference-only AI, ESP32 hardware BoM + software/firmware, and public release under CC0-1.0 with third-party license compliance. Remaining deferred items: exact ISO list, personal-document categories/size, exact ZIM version/size, and ESP32 exact models.
 - **Artifact:** approved project plan, safety contract, scope, and licensing policy in the new repository.
 - **Gate:** operator approves the safety contract, scope, licensing policy, and overall roadmap.
 
 ### Stage 2 — Read-only environment inventory
 
-- **Status:** **completed**. `scripts/Get-EmergenCInventory.ps1` implemented; raw report in local gitignored `inventory/`; redacted summary in `docs/inventory-summary.md`. Host: Ryzen 9 5950X, 48 GiB RAM, RTX 5060 Ti 16 GB, Win11 Education, UEFI. Disks: NVMe system (protected); AMD-RAID Array 1 + two RAID member SSDs (protected); 32 GB USB "Music" stick connected (protected, NOT target — must be unplugged for Stage 8). Gate refuses the connected USB (wrong size / serial not approved).
+- **Status:** **completed**. `scripts/Get-SurvivalOnAStickInventory.ps1` implemented; raw report in local gitignored `inventory/`; redacted summary in `docs/inventory-summary.md`. Host: Ryzen 9 5950X, 48 GiB RAM, RTX 5060 Ti 16 GB, Win11 Education, UEFI. Disks: NVMe system (protected); AMD-RAID Array 1 + two RAID member SSDs (protected); 32 GB USB "Music" stick connected (protected, NOT target — must be unplugged for Stage 8). Gate refuses the connected USB (wrong size / serial not approved).
 - **Actions:**
   - Inventory every connected disk and USB device with model, serial, capacity, bus type, and partition state.
   - Explicitly enumerate and list **RAID/array members, Storage Spaces pools/virtual disks, dynamic disks, and controller IDs** (AMD-RAID, Intel RST/VROC, NVMe RAID, hardware RAID) using `Get-PhysicalDisk`, `Get-Disk`, `Get-Partition`, `Get-Volume`, `Get-StoragePool`, `Get-VirtualDisk`, and controller/vendor metadata. Do not rely only on raw USB/bus filters.
@@ -235,7 +235,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 5 — Safe-write guardrails and verification harness
 
-- **Status:** **completed**. `scripts/EmergenC.Guardrail.psm1`, `scripts/Get-EmergenCInventory.ps1`, `scripts/Test-EmergenCTarget.ps1`, `scripts/Test-EmergenCWriteVerification.ps1`; Pester suite `scripts/tests/EmergenC.Guardrail.Tests.ps1` — **17 passed, 0 failed**. Live read-only gate run refused the connected 32 GB USB stick. No Ventoy install or payload copy is automated.
+- **Status:** **completed**. `scripts/SurvivalOnAStick.Guardrail.psm1`, `scripts/Get-SurvivalOnAStickInventory.ps1`, `scripts/Test-SurvivalOnAStickTarget.ps1`, `scripts/Test-SurvivalOnAStickWriteVerification.ps1`; Pester suite `scripts/tests/SurvivalOnAStick.Guardrail.Tests.ps1` — **17 passed, 0 failed**. Live read-only gate run refused the connected 32 GB USB stick. No Ventoy install or payload copy is automated.
 - **Actions:**
   - Build **read-only inventory and refusal scripts**: serial/model/capacity/bus allowlist; hard-refuse internal/system disks and RAID/Storage Spaces/dynamic/controller-array members.
   - Provide dry-run logging and a clear refusal report for ambiguous or unsafe targets.
@@ -247,7 +247,7 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 
 ### Stage 6 — Offline payload assembly
 
-- **Status:** **manifest + tooling ready — downloads pending.** `docs/payload.md` + `scripts/EmergenC.PayloadManifest.json` pin sources/versions/checksums (Ventoy 1.1.19, VeraCrypt 1.26.31, Linux Mint 22.3 sha256 verified; Unsloth v0.1.940-beta; llama.cpp b13691; Wikipedia maxi 2026-08 = 119 G). Tooling: Get-EmergenCPayload.ps1, Install-EmergenCPayload.ps1, New-EmergenCManifest.ps1; end-to-end copy of Ventoy zip + manifest regen verified on the 32 GB trial drive. Large downloads deferred.
+- **Status:** **manifest + tooling ready — downloads pending.** `docs/payload.md` + `scripts/SurvivalOnAStick.PayloadManifest.json` pin sources/versions/checksums (Ventoy 1.1.19, VeraCrypt 1.26.31, Linux Mint 22.3 sha256 verified; Unsloth v0.1.940-beta; llama.cpp b13691; Wikipedia maxi 2026-08 = 119 G). Tooling: Get-SurvivalOnAStickPayload.ps1, Install-SurvivalOnAStickPayload.ps1, New-SurvivalOnAStickManifest.ps1; end-to-end copy of Ventoy zip + manifest regen verified on the 32 GB trial drive. Large downloads deferred.
 - **Actions:**
   - Download Ventoy, approved ISOs, Unsloth Studio offline installer/portable assets, models, `llama.cpp` fallback, Kiwix ZIMs, readers, VeraCrypt, ESP32 tools, ESP32 hardware BoM document, and recovery documents.
   - Confirm exact current Kiwix ZIM sizes before locking sizes; do not rely on ballpark figures.
@@ -283,14 +283,14 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
 - **Actions:**
   - Install Ventoy on the confirmed target only using official Ventoy tooling.
   - Create the single exFAT data/boot volume with the approved 15–20% headroom.
-  - Copy the approved payload (scripted via Install-EmergenCPayload.ps1 or manual). Do NOT create the VeraCrypt container here — vault creation belongs solely to Stage 9.
+  - Copy the approved payload (scripted via Install-SurvivalOnAStickPayload.ps1 or manual). Do NOT create the VeraCrypt container here — vault creation belongs solely to Stage 9.
   - Run Stage 5 post-write verification: target identity, partition layout, files/checksums, and no internal EFI writes.
   - Verify only the target was written; log the full operation.
 - **Gate:** post-write partition, target-only writes, verification-script pass, and cold-boot verification before continuing.
 
 ### Stage 9 — Post-install configuration and personal data
 
-- **Status:** **in progress (2026-12-30) — container created ahead of the Stage 8 sign-off pass**, which the operator keeps last so the drive is hashed once. Helper scripts: Install-EmergenCPayload.ps1, Update-EmergenCPortableTools.ps1, New-EmergenCManifest.ps1, Copy-EmergenCDocuments.ps1, Test-EmergenCWriteVerification.ps1. VeraCrypt container creation is owned solely by Stage 9 (manual step: portable VeraCrypt + off-drive header backup); Stage 8 does not touch `/Vault`. Done: `/Vault/EmergenC-Vault.hc` created 2026-12-30 (10 GiB, AES/SHA-512/NTFS), both 64 KB headers backed up off the container, container left unmounted. Pending: off-drive copy of the header backup, documents copied in, the final `MANIFEST.sha256` pass. See the Stage 9 section of [test-plan.md](test-plan.md).
+- **Status:** **in progress (2026-12-30) — container created ahead of the Stage 8 sign-off pass**, which the operator keeps last so the drive is hashed once. Helper scripts: Install-SurvivalOnAStickPayload.ps1, Update-SurvivalOnAStickPortableTools.ps1, New-SurvivalOnAStickManifest.ps1, Copy-SurvivalOnAStickDocuments.ps1, Test-SurvivalOnAStickWriteVerification.ps1. VeraCrypt container creation is owned solely by Stage 9 (manual step: portable VeraCrypt + off-drive header backup); Stage 8 does not touch `/Vault`. Done: `/Vault/SurvivalOnAStick-Vault.hc` created 2026-12-30 (10 GiB, AES/SHA-512/NTFS), both 64 KB headers backed up off the container, container left unmounted. Pending: off-drive copy of the header backup, documents copied in, the final `MANIFEST.sha256` pass. See the Stage 9 section of [test-plan.md](test-plan.md).
 - **Actions:**
   - Configure `/ISO`, `/AI`, `/Kiwix`, `/Apps`, `/Recovery`, `/ESP32` (software/firmware plus hardware BoM), and `/Vault` on the exFAT volume.
   - Create the VeraCrypt container (sole owner of `/Vault` creation); immediately back up its volume header off-drive; confirm it stays unmounted/locked by default.
@@ -307,15 +307,15 @@ Stage-number mapping for the technical review: payload assembly is **Stage 6** (
   - Cold-boot on the high-spec PC and at least one simpler machine.
   - Verify UEFI/legacy boot, Secure Boot enrollment/off, approved ISO boot, Kiwix, readers, VeraCrypt locked-by-default + unlock, ESP32 kit, and no-network operation.
   - Explicitly verify **zero-network cold start** of Unsloth Studio and `llama.cpp` on both NVIDIA/CUDA and CPU-only targets.
-  - Record recovery instructions, passphrase handling, off-drive VeraCrypt header backup location, checksum manifest, and drive label `EmergenC`.
+  - Record recovery instructions, passphrase handling, off-drive VeraCrypt header backup location, checksum manifest, and drive label `SurvivalOnAStick`.
 - **Artifact:** handover checklist and recovery guide.
 - **Gate:** final sign-off.
 
 ## 7. Remaining Open Decisions / Confirmations
 
-Confirmed decisions: repository name `EmergenC` at `C:\projects\EmergenC` with public GitHub remote under CC0-1.0 (colon not allowed in GitHub/Windows names), 1 TB external SSD, VM with disk passthrough rehearsal, Wikipedia with images, Ventoy Secure Boot enrollment with Secure Boot-off fallback, inference-only AI, and ESP32 hardware BoM + software/firmware.
+Confirmed decisions: repository name `survival-on-a-stick` (renamed from `EmergenC` on 2026-12-31) at `C:\projects\EmergenC` with public GitHub remote under CC0-1.0 (GitHub/Windows names allow no spaces or colon), 1 TB external SSD, VM with disk passthrough rehearsal, Wikipedia with images, Ventoy Secure Boot enrollment with Secure Boot-off fallback, inference-only AI, and ESP32 hardware BoM + software/firmware.
 
-1. **Repository visibility:** repository is **public** at `https://github.com/underestimatedPsychic/EmergenC`; CC0-1.0 and third-party licensing policy are committed. Git isolation checks still apply.
+1. **Repository visibility:** repository is **public** at `https://github.com/underestimatedPsychic/survival-on-a-stick`; CC0-1.0 and third-party licensing policy are committed. Git isolation checks still apply.
 2. **ISO list:** finalize approved bootable ISOs in Stage 4 (for example Linux Mint XFCE live, SystemRescue, Windows repair media; no proprietary ISOs committed to the repo).
 3. **Personal documents:** provide categories and approximate total size when ready; default VeraCrypt container is 10–25 GB, sized to docs + margin; no secrets in the plan.
 4. **Exact ZIM version/size:** confirm in Stage 6 before locking layout; confirmed tier is Wikipedia with images (~119 GB), which fluctuates by release.

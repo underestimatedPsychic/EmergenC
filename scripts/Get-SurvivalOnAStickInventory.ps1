@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Read-only EmergenC environment inventory (Stage 2).
+    Read-only Survival on a Stick environment inventory (Stage 2).
 
 .DESCRIPTION
     Enumerates every disk, partition, volume, Storage Spaces object, and shows the
@@ -22,10 +22,10 @@
     Returns the inventory object to the pipeline.
 
 .EXAMPLE
-    .\Get-EmergenCInventory.ps1 -OutputDirectory ..\inventory
+    .\Get-SurvivalOnAStickInventory.ps1 -OutputDirectory ..\inventory
 
 .EXAMPLE
-    .\Get-EmergenCInventory.ps1 -Redacted -PassThru
+    .\Get-SurvivalOnAStickInventory.ps1 -Redacted -PassThru
 
 .NOTES
     Safety contract: docs/safety.md. Read-only.
@@ -43,9 +43,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot 'EmergenC.Guardrail.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'SurvivalOnAStick.Guardrail.psm1') -Force
 
-function Get-EmergenCHardware {
+function Get-SurvivalOnAStickHardware {
     $processor = Get-CimInstance -ClassName Win32_Processor | Select-Object -First 1
     $memoryModules = @(Get-CimInstance -ClassName Win32_PhysicalMemory)
     $memoryBytes = ($memoryModules | Measure-Object -Property Capacity -Sum).Sum
@@ -85,7 +85,7 @@ function Get-EmergenCHardware {
     }
 }
 
-function Get-EmergenCVolumeSpace {
+function Get-SurvivalOnAStickVolumeSpace {
     $drives = @(Get-PSDrive -PSProvider FileSystem)
     foreach ($drive in $drives) {
         [PSCustomObject]@{
@@ -97,7 +97,7 @@ function Get-EmergenCVolumeSpace {
     }
 }
 
-$diskRecords = @(Get-EmergenCDiskInventory)
+$diskRecords = @(Get-SurvivalOnAStickDiskInventory)
 if ($Redacted.IsPresent) {
     foreach ($record in $diskRecords) {
         $record.SerialNumber = '<redacted>'
@@ -107,7 +107,7 @@ if ($Redacted.IsPresent) {
 $inventory = [PSCustomObject]@{
     GeneratedAtUtc = (Get-Date).ToUniversalTime().ToString('o')
     Redacted       = [bool]$Redacted.IsPresent
-    Hardware       = Get-EmergenCHardware
+    Hardware       = Get-SurvivalOnAStickHardware
     Disks          = $diskRecords
     StoragePools   = @(Get-StoragePool -ErrorAction SilentlyContinue | ForEach-Object {
         [PSCustomObject]@{
@@ -130,11 +130,11 @@ $inventory = [PSCustomObject]@{
             HealthStatus = [string]$_.HealthStatus
         }
     })
-    FreeSpace      = @(Get-EmergenCVolumeSpace)
+    FreeSpace      = @(Get-SurvivalOnAStickVolumeSpace)
 }
 
 $lines = [System.Collections.Generic.List[string]]::new()
-$lines.Add("EmergenC read-only inventory — $($inventory.GeneratedAtUtc)")
+$lines.Add("Survival on a Stick read-only inventory — $($inventory.GeneratedAtUtc)")
 $lines.Add("Hardware: $($inventory.Hardware.CpuName) | $($inventory.Hardware.CpuCores) cores / $($inventory.Hardware.CpuLogical) threads | $($inventory.Hardware.RamGiB) GiB RAM | $($inventory.Hardware.OperatingSystem) | firmware $($inventory.Hardware.FirmwareType)")
 $lines.Add('')
 $lines.Add('Disks:')

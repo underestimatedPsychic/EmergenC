@@ -54,7 +54,7 @@ When installing Ventoy, reserve the headroom either with Ventoy's partition conf
 
 ## 3. Encryption (VeraCrypt)
 
-- Single **VeraCrypt file container** inside the exFAT volume: `/Vault/EmergenC-Vault.hc`, **10–25 GB** sized to personal documents + margin (documents to be listed before Stage 9).
+- Single **VeraCrypt file container** inside the exFAT volume: `/Vault/SurvivalOnAStick-Vault.hc`, **10–25 GB** sized to personal documents + margin (documents to be listed before Stage 9).
 - Default state: **unmounted/locked**; mount only when needed.
 - Tools: `VeraCrypt.Portable.1.26.31.exe` in `/Recovery/VeraCrypt/` (Windows primary). Optional Linux/WSL use only where friction-free; no LUKS2 tooling.
 - KDF: standard VeraCrypt defaults. If unlocking stalls or runs out of memory on low-RAM machines, choose a lower memory/iteration setting in the volume creation wizard — no custom tuning.
@@ -90,7 +90,7 @@ Exact files confirmed in Stage 6 from the Kiwix index (sizes observed 2026-12-23
 
 - **First aid / survival:** Kiwix medical content plus public-domain/open-licensed government reference documents (e.g. FEMA/CDC). Do not assume Red Cross or commercial publisher material is redistributable — verify each item and record source/license.
 - **Repo-authored quick-reference docs (`/Docs`, CC0-1.0):** `FirstAidCards.html` (printable first aid cards), `PlanningAids.html` (household emergency plan, 72-hour kit, evacuation/shelter checklists), `EmergencyPhrases.html` (English-Spanish-Portuguese-French-German phrasebook with a local-language write-in column). Details and caveats: [offline-content.md](offline-content.md).
-- **Offline maps (`/Maps`):** **MapLibre GL JS + PMTiles** local web viewer (`Start-Maps.cmd` starts a 127.0.0.1 static server with Range support). Basemap is a Protomaps Basemap (OpenStreetMap-derived, ODbL) `.pmtiles` archive; the staged world overview is `world_z5.pmtiles` (zoom 0–5, ~14 MB). Add regional detail with `scripts/New-EmergenCMap.ps1 -BBox ... -MaxZoom ... -Apply`. Phone use: Organic Maps APK in `/Mobile` (download regions in-app before an emergency; see [mobile-apps.md](mobile-apps.md)). MapLibre was chosen because it is open-source (BSD-3), offline-first and renders vector tiles from a single PMTiles file without a database; PMTiles + Protomaps is the modern replacement for tile servers and database-backed stacks.
+- **Offline maps (`/Maps`):** **MapLibre GL JS + PMTiles** local web viewer (`Start-Maps.cmd` starts a 127.0.0.1 static server with Range support). Basemap is a Protomaps Basemap (OpenStreetMap-derived, ODbL) `.pmtiles` archive; the staged world overview is `world_z5.pmtiles` (zoom 0–5, ~14 MB). Add regional detail with `scripts/New-SurvivalOnAStickMap.ps1 -BBox ... -MaxZoom ... -Apply`. Phone use: Organic Maps APK in `/Mobile` (download regions in-app before an emergency; see [mobile-apps.md](mobile-apps.md)). MapLibre was chosen because it is open-source (BSD-3), offline-first and renders vector tiles from a single PMTiles file without a database; PMTiles + Protomaps is the modern replacement for tile servers and database-backed stacks.
 - **Radio (`/Radio`):** CHIRP-next Windows standalone zip (GPL-3.0) as the Baofeng programmer, a programming guide, and CHIRP-compatible CSV load files (`chirp-channels-monitor.csv` receive-only, `chirp-channels-frs-murs.csv` simplex FRS/MURS). Regulatory note: transmit only where licensed/authorised; weather and monitored frequencies are receive-only. See [offline-content.md](offline-content.md).
 
 ## 6. Portable Apps and Recovery Utilities (Windows-first)
@@ -114,7 +114,7 @@ Exact files confirmed in Stage 6 from the Kiwix index (sizes observed 2026-12-23
 | VeraCrypt Portable | `/Recovery/VeraCrypt` | Mount `/Vault` | verify at download |
 | Hash helper | `/Recovery` | `Get-FileHash` / manifest verification | n/a |
 
-**Packaging rule — no winget-only population:** `winget` installs into host machine state and most manifests use system installers, so it is not a portable-drive updater. Use direct pinned release assets (`.zip`/portable builds) from the payload manifest via `scripts/Update-EmergenCPortableTools.ps1`. `winget download` is an optional cache fallback (`-AllowWinget`) only for items that declare a `wingetId` and only when a manifest SHA-256 can still verify the result. Never install packages onto the host to build the drive.
+**Packaging rule — no winget-only population:** `winget` installs into host machine state and most manifests use system installers, so it is not a portable-drive updater. Use direct pinned release assets (`.zip`/portable builds) from the payload manifest via `scripts/Update-SurvivalOnAStickPortableTools.ps1`. `winget download` is an optional cache fallback (`-AllowWinget`) only for items that declare a `wingetId` and only when a manifest SHA-256 can still verify the result. Never install packages onto the host to build the drive.
 
 Keep upstream licenses/notices on the drive. Prefer portable builds where they exist; fall back to cached installers only with a manifest SHA-256.
 
@@ -148,7 +148,7 @@ Scope confirmed: **hardware BoM + software/firmware**.
 | 9c | First aid, planning, phrases docs | `FirstAidCards.html`, `PlanningAids.html`, `EmergencyPhrases.html` open offline and print legibly |
 | 9d | Torrents pack and client | `/Torrents/README.html` and `Legal-Torrents.html` open offline (filter works, magnet/`.torrent` links present); `Start-Torrents.cmd` starts qBittorrent Portable; `Get-Torrent.cmd` prints usage / runs `aria2c --help`; `Downloads/` is operator scratch outside `MANIFEST.sha256` |
 | 9e | Net pack and clients | `/Net/README.html`, `Net-Reference.html` and `VPN-Guide.html` open offline; `Net-Check.cmd` writes a diagnostic log; `Serve-Folder.cmd` serves a LAN folder over HTTP; `Start-TorProxy.cmd` opens SOCKS5 127.0.0.1:9050 (needs internet); WireGuard/OpenVPN/Tor Browser/Nmap install or start from `/Net` on a test machine; `network-tools.csv` matches the manifest |
-| 9f | Mobile pack (`/Mobile`) | `README.html`, `iPhone-iPad.html` and `mobile-apps.csv` open offline; APKs install from the drive on an Android phone/tablet (USB-OTG); Kiwix opens a drive ZIM, PdfViewer/KOReader a drive PDF, Organic Maps downloads a region online and works offline; `Test-EmergenCWriteVerification` includes `Mobile` |
+| 9f | Mobile pack (`/Mobile`) | `README.html`, `iPhone-iPad.html` and `mobile-apps.csv` open offline; APKs install from the drive on an Android phone/tablet (USB-OTG); Kiwix opens a drive ZIM, PdfViewer/KOReader a drive PDF, Organic Maps downloads a region online and works offline; `Test-SurvivalOnAStickWriteVerification` includes `Mobile` |
 | 10 | VeraCrypt default state | Container is locked until mounted |
 | 11 | Scratch-container header corruption + restore | Corrupted header restored from off-drive backup; data readable |
 | 12 | Target gate refusal cases | Internal/RAID/Storage Spaces/dynamic/multiple-USB refused |

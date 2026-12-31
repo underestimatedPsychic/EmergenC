@@ -1,4 +1,4 @@
-// EmergenC parametric replacement knob (appliance, tool, furniture)
+// Survival on a Stick parametric replacement knob (appliance, tool, furniture)
 // CC0-1.0 - dimensions are in millimetres. Measure the old knob's shaft:
 // most appliance knobs use a D-shaft; tool and furniture knobs often use a
 // round shaft with a set screw.

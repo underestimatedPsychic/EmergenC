@@ -1,4 +1,4 @@
-# EmergenC parametric print models (OpenSCAD)
+# Survival on a Stick parametric print models (OpenSCAD)
 
 Five small, self-contained OpenSCAD models for common repairs. All are CC0-1.0.
 Dimensions are in millimetres. No external libraries are needed.
@@ -46,4 +46,4 @@ The default `--backend` is Manifold (fast, watertight). The preview (`F5`) is fi
 
 ## Provenance
 
-Authored for EmergenC (CC0-1.0). Rendered and checked with OpenSCAD 2026.11-RC1 (Manifold backend).
+Authored for Survival on a Stick (CC0-1.0). Rendered and checked with OpenSCAD 2026.11-RC1 (Manifold backend).

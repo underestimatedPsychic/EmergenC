@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Copies personal documents into a mounted EmergenC vault (Stage 9 helper).
+    Copies personal documents into a mounted Survival on a Stick vault (Stage 9 helper).
 
 .DESCRIPTION
     Dry-run by default: lists what would be copied and the total size without writing.
@@ -30,10 +30,10 @@
     Return result objects to the pipeline.
 
 .EXAMPLE
-    .\Copy-EmergenCDocuments.ps1 -Source 'C:\Documents\IDs','C:\Documents\Insurance' -Destination 'V:\'
+    .\Copy-SurvivalOnAStickDocuments.ps1 -Source 'C:\Documents\IDs','C:\Documents\Insurance' -Destination 'V:\'
 
 .EXAMPLE
-    .\Copy-EmergenCDocuments.ps1 -Source 'C:\Documents\IDs' -Destination 'V:\' -Apply
+    .\Copy-SurvivalOnAStickDocuments.ps1 -Source 'C:\Documents\IDs' -Destination 'V:\' -Apply
 
 .NOTES
     Writes only to -Destination and only with -Apply.
@@ -61,12 +61,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-function Get-EmergenCDocumentSha256 {
+function Get-SurvivalOnAStickDocumentSha256 {
     param([Parameter(Mandatory)][string]$Path)
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
-function Test-EmergenCExcluded {
+function Test-SurvivalOnAStickExcluded {
     param([Parameter(Mandatory)][string]$RelativePath, [Parameter(Mandatory)][string]$LeafName, [string[]]$Patterns)
     foreach ($pattern in $Patterns) {
         if ($RelativePath -like $pattern -or $LeafName -like $pattern) {
@@ -92,7 +92,7 @@ foreach ($sourceItem in $Source) {
 
     if (Test-Path -LiteralPath $resolvedSource -PathType Leaf) {
         $leaf = Split-Path -Path $resolvedSource -Leaf
-        if (Test-EmergenCExcluded -RelativePath $leaf -LeafName $leaf -Patterns $ExcludePattern) {
+        if (Test-SurvivalOnAStickExcluded -RelativePath $leaf -LeafName $leaf -Patterns $ExcludePattern) {
             continue
         }
         $destPath = Join-Path $destinationRoot $leaf
@@ -115,7 +115,7 @@ foreach ($sourceItem in $Source) {
     foreach ($file in $sourceFiles) {
         $relativeInSource = ($file.FullName.Substring($sourcePrefix.Length)) -replace '\\', '/'
         $relativePath = "$sourceFolderName/$relativeInSource"
-        if (Test-EmergenCExcluded -RelativePath $relativePath -LeafName $file.Name -Patterns $ExcludePattern) {
+        if (Test-SurvivalOnAStickExcluded -RelativePath $relativePath -LeafName $file.Name -Patterns $ExcludePattern) {
             continue
         }
         $destPath = Join-Path (Join-Path $destinationRoot $sourceFolderName) ($relativeInSource -replace '/', '\')
@@ -154,8 +154,8 @@ foreach ($entry in $plan) {
         }
         Copy-Item -LiteralPath $entry.Source -Destination $entry.Destination -Force
 
-        $sourceHash = Get-EmergenCDocumentSha256 -Path $entry.Source
-        $destHash = Get-EmergenCDocumentSha256 -Path $entry.Destination
+        $sourceHash = Get-SurvivalOnAStickDocumentSha256 -Path $entry.Source
+        $destHash = Get-SurvivalOnAStickDocumentSha256 -Path $entry.Destination
         if ($sourceHash -eq $destHash) {
             $entry.Status = 'Copied'
             $copied.Add([PSCustomObject]@{ Sha256 = $destHash; RelativePath = $entry.RelativePath })

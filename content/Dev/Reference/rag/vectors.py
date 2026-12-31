@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Float16 sidecar vector store for the EmergenC offline docs index (PR 2).
+"""Float16 sidecar vector store for the Survival on a Stick offline docs index (PR 2).
 
 Vectors live in ``docs-vectors.bin`` next to ``docs-index.sqlite`` (never inside the
 SQLite file, so the FTS5 index stays quick to check and easy to roll back).  The file
@@ -154,7 +154,7 @@ def find_embed_server(drive_root=None, llama_dir=None, gpu=False):
     candidates = []
     if llama_dir:
         candidates.append(Path(llama_dir))
-    env = os.environ.get("EMERGENC_LLAMA")
+    env = os.environ.get("SURVIVALONASTICK_LLAMA")
     if env:
         candidates.append(Path(env))
     base = docsindex.resolve_drive_root(drive_root) / "AI" / "llama.cpp"

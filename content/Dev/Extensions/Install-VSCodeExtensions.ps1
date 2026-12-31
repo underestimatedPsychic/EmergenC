@@ -62,7 +62,7 @@ if ($List.IsPresent) {
 }
 
 if (-not (Test-Path -LiteralPath $CodeCmd -PathType Leaf)) {
-    throw "Portable VS Code not found at '$CodeCmd'. Extract the /Dev tools first (Update-EmergenCPortableTools.ps1 -Destination <drive>:\Dev -Folder Dev -Apply)."
+    throw "Portable VS Code not found at '$CodeCmd'. Extract the /Dev tools first (Update-SurvivalOnAStickPortableTools.ps1 -Destination <drive>:\Dev -Folder Dev -Apply)."
 }
 
 $results = New-Object System.Collections.Generic.List[object]

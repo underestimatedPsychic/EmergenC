@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for the EmergenC offline docs index (docsindex.py) and ask_docs citation check.
+"""Unit tests for the Survival on a Stick offline docs index (docsindex.py) and ask_docs citation check.
 
 Run from the repo root (host Python 3.14) or with the drive's portable 3.15.3:
 
@@ -8,7 +8,7 @@ Run from the repo root (host Python 3.14) or with the drive's portable 3.15.3:
 Fixtures are built in code (EPUB zip, PalmDOC MOBI, text PDF, image-only 0-text PDF,
 tiny ZIM written with libzim.writer) so the suite needs no drive and no network.
 The dependency tests FAIL (never skip) when the vendored libzim / pypdf wheels are
-missing; set EMERGENC_VENDOR_DIR to a scratch vendor folder to point them elsewhere.
+missing; set SURVIVALONASTICK_VENDOR_DIR to a scratch vendor folder to point them elsewhere.
 """
 
 from __future__ import annotations
@@ -31,8 +31,8 @@ from pathlib import Path
 RAG_DIR = Path(__file__).resolve().parent.parent
 if str(RAG_DIR) not in sys.path:
     sys.path.insert(0, str(RAG_DIR))
-if "EMERGENC_VENDOR_DIR" not in os.environ:
-    os.environ["EMERGENC_VENDOR_DIR"] = str(RAG_DIR / "vendor")
+if "SURVIVALONASTICK_VENDOR_DIR" not in os.environ:
+    os.environ["SURVIVALONASTICK_VENDOR_DIR"] = str(RAG_DIR / "vendor")
 
 import docsindex  # noqa: E402
 import benchmark  # noqa: E402
@@ -1201,7 +1201,7 @@ class TestVectors(BaseIndexCase):
 
     def test_find_embed_server_prefers_cpu_and_gpu_flag_prefers_cuda(self):
         temp = tempfile.mkdtemp()
-        saved = os.environ.pop("EMERGENC_LLAMA", None)
+        saved = os.environ.pop("SURVIVALONASTICK_LLAMA", None)
         try:
             drive = Path(temp)
             cpu = drive / "AI" / "llama.cpp" / "cpu"
@@ -1219,19 +1219,19 @@ class TestVectors(BaseIndexCase):
                              cuda / "llama-server.exe")
         finally:
             if saved is not None:
-                os.environ["EMERGENC_LLAMA"] = saved
+                os.environ["SURVIVALONASTICK_LLAMA"] = saved
             shutil.rmtree(temp, ignore_errors=True)
 
     def test_shared_embed_server_unavailable_and_stop(self):
         temp = tempfile.mkdtemp()
-        saved = os.environ.pop("EMERGENC_LLAMA", None)
+        saved = os.environ.pop("SURVIVALONASTICK_LLAMA", None)
         try:
             with self.assertRaises(vectors.EmbedUnavailable) as ctx:
                 vectors.start_shared_embed_server(drive_root=Path(temp))
             self.assertIn("embedding server not found", str(ctx.exception))
         finally:
             if saved is not None:
-                os.environ["EMERGENC_LLAMA"] = saved
+                os.environ["SURVIVALONASTICK_LLAMA"] = saved
             shutil.rmtree(temp, ignore_errors=True)
         vectors.stop_shared_embed_server()  # no-op when nothing is running
 
@@ -1440,13 +1440,13 @@ class TestHybridSearch(BaseIndexCase):
         self.update()
         self._write_subset_sidecar([("Docs/orchard.md", self._vec(0))])
         temp = tempfile.mkdtemp()
-        saved = os.environ.pop("EMERGENC_LLAMA", None)
+        saved = os.environ.pop("SURVIVALONASTICK_LLAMA", None)
         try:
             outcome = docsindex.search_ex("chlorine", index_path=self.index, mode="hybrid",
                                           drive_root=Path(temp))
         finally:
             if saved is not None:
-                os.environ["EMERGENC_LLAMA"] = saved
+                os.environ["SURVIVALONASTICK_LLAMA"] = saved
             shutil.rmtree(temp, ignore_errors=True)
         self.assertEqual(outcome["mode_used"], "lexical")
         self.assertIn("embedding server not found", outcome["reason"])

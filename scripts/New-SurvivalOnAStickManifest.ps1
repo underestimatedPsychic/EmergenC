@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Generates a MANIFEST.sha256 for an EmergenC drive or folder.
+    Generates a MANIFEST.sha256 for a Survival on a Stick drive or folder.
 
 .DESCRIPTION
     Recursively hashes files under -Root and writes a sha256sum-style manifest
     (lowercase sha256, two spaces, relative path with forward slashes). Used to
     refresh the drive manifest after payload or documents change and consumed by
-    Test-EmergenCWriteVerification.ps1.
+    Test-SurvivalOnAStickWriteVerification.ps1.
 
     By default the manifest covers the **static payload only**: files that ship on
     the drive and are not rewritten while an app runs from it. Paths the drive
@@ -36,10 +36,10 @@
     Return the manifest entry objects to the pipeline.
 
 .EXAMPLE
-    .\New-EmergenCManifest.ps1 -Root E:\
+    .\New-SurvivalOnAStickManifest.ps1 -Root E:\
 
 .EXAMPLE
-    .\New-EmergenCManifest.ps1 -Root E:\ -Full
+    .\New-SurvivalOnAStickManifest.ps1 -Root E:\ -Full
 
 .NOTES
     Writes the manifest and its scope note. Everything else is read-only.
@@ -154,7 +154,7 @@ if ($lines.Count -gt 0) {
 
 $scopePath = Join-Path $resolvedRoot $scopeFileName
 $scopeLines = [System.Collections.Generic.List[string]]::new()
-$scopeLines.Add('EmergenC manifest scope')
+$scopeLines.Add('Survival on a Stick manifest scope')
 $scopeLines.Add('')
 $scopeLines.Add("Root        : $resolvedRoot")
 $scopeLines.Add("Manifest    : $OutputFileName")
@@ -176,8 +176,8 @@ if ($skippedGroups.Count -gt 0) {
 }
 $scopeLines.Add('')
 $scopeLines.Add('Verify:')
-$scopeLines.Add('  Test-EmergenCWriteVerification.ps1 -DriveLetter <X>            hash every listed file (slow: reads the whole payload)')
-$scopeLines.Add('  Test-EmergenCWriteVerification.ps1 -DriveLetter <X> -SkipHash  presence only (fast)')
+$scopeLines.Add('  Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter <X>            hash every listed file (slow: reads the whole payload)')
+$scopeLines.Add('  Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter <X> -SkipHash  presence only (fast)')
 $scopeLines.Add('  any sha256sum reader: sha256sum -c MANIFEST.sha256')
 $scopeLines.Add('')
 $scopeLines.Add('Files added or changed outside the manifest (app settings, caches, logs, downloads)')

@@ -1,6 +1,6 @@
 # Stage 2 — Read-Only Inventory Summary
 
-Date: 2026-12-23 (local). Collected with `scripts/Get-EmergenCInventory.ps1` (read-only).
+Date: 2026-12-23 (local). Collected with `scripts/Get-SurvivalOnAStickInventory.ps1` (read-only).
 
 Raw output with serial numbers is stored locally in `inventory/` and is gitignored. This page is the **redacted** record (no serial numbers, no machine/user names).
 
@@ -44,24 +44,24 @@ Raw output with serial numbers is stored locally in `inventory/` and is gitignor
 ## Key Findings
 
 1. **No approved target is present.** The planned 1 TB external SSD is not yet purchased/connected. The only connected USB device is a 32 GB exFAT "Music" drive.
-2. **The AMD-RAID array exposes raw member disks** (disk 2 and disk 3) alongside the array disk (disk 1), all with `BusType = RAID`. This confirms the need for the explicit RAID-member refusal rule in `scripts/EmergenC.Guardrail.psm1`; any script that only filtered by bus type or drive letter would be unsafe.
-3. **The safety gate refuses the connected USB drive** for two reasons: serial not approved and size 29.3 GiB outside 931 ± 60 GiB. Verified with `scripts/Test-EmergenCTarget.ps1` (see below).
+2. **The AMD-RAID array exposes raw member disks** (disk 2 and disk 3) alongside the array disk (disk 1), all with `BusType = RAID`. This confirms the need for the explicit RAID-member refusal rule in `scripts/SurvivalOnAStick.Guardrail.psm1`; any script that only filtered by bus type or drive letter would be unsafe.
+3. **The safety gate refuses the connected USB drive** for two reasons: serial not approved and size 29.3 GiB outside 931 ± 60 GiB. Verified with `scripts/Test-SurvivalOnAStickTarget.ps1` (see below).
 
 ## Guardrail Verification (Read-Only)
 
 ```
-.\scripts\Test-EmergenCTarget.ps1 -ApprovedSerial ''
+.\scripts\Test-SurvivalOnAStickTarget.ps1 -ApprovedSerial ''
 Decision: Refused
 Target:   [4] VendorCo ProductCode | bus USB | 29.3 GiB
 REFUSED  NO_APPROVED_SERIAL: No approved target serial was supplied.
 REFUSED  SIZE_OUT_OF_RANGE: Disk 'VendorCo ProductCode' is 29.3 GiB; expected 931 +/- 60 GiB.
 
-.\scripts\Test-EmergenCTarget.ps1 -ApprovedSerial '<serial of the 32 GB Music stick>'
+.\scripts\Test-SurvivalOnAStickTarget.ps1 -ApprovedSerial '<serial of the 32 GB Music stick>'
 Decision: Refused
 REFUSED  SIZE_OUT_OF_RANGE: Disk ... is 29.3 GiB; expected 931 +/- 60 GiB.
 ```
 
-Pester guardrail suite: `Invoke-Pester -Path .\scripts\tests\EmergenC.Guardrail.Tests.ps1` → **17 passed, 0 failed**.
+Pester guardrail suite: `Invoke-Pester -Path .\scripts\tests\SurvivalOnAStick.Guardrail.Tests.ps1` → **17 passed, 0 failed**.
 
 ## Stage 8 Preconditions Implied by This Inventory
 

@@ -1,4 +1,4 @@
-# EmergenC OpenVPN client example — replace placeholders and bring your own keys/certificates.
+# Survival on a Stick OpenVPN client example — replace placeholders and bring your own keys/certificates.
 # In OpenVPN GUI: right-click the tray icon -> Import file... -> choose this .ovpn (and its
 # referenced files, kept together in the same folder) -> Connect.
 client

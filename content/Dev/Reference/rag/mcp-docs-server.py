@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EmergenC offline docs search and MCP stdio server.
+"""Survival on a Stick offline docs search and MCP stdio server.
 
 A thin Model Context Protocol / CLI front over ``docsindex.py`` (schema v3):
 
@@ -328,7 +328,7 @@ def handle_message(message, index_path=None, drive_root=None):
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
             "instructions": (
-                "Offline documentation search for the EmergenC drive: authored field guides, "
+                "Offline documentation search for the Survival on a Stick drive: authored field guides, "
                 "Dev reference, RFCs, EPUB/MOBI books, PDFs, index-less ZIM PDF shelves "
                 "(search_docs / read_doc) and the indexed Kiwix ZIM archives "
                 "(search_zim / read_zim_article). Answer with [n] citations from these results."
@@ -400,7 +400,7 @@ def main(argv=None):
             stream.reconfigure(errors="replace")
         except (AttributeError, ValueError):
             pass
-    parser = argparse.ArgumentParser(description="EmergenC offline docs search (MCP stdio server)")
+    parser = argparse.ArgumentParser(description="Survival on a Stick offline docs search (MCP stdio server)")
     parser.add_argument("--search", help="search the indexed documentation and print the results")
     parser.add_argument("--limit", type=int, default=8, help="maximum results for --search")
     parser.add_argument("--mode", choices=("hybrid", "lexical", "vector"), default="hybrid",

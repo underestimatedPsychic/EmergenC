@@ -1,4 +1,4 @@
-// EmergenC parametric barbed hose spigot / adapter
+// Survival on a Stick parametric barbed hose spigot / adapter
 // CC0-1.0 - dimensions are in millimetres.
 //
 // A barbed push-on spigot with a flange. Common uses: garden hose to bucket,

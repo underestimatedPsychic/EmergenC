@@ -87,7 +87,7 @@ breaks) (flagged).
 | indexed `.zim` | libzim `Searcher` at query time (no article copy) | vendored `libzim` 4.1.0 |
 | index-less `.zim` | walk entries, extract `application/pdf` items, feed the PDF extractor | vendored `libzim` + `pypdf` |
 
-Vendored wheels live in `Dev\Reference\rag\vendor\` (`EMERGENC_VENDOR_DIR` overrides);
+Vendored wheels live in `Dev\Reference\rag\vendor\` (`SURVIVALONASTICK_VENDOR_DIR` overrides);
 `docsindex.py` adds that folder to `sys.path` (and the DLL search path). The manifest
 items `dev-rag-vendor-libzim` and `dev-rag-vendor-pypdf` are hash-pinned
 `installType: zip` + `targetFolder: Reference/rag/vendor` + `sharedTarget: true`.
@@ -107,7 +107,7 @@ items `dev-rag-vendor-libzim` and `dev-rag-vendor-pypdf` are hash-pinned
 - Wheel unpacking: `Expand-Archive` refuses `.whl`, so the installer treats the wheels as
   `zip` (7z/`Expand-Archive` work on the zip container); a wheel has no single top-level
   root, so `stripRoot` is a no-op and `sharedTarget: true` merges both wheels into
-  `vendor/`. Verified with `Update-EmergenCPortableTools.ps1` against a scratch
+  `vendor/`. Verified with `Update-SurvivalOnAStickPortableTools.ps1` against a scratch
   destination: `vendor\libzim.pyd`, the ICU DLLs, `vendor\libzim\`, `vendor\pypdf\` land
   correctly and import on 3.15.3.
 - MOBI census: of the 315 books on the drive, 312 are PalmDOC (compression 2), 2
@@ -277,23 +277,23 @@ check (the lexical rows must not fall below 12/14 hit@1, 13/14 hit@5, 0.893 MRR@
     `--reuse-server` requires a live server. A 1-line quoted-citation example was added to
     the prompt (`Example: Two drops per litre are enough for clear water [2]: "two drops per litre".`).
 - **Payload staging/install check (scratch dirs):**
-  `scripts\Get-EmergenCPayload.ps1 -ItemId dev-rag-vendor-libzim,dev-rag-vendor-pypdf -Download
+  `scripts\Get-SurvivalOnAStickPayload.ps1 -ItemId dev-rag-vendor-libzim,dev-rag-vendor-pypdf -Download
   -Destination C:\rag-bench\payload-stage` → both `Downloaded` (15.3 MB and 0.4 MB,
   SHA-256 verified). A 2-item subset of the real manifest installed with
-  `Update-EmergenCPortableTools.ps1 -Folder Dev -Apply -Destination C:\rag-bench\scratch-drive\Dev`
+  `Update-SurvivalOnAStickPortableTools.ps1 -Folder Dev -Apply -Destination C:\rag-bench\scratch-drive\Dev`
   → both `Extracted` into `Reference\rag\vendor` (`libzim.pyd`, ICU DLLs, `libzim\`,
-  `pypdf\`); `import libzim, pypdf` succeeded with `EMERGENC_VENDOR_DIR` pointing there.
+  `pypdf\`); `import libzim, pypdf` succeeded with `SURVIVALONASTICK_VENDOR_DIR` pointing there.
 - **Dev reference (tldr / PowerShell-docs / Python-Doc) — extracted and indexed 2026-12-29:**
   the three archives were on `D:\Dev\Reference` but the Dev tool installer had only been
   applied to a host scratch folder (`C:\ec-dev-test`), never to `D:\Dev`, so the target
   folders `tldr\`, `PowerShell-docs\`, `Python-Doc\` did not exist; `iter_corpus_files`
   skipped those missing roots and the index had 775 documents = Books 675 + ZIM-PDF 44 +
   rfc 26 + FieldOps 8 + Docs 5 + 17 documents in six small corpora. Running
-  `Update-EmergenCPortableTools.ps1 -Destination D:\Dev -Folder Dev -Apply` (all archives
+  `Update-SurvivalOnAStickPortableTools.ps1 -Destination D:\Dev -Folder Dev -Apply` (all archives
   already in the verified `payload\cache`, no downloads) extracted all 19 Dev items
   (`Extracted`, `tools-manifest.json` written; `D:\Dev\Python\python.exe` is 3.15.3 with
   SQLite FTS5; the seeded VS Code `data\` files survive), so `Update-DocsIndex.cmd` and
-  `Ask-Docs.cmd` now find portable Python offline without `%EMERGENC_PYTHON%`. The next
+  `Ask-Docs.cmd` now find portable Python offline without `%SURVIVALONASTICK_PYTHON%`. The next
   `--update-index` (run with the drive's portable Python) added 8,827 documents:
   9,602 documents / 189,353 chunks = tldr 7,787 docs + Python-Doc 557 + PowerShell-docs 483
   on top of the previous 775. The 60-test suite passes on `D:\Dev\Python\python.exe`.
@@ -491,7 +491,7 @@ measured ~40 chunks/s on both devices, so the device is at most a ~2× factor.
 - `vendor\py315\` now holds the numpy 2.6.0 cp315 wheel contents on `D:\`; manifest item
   `dev-rag-vendor-numpy` (sha256 `002ad076…1a7f`, 13.6 MB, BSD-3-Clause, `installType:
   zip`, `targetFolder: Reference/rag/vendor/py315`, `sharedTarget: true`) was verified
-  with `Update-EmergenCPortableTools.ps1` into a scratch destination; `dev-rag-vectors`
+  with `Update-SurvivalOnAStickPortableTools.ps1` into a scratch destination; `dev-rag-vectors`
   added as a repo manifest item.
 
 ### 7.6 Task 2 — hybrid RRF search, MCP/CLI wiring and benchmark rows (2026-12-30)
@@ -681,7 +681,7 @@ pre-declared in `benchmark.py` before any hybrid run.
 
 **Tests:** 86 unit tests pass on host Python 3.14 (pytest) and the drive's portable
 Python 3.15.3 (`unittest discover -s C:\projects\EmergenC\content\Dev\Reference\rag\tests`
-with `EMERGENC_VENDOR_DIR=D:\Dev\Reference\rag\vendor`). Running the suite from the
+with `SURVIVALONASTICK_VENDOR_DIR=D:\Dev\Reference\rag\vendor`). Running the suite from the
 drive copy of the tree instead fails 3 ZIM tests, because there `DEFAULT_INDEX_PATH`
 exists and `list_zims(drive_root=<temp>)` reads the real drive's `zim_sources` instead
 of scanning the fixture root; the documented command runs the repo tree, where that
@@ -920,12 +920,12 @@ vendored wheel is missing).  The vendor folder used on the drive is
 `D:\Dev\Reference\rag\vendor`:
 
 ```powershell
-$env:EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
+$env:SURVIVALONASTICK_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
 C:\Python314\python.exe -m unittest discover -s C:\projects\EmergenC\content\Dev\Reference\rag\tests -v
 ```
 
 The same suite passed on the drive's portable Python 3.15.3 (88 tests, 2026-12-30,
-`EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'`; running it from the drive copy of
+`SURVIVALONASTICK_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'`; running it from the drive copy of
 the tree instead fails 3 ZIM tests because there `DEFAULT_INDEX_PATH` exists — see §7.7).
 
 Benchmark (build a scratch FTS pair, then run the lexical and paraphrase sets; add
@@ -933,7 +933,7 @@ Benchmark (build a scratch FTS pair, then run the lexical and paraphrase sets; a
 `hybrid_rrf` rows, as in §7.7):
 
 ```powershell
-$env:EMERGENC_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
+$env:SURVIVALONASTICK_VENDOR_DIR = 'D:\Dev\Reference\rag\vendor'
 C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index D:\Dev\Reference\rag\docs-index.sqlite --make-bench --bench C:\rag-bench\bench.sqlite
 C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index C:\rag-bench\bench.sqlite
 C:\Python314\python.exe content\Dev\Reference\rag\benchmark.py --index C:\rag-bench\bench.sqlite --set paraphrase --verify-paraphrase

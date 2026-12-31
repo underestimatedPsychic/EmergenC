@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    EmergenC Stage 9 helper - unlock the vault, check its contents, lock it again.
+    Survival on a Stick Stage 9 helper - unlock the vault, check its contents, lock it again.
 
 .DESCRIPTION
-    Proof-of-restore check for the real vault: unlocks <drive>:\Vault\EmergenC-Vault.hc
+    Proof-of-restore check for the real vault: unlocks <drive>:\Vault\SurvivalOnAStick-Vault.hc
     with the passphrase you type, lists what is inside, verifies
-    DOCUMENTS-MANIFEST.sha256 when Copy-EmergenCDocuments.ps1 has written one, and
+    DOCUMENTS-MANIFEST.sha256 when Copy-SurvivalOnAStickDocuments.ps1 has written one, and
     unmounts the container again. Never writes into the vault and never stores the
     passphrase.
 
@@ -18,13 +18,13 @@
     passed with /p - the only scripting path VeraCrypt offers on Windows.
 
 .PARAMETER DriveLetter
-    Drive letter of the mounted EmergenC exFAT volume, for example 'D' or 'D:'.
+    Drive letter of the mounted Survival on a Stick exFAT volume, for example 'D' or 'D:'.
 
 .PARAMETER ContainerPath
     Full path to the container, overriding -DriveLetter + -FileName.
 
 .PARAMETER FileName
-    Container file name inside <drive>:\Vault. Default EmergenC-Vault.hc.
+    Container file name inside <drive>:\Vault. Default SurvivalOnAStick-Vault.hc.
 
 .PARAMETER MountLetter
     Letter to mount the container on. Default V.
@@ -43,10 +43,10 @@
     Returns the verdict object to the pipeline.
 
 .EXAMPLE
-    pwsh -File .\scripts\Test-EmergenCVault.ps1 -DriveLetter D
+    pwsh -File .\scripts\Test-SurvivalOnAStickVault.ps1 -DriveLetter D
 
 .EXAMPLE
-    pwsh -File .\scripts\Test-EmergenCVault.ps1 -MountedRoot V:\
+    pwsh -File .\scripts\Test-SurvivalOnAStickVault.ps1 -MountedRoot V:\
 
 .NOTES
     Read-only: it unlocks the container, reads, and locks it again. Safety contract: docs/safety.md.
@@ -60,7 +60,7 @@ param(
     [string]$ContainerPath,
 
     [Parameter()]
-    [string]$FileName = 'EmergenC-Vault.hc',
+    [string]$FileName = 'SurvivalOnAStick-Vault.hc',
 
     [Parameter()]
     [string]$MountLetter = 'V',
@@ -129,7 +129,7 @@ if ($MountedRoot) {
     $containerFull = if ($ContainerPath) { $ContainerPath } elseif ($DriveLetter) { "{0}:\Vault\{1}" -f $DriveLetter.Trim().TrimEnd(':').ToUpperInvariant(), $FileName } else { '(already mounted)' }
 } else {
     if (-not $ContainerPath) {
-        if (-not $DriveLetter) { throw 'Give -DriveLetter (the mounted EmergenC volume), -ContainerPath, or -MountedRoot.' }
+        if (-not $DriveLetter) { throw 'Give -DriveLetter (the mounted Survival on a Stick volume), -ContainerPath, or -MountedRoot.' }
         $driveLetterUp = $DriveLetter.Trim().TrimEnd(':').ToUpperInvariant()
         if ($driveLetterUp -notmatch '^[A-Z]$') { throw "Drive letter must be one letter (got '$DriveLetter')." }
         $ContainerPath = "${driveLetterUp}:\Vault\$FileName"

@@ -1,4 +1,4 @@
-# EmergenC WireGuard server example (Linux, for example the Linux Mint live system or your own server).
+# Survival on a Stick WireGuard server example (Linux, for example the Linux Mint live system or your own server).
 # Replace EVERY placeholder before use. On Debian/Ubuntu/Mint: apt install wireguard, then place
 # this file at /etc/wireguard/wg0.conf (chmod 600) and run: sudo wg-quick up wg0
 # On an emergency drive there is no bundled server binary: this is a template for a machine you

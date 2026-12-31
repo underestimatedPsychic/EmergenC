@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    EmergenC - lock the vault again (dismount the VeraCrypt volume).
+    Survival on a Stick - lock the vault again (dismount the VeraCrypt volume).
 
 .DESCRIPTION
     Dismounts the vault volume that Mount-Vault.ps1 mounted. Run Dismount-Vault.cmd
@@ -8,7 +8,7 @@
     already elevated PowerShell.
 
     The drive letter is taken from -Letter, then from the note Mount-Vault.ps1 leaves in
-    %LOCALAPPDATA%\EmergenC\vault-mount.txt, then by trying V W X Y Z U T S.
+    %LOCALAPPDATA%\SurvivalOnAStick\vault-mount.txt, then by trying V W X Y Z U T S.
 
     Close files you opened from the vault first: VeraCrypt refuses to dismount a volume
     with open files unless -Force is used.
@@ -95,7 +95,7 @@ if (-not $vcBinary) {
 # Letters to try, most likely first: -Letter, the letter Mount-Vault.ps1 recorded, then V..S
 $candidates = [System.Collections.Generic.List[string]]::new()
 if ($Letter) { $candidates.Add($Letter.Trim().TrimEnd(':').ToUpperInvariant()) }
-$record = Join-Path $env:LOCALAPPDATA 'EmergenC\vault-mount.txt'
+$record = Join-Path $env:LOCALAPPDATA 'SurvivalOnAStick\vault-mount.txt'
 if (Test-Path -LiteralPath $record -PathType Leaf) {
     $recorded = (Get-Content -LiteralPath $record -TotalCount 1).Trim().TrimEnd(':').ToUpperInvariant()
     if ($recorded) { $candidates.Add($recorded) }
@@ -111,7 +111,7 @@ foreach ($candidate in $candidates) {
     $order.Add($candidate)
 }
 
-Write-Output 'EmergenC - lock the vault'
+Write-Output 'Survival on a Stick - lock the vault'
 Write-Output ("  VeraCrypt : {0}" -f $vcBinary)
 if ($Letter) { Write-Output ("  Letter    : {0}:" -f $order[0]) }
 

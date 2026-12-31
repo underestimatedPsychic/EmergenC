@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EmergenC EMP &amp; Solar Storm Protection</title>
+  <title>Survival on a Stick EMP &amp; Solar Storm Protection</title>
   <style>
     :root { color-scheme: light; }
     body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
@@ -120,7 +120,7 @@
   <h2 id="kit">5. Protecting this kit</h2>
   <table>
     <tr><th>Device</th><th>Why it matters</th><th>Do this</th></tr>
-    <tr><td><strong>The EmergenC drive</strong> and its backup copy</td><td>Everything on this drive is your offline library, tools and recovery plan.</td><td>Store unplugged, inside a metal container, when not in use. Keep a <strong>second copy in a second container elsewhere</strong>. After any event, verify it against <code>MANIFEST.sha256</code> (see &sect;7 and <code>/Recovery/Restore-Runbook.md</code>).</td></tr>
+    <tr><td><strong>The Survival on a Stick drive</strong> and its backup copy</td><td>Everything on this drive is your offline library, tools and recovery plan.</td><td>Store unplugged, inside a metal container, when not in use. Keep a <strong>second copy in a second container elsewhere</strong>. After any event, verify it against <code>MANIFEST.sha256</code> (see &sect;7 and <code>/Recovery/Restore-Runbook.md</code>).</td></tr>
     <tr><td><strong>Laptop / tablet</strong></td><td>The machine that reads the drive and holds your documents.</td><td>Unplug the charger, Ethernet, monitor and USB leads; shut down; container it. If it will not fit, at least unplug and power it down &mdash; an unplugged, switched-off laptop on a shelf is far better off than one left charging.</td></tr>
     <tr><td><strong>Radios and antennas</strong> (handhelds, Baofeng, Meshtastic boards)</td><td>Radio front ends are very sensitive, and an attached antenna is a collector.</td><td><strong>Take the antenna off</strong> first. Unplug any charging cable. Power off, store the radio in the container, store the antenna separately (it is passive and needs no protection). Disconnect long coax at the radio end.</td></tr>
     <tr><td><strong>Arduino / ESP32 boards</strong> and programmer leads</td><td>Cheap but they are your spares and sensors.</td><td>Put boards in a static bag, then in the container, with the leads; keep a spare board if you can.</td></tr>
@@ -189,7 +189,7 @@
   <p>Open a PowerShell window and compare a file's SHA-256 with the value in <code>MANIFEST.sha256</code> (the manifest lists one hash per line, <code>hash  path</code>):</p>
 <pre>Get-FileHash -Algorithm SHA256 -Path E:\Docs\FirstAidCards.html | Format-List
 Get-Content E:\MANIFEST.sha256 | Select-String 'FirstAidCards'</pre>
-  <p>The hashes must match character for character. To check many files, use the verification script that ships with the repo (<code>scripts\Test-EmergenCWriteVerification.ps1 -DriveLetter E</code>) or run the same comparison in a small loop. If a file is missing or mismatched, restore it from the second copy (see <code>/Recovery/Restore-Runbook.md</code> &sect;5).</p>
+  <p>The hashes must match character for character. To check many files, use the verification script that ships with the repo (<code>scripts\Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter E</code>) or run the same comparison in a small loop. If a file is missing or mismatched, restore it from the second copy (see <code>/Recovery/Restore-Runbook.md</code> &sect;5).</p>
   <ul>
     <li><strong>If the drive does not mount:</strong> try another USB port and cable, then another machine; try booting a live ISO through Ventoy if the laptop is dead. Do <strong>not</strong> format or repartition it &mdash; a failing controller can look like an empty disk, and a reformat destroys any chance of recovery.</li>
     <li><strong>If the laptop is dead:</strong> the drive still works on almost any Windows PC, and Ventoy can boot the ISOs on it on other hardware.</li>
@@ -240,6 +240,6 @@ Get-Content E:\MANIFEST.sha256 | Select-String 'FirstAidCards'</pre>
     <tr><td>Kiwix / Wikipedia ZIM (if installed)</td><td>Search for: electromagnetic pulse, Faraday cage, geomagnetic storm, Carrington Event, solar storm.</td></tr>
   </table>
 
-  <p class="small">Original EmergenC content on this page is CC0-1.0. The two PDFs are US Government publications; see <code>THIRD_PARTY.md</code> in the repository. Planning aid &mdash; no warranty; verify critical decisions.</p>
+  <p class="small">Original Survival on a Stick content on this page is CC0-1.0. The two PDFs are US Government publications; see <code>THIRD_PARTY.md</code> in the repository. Planning aid &mdash; no warranty; verify critical decisions.</p>
 </body>
 </html>

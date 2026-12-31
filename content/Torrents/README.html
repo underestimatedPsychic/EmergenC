@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EmergenC Torrents — Legal BitTorrent Downloads</title>
+  <title>Survival on a Stick Torrents — Legal BitTorrent Downloads</title>
   <style>
     :root { color-scheme: light; }
     body { font-family: Segoe UI, Arial, sans-serif; margin: 20px auto; max-width: 1100px; color: #1b1b1b; background: #fff; line-height: 1.4; }
@@ -47,7 +47,7 @@
     <li><strong>Command line (aria2):</strong> from this folder:
       <pre>Get-Torrent.cmd "magnet:?xt=urn:btih:43ad39be4370e4f15ce1086c0ab7b3bef2fd13e5&amp;dn=wikipedia_en_all_maxi_2026-12.zim"</pre>
       Downloads go to <code>Downloads\</code>. aria2 seeds until share ratio 1.0; pass <code>--seed-time=0</code> to stop after downloading, or <code>--dir=D:\Path</code> to save elsewhere.</li>
-    <li><strong>After downloading:</strong> verify the SHA-256/checksum on the publisher's page (or compare with the official <code>sha256sum</code> file), scan anything executable with <code>/Apps/EmsisoftEmergencyKit</code> or <code>/Apps/AdwCleaner</code>, then move the file to its home folder (see the table below) and re-run <code>scripts\New-EmergenCManifest.ps1</code> from the repository.</li>
+    <li><strong>After downloading:</strong> verify the SHA-256/checksum on the publisher's page (or compare with the official <code>sha256sum</code> file), scan anything executable with <code>/Apps/EmsisoftEmergencyKit</code> or <code>/Apps/AdwCleaner</code>, then move the file to its home folder (see the table below) and re-run <code>scripts\New-SurvivalOnAStickManifest.ps1</code> from the repository.</li>
     <li><strong>Seed back:</strong> leave the file seeding for a while (ratio 1.0+, or a few days) so other people can get it &mdash; public-domain and open-content torrents depend on seeders.</li>
   </ol>
 
@@ -93,10 +93,10 @@
   <ul>
     <li>The catalogue was pinned <strong>2026-12-27</strong>. Each infohash and magnet was computed from the publisher's own <code>.torrent</code> file (SHA-1 of the bencoded <code>info</code> dictionary), so the magnet matches the official torrent &mdash; not a secondhand copy.</li>
     <li>Versions are dated: Kiwix ZIMs, Linux ISOs and dumps move on. The source pages linked in the catalogue list newer files; refresh the list by re-fetching the publisher's <code>.torrent</code>.</li>
-    <li>The torrent clients are managed by the payload manifest and installed with <code>scripts\Update-EmergenCPortableTools.ps1 -Destination &lt;drive&gt;:\Torrents -Folder Torrents -Apply</code>; see <code>docs/torrents.md</code> in the EmergenC repository.</li>
+    <li>The torrent clients are managed by the payload manifest and installed with <code>scripts\Update-SurvivalOnAStickPortableTools.ps1 -Destination &lt;drive&gt;:\Torrents -Folder Torrents -Apply</code>; see <code>docs/torrents.md</code> in the Survival on a Stick repository.</li>
     <li>No copyrighted content is bundled in this folder &mdash; only the catalogue, launchers and unmodified open-source client packages.</li>
   </ul>
 
-  <p class="sub">Original EmergenC content on this page and in <a href="Legal-Torrents.html">Legal-Torrents.html</a> is CC0-1.0. Third-party tools and torrents keep their own licences (recorded in <code>THIRD_PARTY.md</code> in the EmergenC repository).</p>
+  <p class="sub">Original Survival on a Stick content on this page and in <a href="Legal-Torrents.html">Legal-Torrents.html</a> is CC0-1.0. Third-party tools and torrents keep their own licences (recorded in <code>THIRD_PARTY.md</code> in the Survival on a Stick repository).</p>
 </body>
 </html>

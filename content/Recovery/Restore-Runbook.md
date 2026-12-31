@@ -1,4 +1,4 @@
-# EmergenC Restore Runbook (non-sensitive)
+# Survival on a Stick Restore Runbook (non-sensitive)
 
 How to use this drive when you need it, and how to verify/restore its contents.
 Keep a printed copy with the drive. **Never store passwords, keys, serials or
@@ -64,13 +64,13 @@ A bootable Ventoy USB drive with an exFAT data volume:
 
 **One click:** double-click `Recovery\Mount-Vault.cmd`. It asks Windows for administrator rights
 (VeraCrypt installs its driver on the first mount), prompts for the passphrase, mounts
-`Vault\EmergenC-Vault.hc` on the first free letter from `V:` and **opens the vault in File
+`Vault\SurvivalOnAStick-Vault.hc` on the first free letter from `V:` and **opens the vault in File
 Explorer** so documents can be opened or dragged in. It never stores the passphrase.
 
 - **Lock it again** with `Recovery\Dismount-Vault.cmd` (or the VeraCrypt tray icon &rarr; Dismount)
   before unplugging the drive. Close any file you opened from the vault first.
 - **Manual route:** run `Recovery\VeraCrypt\app\VeraCrypt-x64.exe`, **Select File** &rarr;
-  `Vault\EmergenC-Vault.hc`, enter the passphrase, **Mount**, then open the drive letter in
+  `Vault\SurvivalOnAStick-Vault.hc`, enter the passphrase, **Mount**, then open the drive letter in
   Explorer.
 - `Recovery\VeraCrypt\VeraCrypt.Portable.1.26.31.exe` is the installer/extractor, not the app; the
   working copy is the extracted `Recovery\VeraCrypt\app\` folder.
@@ -85,12 +85,12 @@ and the passphrase are all needed. See `Continuity-Plan.md`.
 
 1. **Identify lost files**: run the checksum comparison against `MANIFEST.sha256`; any missing or
    mismatched file needs restoring.
-2. **Restore from the repo/build machine**: the drive is built from the EmergenC repository with
-   `Install-EmergenCPayload.ps1 -DriveLetter <X> -Apply` and
-   `Update-EmergenCPortableTools.ps1 -Destination <X>:\Apps -Apply` (repeat for Dev/Printing).
-   Re-run `Test-EmergenCWriteVerification.ps1 -DriveLetter <X>` and `New-EmergenCManifest.ps1 -Root <X>:\`.
+2. **Restore from the repo/build machine**: the drive is built from the Survival on a Stick repository with
+   `Install-SurvivalOnAStickPayload.ps1 -DriveLetter <X> -Apply` and
+   `Update-SurvivalOnAStickPortableTools.ps1 -Destination <X>:\Apps -Apply` (repeat for Dev/Printing).
+   Re-run `Test-SurvivalOnAStickWriteVerification.ps1 -DriveLetter <X>` and `New-SurvivalOnAStickManifest.ps1 -Root <X>:\`.
 3. **Restore a single lost file**: download it again with the repository tooling (pins and SHA-256
-   are in `scripts/EmergenC.PayloadManifest.json`) &mdash; do not trust random copies.
+   are in `scripts/SurvivalOnAStick.PayloadManifest.json`) &mdash; do not trust random copies.
 4. **Bootloader/Ventoy partition lost**: re-run Ventoy2Disk (`/Recovery/Ventoy`) on the drive;
    it creates a new VTOYEFI partition but the exFAT data may be preserved only if you do not let it
    reformat &mdash; back up data first when possible.
@@ -99,7 +99,7 @@ and the passphrase are all needed. See `Continuity-Plan.md`.
 
 - Replace used items (first aid supplies consumed, water filters, batteries, fuel).
 - Re-check drives and files: `MANIFEST.sha256` verification, note any damaged sectors (badblocks/CHKDSK).
-- Re-run `Update-EmergenCAll.ps1 -CheckOnly` while online; update what changed (see `docs/updating.md` in the repo).
+- Re-run `Update-SurvivalOnAStickAll.ps1 -CheckOnly` while online; update what changed (see `docs/updating.md` in the repo).
 - Update the vault with new documents, then re-verify the off-drive backup.
 
 ## 7. What this drive is NOT
@@ -110,4 +110,4 @@ and the passphrase are all needed. See `Continuity-Plan.md`.
 - Booting/repairing computers and mains voltage work require appropriate skills and safety precautions.
 - Maps, ZIMs and reference pages are snapshots with dates; verify critical information while online.
 
-*Original EmergenC content, CC0-1.0. Non-sensitive: no keys, passwords or personal data in this file.*
+*Original Survival on a Stick content, CC0-1.0. Non-sensitive: no keys, passwords or personal data in this file.*

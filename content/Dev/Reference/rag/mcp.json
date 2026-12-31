@@ -1,13 +1,13 @@
 {
   "servers": {
-    "emergencDocs": {
+    "survivalOnAStickDocs": {
       "type": "stdio",
-      "command": "${env:EMERGENC_PYTHON}",
+      "command": "${env:SURVIVALONASTICK_PYTHON}",
       "args": [
-        "${env:EMERGENC_DEV}\\Reference\\rag\\mcp-docs-server.py"
+        "${env:SURVIVALONASTICK_DEV}\\Reference\\rag\\mcp-docs-server.py"
       ],
       "env": {
-        "EMERGENC_DEV": "${env:EMERGENC_DEV}"
+        "SURVIVALONASTICK_DEV": "${env:SURVIVALONASTICK_DEV}"
       }
     }
   }

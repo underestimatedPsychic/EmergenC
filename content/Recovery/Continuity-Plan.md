@@ -1,4 +1,4 @@
-# EmergenC Continuity Plan (non-sensitive pointers)
+# Survival on a Stick Continuity Plan (non-sensitive pointers)
 
 A checklist of what belongs **inside the encrypted vault** (`/Vault`, VeraCrypt),
 what stays **outside** it, and where the off-drive copies live. **Do not put
@@ -6,7 +6,7 @@ actual secrets, passwords, serials, account numbers or personal details in this
 file** &mdash; it lives on the drive in plain text. Details go in the vault and
 in the operator's off-drive notes.
 
-## 1. Inside the vault (`/Vault/EmergenC-Vault.hc`)
+## 1. Inside the vault (`/Vault/SurvivalOnAStick-Vault.hc`)
 
 Suggested document set (fill in and keep current):
 
@@ -53,7 +53,7 @@ Also keep a copy of the *passphrase* somewhere off-drive and safe (memorised + s
 2. **Backups:** copy the vault container + header backup off-drive; verify by test-mounting the off-drive copy.
    After a **passphrase change or container expansion** take a fresh header pair &mdash; the old one
    no longer matches (see [Volume-Header-Restore.md](Volume-Header-Restore.md)).
-3. **Drive contents:** run `Update-EmergenCAll.ps1 -CheckOnly` while online; apply security updates;
+3. **Drive contents:** run `Update-SurvivalOnAStickAll.ps1 -CheckOnly` while online; apply security updates;
    refresh ZIMs/maps if changed; verify `MANIFEST.sha256` on the drive.
 4. **Test restore:** open the vault, open one file; run a Kiwix ZIM; launch a portable app;
    confirm the maps viewer opens.
@@ -62,7 +62,7 @@ Also keep a copy of the *passphrase* somewhere off-drive and safe (memorised + s
 ## 5. If the drive is lost or destroyed
 
 1. Use the off-drive copies of the vault and important documents; the rest of the drive can be rebuilt
-   from the EmergenC repository (see `docs/payload.md` in the repo and `Restore-Runbook.md`).
+   from the Survival on a Stick repository (see `docs/payload.md` in the repo and `Restore-Runbook.md`).
 2. Revoke/change credentials stored in the lost password database and 2FA recovery codes; notify banks/institutions
    if account details were on it.
 3. Do not store the vault passphrase with the drive &mdash; losing both is a single-point failure.
@@ -77,4 +77,4 @@ Also keep a copy of the *passphrase* somewhere off-drive and safe (memorised + s
 - Medical summaries should include conditions, medicines and doses, allergies, recent procedures, blood type,
   and emergency contacts &mdash; usable by responders even without your own doctor.
 
-*Original EmergenC content, CC0-1.0. This is a planning aid, not legal or medical advice.*
+*Original Survival on a Stick content, CC0-1.0. This is a planning aid, not legal or medical advice.*
