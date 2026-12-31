@@ -2,7 +2,7 @@
 
 > **Declaration:** This repository is the product of **agentic engineering / vibe coding** — an AI coding agent planned, wrote, and tested these files under little human direction and less review. Review the scripts yourself before running anything that touches a disk.
 
-**Survival on a Stick** turns a USB drive into a portable offline data hub: a bootable, Windows-first **Ventoy + exFAT** volume that arrives already carrying the reference library, software, tooling and field guides you would otherwise go online to find. Boot from it, or simply open the volume in File Explorer — the encyclopedia, the applications, the AI model, the compilers and the maps are all there, and every one of them works without a network connection.
+**Survival on a Stick** turns a USB drive into a portable offline data hub: a bootable **Ventoy + exFAT** volume you can open from Windows, Linux, macOS or Android, or boot into a live Windows or Linux environment on a machine that has no working system of its own. It arrives already carrying the reference library, software, tooling and field guides you would otherwise go online to find — the encyclopedia, the applications, the AI model, the compilers and the maps are all there, and every one of them works without a network connection.
 
 It is built for the day the network is not there — a power cut, a storm, a cell tower down, an air-gapped site, a week off the grid — and for machines that never had the internet in the first place. Personal documents travel separately in a small **VeraCrypt** file container that stays locked until you open it.
 
